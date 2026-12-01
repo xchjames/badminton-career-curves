@@ -97,6 +97,23 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .legend .ln { width: 18px; height: 2px; background: var(--muted); }
 .legend .dt { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
 .cap { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; max-width: 70ch; }
+.board th .short { display: none; }
+svg#chart, svg#bins { touch-action: pan-y; }
+/* Phones: compact panels and headers; wide analysis tables scroll inside their box. */
+@media (max-width: 600px) {
+  .wrap { padding-block: 18px 36px; gap: 16px; }
+  .panel { padding: 8px; }
+  .controls { gap: 10px 12px; }
+  .seg button { padding: 7px 11px; }
+  .board { font-size: 0.84rem; }
+  .board th .long { display: none; }
+  .board th .short { display: inline; }
+  .board.plain { min-width: 34rem; }
+  .board .lbl { display: block; }
+  .board td.num, .board th.num { white-space: nowrap; }
+  .tabs a { padding: 8px 10px; }
+  #search { width: 100%; }
+}
 
 /* Page base (the artifact host supplied these). */
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -150,7 +167,7 @@ img { max-width: 100%; }
       <h2>相对同时代的巅峰</h2>
       <div class="tablewrap">
         <table class="board" id="board">
-          <thead><tr><th>球员</th><th>巅峰（高出同期前 20）</th><th>最好 2 年平均</th><th>年底前 10 次数</th><th>转化能力</th></tr></thead>
+          <thead><tr><th>球员</th><th class="num"><span class="long">巅峰（高出同期前 20）</span><span class="short">巅峰</span></th><th class="num"><span class="long">最好 2 年平均</span><span class="short">两年均</span></th><th class="num"><span class="long">年底前 10 次数</span><span class="short">前十</span></th><th class="num"><span class="long">转化能力</span><span class="short">转化</span></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -283,7 +300,16 @@ img { max-width: 100%; }
   let data = {};
   const $ = (id) => document.getElementById(id);
   const svg = $("chart"), tip = $("tip");
-  const W = 1000, H = 440, M = { l: 52, r: 16, t: 14, b: 30 };
+  // Charts are drawn in CSS pixels at their real width, so text stays legible on phones.
+  let W = 1000, H = 440;
+  const M = { l: 52, r: 16, t: 14, b: 30 };
+  const narrow = () => W < 640;
+  function fit(el, fallback, height) {
+    const w = Math.round(el.getBoundingClientRect().width) || fallback;
+    const wd = Math.max(300, w), ht = height(wd);
+    el.setAttribute("viewBox", `0 0 ${wd} ${ht}`);
+    return [wd, ht];
+  }
   const months = [];
   for (let y = 1980; y <= 2026; y++) for (let m = 1; m <= 12; m++) { if (y === 2026 && m > 7) break; months.push(`${y}-${String(m).padStart(2, "0")}`); }
   const mIndex = Object.fromEntries(months.map((m, i) => [m, i]));
@@ -313,6 +339,8 @@ img { max-width: 100%; }
 
   function draw() {
     const picks = state.picks[state.d].map((n) => data[state.d] && data[state.d][n]).filter(Boolean);
+    [W, H] = fit(svg, 1000, (w) => (w < 640 ? Math.round(w * 0.82) : 440));
+    M.l = narrow() ? 40 : 52;
     const all = picks.flatMap(series);
     let lo = Math.min(...all.map((r) => state.band ? r.lo : r.y), ...(state.live ? all.map((r) => r.live) : []));
     let hi = Math.max(...all.map((r) => state.band ? r.hi : r.y), ...(state.live ? all.map((r) => r.live) : []));
@@ -331,7 +359,7 @@ img { max-width: 100%; }
     if (state.mode === "rel" && lo < 0 && hi > 0) {
       g += `<line x1="${M.l}" x2="${W - M.r}" y1="${yOf(0)}" y2="${yOf(0)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"></line>`;
     }
-    for (let y = 1980; y <= 2026; y += 5) {
+    for (let y = 1980; y <= 2026; y += narrow() ? 10 : 5) {
       const x = xOf(`${y}-01`);
       g += `<line x1="${x}" x2="${x}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="var(--muted)"></line>`;
       g += `<text class="lbl" x="${x}" y="${H - M.b + 17}" text-anchor="middle">${y}</text>`;
@@ -484,10 +512,13 @@ img { max-width: 100%; }
   }
 
   const bsvg = $("bins"), btip = $("bintip");
-  const BW = 1000, BH = 380, BM = { l: 52, r: 16, t: 14, b: 44 };
+  let BW = 1000, BH = 380;
+  const BM = { l: 52, r: 16, t: 14, b: 44 };
   const bx = (s) => BM.l + ((s - 0.37) / 0.26) * (BW - BM.l - BM.r);
   const by = (p) => BM.t + (1 - p) * (BH - BM.t - BM.b);
   function drawBins() {
+    [BW, BH] = fit(bsvg, 1000, (w) => (w < 640 ? Math.round(w * 0.85) : 380));
+    BM.l = BW < 640 ? 40 : 52;
     const a = A.data; let g = "";
     for (let p = 0; p <= 1.0001; p += 0.25) {
       g += `<line x1="${BM.l}" x2="${BW - BM.r}" y1="${by(p)}" y2="${by(p)}" stroke="var(--grid)"></line>`;
@@ -535,10 +566,19 @@ img { max-width: 100%; }
     $("t-curves").toggleAttribute("aria-current", !basis);
     $("t-basis").toggleAttribute("aria-current", basis);
     if (!basis) $("t-curves").setAttribute("aria-current", "page"); else $("t-basis").setAttribute("aria-current", "page");
-    if (basis) loadBasis();
+    if (basis) { loadBasis(); if (A.data) drawBins(); }
+    else if (Object.keys(data).length) draw();
     if (scroll) window.scrollTo(0, 0);
   }
   window.addEventListener("hashchange", () => route(true));
+  let resizeTimer = 0;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (!$("view-curves").hidden && Object.keys(data).length) draw();
+      if (!$("view-basis").hidden && A.data) drawBins();
+    }, 150);
+  });
   route(false);
 
   fetch("career-data.json").then((r) => r.json()).then((list) => {
