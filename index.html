@@ -427,7 +427,13 @@ img { max-width: 100%; }
     <section class="prose">
       <h2>谁在两种算法下变化最大</h2>
       <p>按回合巅峰排名前 20，以及两种算法下的名次。"差额"是每场胜负减公式胜率的平均，"转化能力"是其中的个人部分。2006 年以前的球员只有发球得分制比赛，两种算法基本相同。两种算法各自做时代校正（回合制时代的系数不同），所以同一名球员两列数值之差不能直接读成差额，看名次更可靠。</p>
+      <p>也可以只看一个时代，名次在这个时代里重排。按回合的巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。发球制时代两种算法几乎一样，差别都出在回合制时代。</p>
     </section>
+    <div class="seg eraseg" role="group" aria-label="按巅峰所在时代">
+      <button id="r-all" aria-pressed="true">全部</button>
+      <button id="r-old" aria-pressed="false">发球制时代</button>
+      <button id="r-new" aria-pressed="false">回合制时代</button>
+    </div>
     <div class="tablewrap">
       <table class="board plain" id="ranks">
         <thead><tr><th>球员</th><th class="num">按回合巅峰</th><th class="num">按胜负巅峰</th><th class="num">名次变化</th><th class="num">差额</th><th class="num">转化能力</th></tr></thead>
@@ -677,7 +683,7 @@ img { max-width: 100%; }
   svg.addEventListener("pointerleave", () => { tip.hidden = true; const c = svg.querySelector("#cursor"); if (c) c.setAttribute("visibility", "hidden"); });
 
   // --- "按回合与按胜负" view (basis-analysis.json, written by build-career-page.py) ---
-  const A = { d: "MS", data: null, loading: false };
+  const A = { d: "MS", era: "all", data: null, loading: false };
   const pct = (x, k = 1) => `${(x * 100).toFixed(k)}%`;
   const signed = (x, k = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(k)}%`;
   const sgn = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
@@ -711,14 +717,34 @@ img { max-width: 100%; }
       const p = a.persistence[d][k];
       return `<tr><td>${label}</td><td class="num">±${pct(p.spread)}</td><td class="num">${sgn(p.oddEven)}</td><td class="num">${sgn(p.era)}</td></tr>`;
     }).join("");
-    const rows = a.players[d].slice().sort((x, y) => x.rr - y.rr).slice(0, 20);
-    $("ranks").querySelector("tbody").innerHTML = rows.map((p) => {
-      const move = p.rr - p.rw;
+    ranksTable();
+    drawBins();
+  }
+
+  // Built from career-data.json, which carries both bases' peaks and the conversion
+  // figures for every player (the same numbers basis-analysis.json lists for its top 30),
+  // so each era view can show its own top 20. Era = month of the rally-basis peak,
+  // as on the leaderboard; in an era view both rank columns are re-ranked inside it.
+  function ranksTable() {
+    const d = A.d, all = Object.values(data[d] || {});
+    if (!all.length) return;
+    const eraOf = (p) => (p.r.peakRelAt < "2007" ? "old" : "new");
+    const pool = A.era === "all" ? all : all.filter((p) => eraOf(p) === A.era);
+    const rr = new Map(), rw = new Map();
+    pool.slice().sort((x, y) => y.w.peakRel - x.w.peakRel).forEach((p, i) => rw.set(p.n, i + 1));
+    const rows = pool.slice().sort((x, y) => y.r.peakRel - x.r.peakRel);
+    rows.forEach((p, i) => rr.set(p.n, i + 1));
+    $("ranks").querySelector("tbody").innerHTML = rows.slice(0, 20).map((p) => {
+      const move = rr.get(p.n) - rw.get(p.n);
       const mv = move > 0 ? `<span class="up">↑${move}</span>` : move < 0 ? `<span class="down">↓${-move}</span>` : "—";
       const has = p.convN >= 50;
-      return `<tr><td>${p.n}<span class="lbl"> ${p.first}–${p.last}</span></td><td class="num">+${p.r}<span class="lbl"> 第${p.rr}</span></td><td class="num">+${p.w}<span class="lbl"> 第${p.rw}</span></td><td class="num">${mv}</td><td class="num">${has ? signed(p.convAll) : "—"}</td><td class="num">${has ? signed(p.conv) : "—"}</td></tr>`;
+      const e = eraOf(p);
+      const tag = A.era === "all" ? `<span class="era ${e}">${e === "old" ? "发球制" : "回合制"}</span>` : "";
+      return `<tr><td>${p.n}<span class="lbl"> ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</span>${tag}</td><td class="num">+${p.r.peakRel}<span class="lbl"> 第${rr.get(p.n)}</span></td><td class="num">+${p.w.peakRel}<span class="lbl"> 第${rw.get(p.n)}</span></td><td class="num">${mv}</td><td class="num">${has ? signed(p.convAll) : "—"}</td><td class="num">${has ? signed(p.conv) : "—"}</td></tr>`;
     }).join("");
-    drawBins();
+  }
+  for (const [id, era] of [["r-all", "all"], ["r-old", "old"], ["r-new", "new"]]) {
+    $(id).onclick = () => { A.era = era; press(["r-all", "r-old", "r-new"], id); ranksTable(); };
   }
 
   const bsvg = $("bins"), btip = $("bintip");
@@ -829,7 +855,7 @@ img { max-width: 100%; }
 
   fetch("career-data.json").then((r) => r.json()).then((list) => {
     for (const p of list) (data[p.d] = data[p.d] || {})[p.n] = p;
-    names(); render(); oddsTable();
+    names(); render(); oddsTable(); ranksTable();
   }).catch(() => { $("status").textContent = "曲线数据没有读到。请刷新页面重试。"; });
 })();
 </script>
