@@ -94,6 +94,12 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .prose p, .prose li { margin: 0 0 10px; }
 .prose ul { padding-left: 1.2em; margin: 0 0 10px; }
 .prose h2 { margin-top: 6px; }
+.callout { border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 0 0 12px; }
+.callout p { margin: 0 0 6px; color: var(--fg); }
+.callout p:last-child { margin-bottom: 0; }
+#views { min-width: 0; }
+#views td { white-space: normal; }
+.prose .tablewrap { margin: 0 0 12px; }
 .prose h3 { font-family: var(--display); font-size: 1rem; margin: 16px 0 6px; }
 .kicker { font-size: 1.05rem; color: var(--fg); max-width: 68ch; margin: 0; }
 .formula { font-family: var(--mono); font-size: 0.92rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
@@ -232,7 +238,7 @@ img { max-width: 100%; }
       <h2>怎么读</h2>
       <p><b>实线</b>是平滑评分，看生涯全貌；<b>虚线</b>是实时评分，只用当时打完的比赛。鼠标停在图上，可以看到每人当月的分差和胜率。</p>
       <p><b>阴影</b>是上下一个标准差，比赛少就宽；曲线断开是一年以上没比赛。<b>浅色底</b>是 1980–2006 年，赛果从维基百科补录，只计胜负，所以阴影更宽。</p>
-      <p><b>按回合</b>预测更准，<b>按胜负</b>只看输赢，见<a href="#basis">按回合与按胜负</a>。<b>转化能力</b>：同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。</p>
+      <p><b>按回合</b>是预测，往前看，看打得多好；<b>按胜负</b>是反馈，往回看，看赢了多少，见<a href="#basis">按回合与按胜负</a>。<b>转化能力</b>：同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。</p>
       <p>模型的局限和容易误读的地方，见<a href="#method">评分怎么算</a>。</p>
     </section>
   </div>
@@ -316,6 +322,25 @@ img { max-width: 100%; }
 
   <div class="view" id="view-basis" hidden>
     <p class="kicker">按回合把每场比赛换算成"这样的发挥能赢几成"，按胜负只认结果。按回合预测未来比赛更准。对顶尖球员，两者的差额大部分来自险胜的记账方式，任何球员在同样的回合占比下都会有；剩下一小部分才是球员自己的"转化能力"，它不大，也不太稳定。林丹和李宗伟的高下之分，恰好落在这一小部分上。</p>
+
+    <section class="prose">
+      <h2>预测还是反馈</h2>
+      <div class="callout">
+        <p><b>按回合是预测，往前看：下一场谁会赢。</b>它看的是"打得多好"，每场拿了多少回合，换算成这样的发挥能赢几成。预测未来的比赛，它最准，赛事预测用的就是它。</p>
+        <p><b>按胜负是反馈，往回看：他到底赢了多少。</b>它只认输赢，是对战绩的评价。</p>
+      </div>
+      <p>赛前还是赛后，是另一回事，看的是线。虚线是实时评分，只用当时打完的比赛；实线是平滑评分，把之后的比赛也用上，是事后回看。两组区别互不相干，合起来是四种看法：</p>
+      <div class="tablewrap">
+        <table class="board plain" id="views">
+          <thead><tr><th></th><th>赛前（虚线，实时评分）</th><th>事后回看（实线，平滑评分）</th></tr></thead>
+          <tbody>
+            <tr><td><b>按回合：预测</b></td><td>赛事预测用的就是这个</td><td>当时打得多好</td></tr>
+            <tr><td><b>按胜负：反馈</b></td><td>也能预测，但不如按回合准</td><td>当时赢得多不多</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>林丹和李宗伟就是一例。两人都用实线回看：按回合，李宗伟的巅峰略高（+416 对 +401）；按胜负，林丹更高（+441 对 +404）。打得多好和赢得多少，结论可以不一样。</p>
+    </section>
 
     <section class="prose">
       <h2>一场比赛怎么记分</h2>
