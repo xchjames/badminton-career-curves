@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="1980–2026 年羽毛球男女单打球员的生涯评分曲线，按回合与按胜负两种算法，附数据解析。">
+<title>羽毛球单打生涯曲线</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one working column — controls, the chart, then a leaderboard and method notes. */
+:root {
+  --bg: #f3f5f4;
+  --panel: #ffffff;
+  --fg: #16201d;
+  --muted: #5b6863;
+  --line: #d6dddb;
+  --grid: #e6ebe9;
+  --accent: #0f7a5c;
+  --warm: #ede7da;
+  --s1: #2a78d6; --s2: #eb6834; --s3: #1baf7a; --s4: #eda100; --s5: #e87ba4; --s6: #008300; --s7: #6250d6; --s8: #e34948;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1514; --panel: #161e1c; --fg: #e4ebe8; --muted: #93a19b; --line: #2b3633;
+    --grid: #1f2826; --accent: #3fbf95; --warm: #2a2620;
+    --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1514; --panel: #161e1c; --fg: #e4ebe8; --muted: #93a19b; --line: #2b3633;
+  --grid: #1f2826; --accent: #3fbf95; --warm: #2a2620;
+  --s1: #3987e5; --s2: #d95926; --s3: #199e70; --s4: #c98500; --s5: #d55181; --s6: #0ca30c; --s7: #9085e9; --s8: #e66767;
+  color-scheme: dark;
+}
+body { background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.55; }
+.wrap { max-width: 1080px; margin: 0 auto; padding-block: 28px 48px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 3.6vw, 2.2rem); margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 68ch; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+.seg button { font: 500 0.92rem var(--body); color: var(--muted); background: transparent; border: 0; padding: 7px 14px; cursor: pointer; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--panel); }
+.seg button:focus-visible, .chip button:focus-visible, input:focus-visible, .board button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 0.92rem; cursor: pointer; }
+.picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 0.9rem; }
+.chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 4px; }
+#search { font: 0.92rem var(--body); padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--fg); min-width: 0; width: 16rem; max-width: 100%; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+.chartbox { position: relative; }
+svg { display: block; width: 100%; height: auto; }
+.axis text, .lbl { fill: var(--muted); font: 11px var(--mono); }
+.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
+.tip b { font-family: var(--mono); font-weight: 500; }
+.tip .row { display: flex; gap: 8px; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
+.board { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
+.board th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.78rem; letter-spacing: 0.03em; border-bottom: 1px solid var(--line); padding: 6px 4px; }
+.board td { border-bottom: 1px solid var(--grid); padding: 5px 4px; vertical-align: top; }
+.board td.num { font-family: var(--mono); text-align: right; }
+.board button { all: unset; cursor: pointer; color: var(--fg); border-bottom: 1px dotted var(--muted); }
+.board tr.on button { color: var(--accent); border-bottom-color: var(--accent); }
+.tablewrap { overflow-x: auto; }
+.notes { color: var(--muted); font-size: 0.9rem; max-width: 70ch; }
+.notes p { margin: 0 0 8px; }
+.status { color: var(--muted); font-size: 0.9rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--line); margin-top: 14px; }
+.tabs a { color: var(--muted); text-decoration: none; font-weight: 500; padding: 8px 12px; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+.tabs a[aria-current="page"] { color: var(--fg); border-bottom-color: var(--accent); }
+.tabs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.view { display: grid; gap: 20px; }
+.view > * { min-width: 0; }
+/* Analysis view: a reading column with tables and one chart. */
+.prose { max-width: 70ch; }
+.prose p, .prose li { margin: 0 0 10px; }
+.prose ul { padding-left: 1.2em; margin: 0 0 10px; }
+.prose h2 { margin-top: 6px; }
+.kicker { font-size: 1.05rem; color: var(--fg); max-width: 68ch; margin: 0; }
+.formula { font-family: var(--mono); font-size: 0.92rem; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; overflow-x: auto; white-space: nowrap; }
+.board.plain td:first-child { white-space: nowrap; }
+.board th.num { text-align: right; }
+.board .up { color: var(--accent); }
+.board .down { color: var(--s2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 0.85rem; color: var(--muted); margin: 0 0 6px; }
+.legend i { display: inline-block; vertical-align: middle; margin-right: 6px; }
+.legend .ln { width: 18px; height: 2px; background: var(--muted); }
+.legend .dt { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+.cap { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; max-width: 70ch; }
+
+/* Page base (the artifact host supplied these). */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; font-size: 14px; }
+img { max-width: 100%; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>羽毛球单打生涯曲线</h1>
+    <p class="lede">1980 年 3 月至 2026 年 7 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。</p>
+    <nav class="tabs" aria-label="页面">
+      <a href="#curves" id="t-curves" aria-current="page">生涯曲线</a>
+      <a href="#basis" id="t-basis">按回合与按胜负：数据解析</a>
+    </nav>
+  </header>
+
+  <div class="view" id="view-curves">
+  <div class="controls">
+    <div class="seg" role="group" aria-label="项目">
+      <button id="d-ms" aria-pressed="true">男单</button>
+      <button id="d-ws" aria-pressed="false">女单</button>
+    </div>
+    <div class="seg" role="group" aria-label="评分依据">
+      <button id="b-r" aria-pressed="true">按回合</button>
+      <button id="b-w" aria-pressed="false">按胜负</button>
+    </div>
+    <div class="seg" role="group" aria-label="纵轴">
+      <button id="m-rel" aria-pressed="true">相对同时代前 20</button>
+      <button id="m-abs" aria-pressed="false">评分</button>
+    </div>
+    <label class="check"><input type="checkbox" id="band" checked> 不确定范围（±1 个标准差）</label>
+    <label class="check"><input type="checkbox" id="live"> 实时评分（虚线）</label>
+  </div>
+
+  <div class="picker" id="picker">
+    <input id="search" list="names" placeholder="输入英文名添加球员，最多 8 人" autocomplete="off">
+    <datalist id="names"></datalist>
+  </div>
+
+  <div class="panel chartbox" id="chartbox">
+    <p class="status" id="status">正在读取曲线数据…</p>
+    <svg id="chart" viewBox="0 0 1000 440" role="img" aria-label="所选球员的生涯曲线"></svg>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+
+  <div class="two">
+    <section class="panel">
+      <h2>相对同时代的巅峰</h2>
+      <div class="tablewrap">
+        <table class="board" id="board">
+          <thead><tr><th>球员</th><th>巅峰（高出同期前 20）</th><th>最好 2 年平均</th><th>年底前 10 次数</th><th>转化能力</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p class="status">点名字加入或移出曲线。</p>
+    </section>
+    <section class="notes">
+      <h2>怎么读</h2>
+      <p><b>实线</b>是回看平滑后的评分：同时用了之前和之后的比赛，适合看生涯全貌，不能拿来预测当时的比赛。<b>虚线</b>是实时评分，只用当时已经打完的比赛。</p>
+      <p><b>阴影</b>是平滑评分上下各一个标准差。比赛少或长期停赛时阴影变宽。</p>
+      <p><b>评分刻度</b>与 Elo 相同：同一时间相差 100 分，大约对应 64% 的胜率。曲线中断表示一年以上没有比赛。</p>
+      <p><b>1980–2006 年</b>的赛果从维基百科补录，画成浅色底：1983 年起是 Grand Prix 巡回赛（1980 年代中期以前，多数分站只有决赛），加上全英赛、世锦赛、奥运会、世界杯和洲际赛事。那时是发球得分制，只计胜负，不计局分，所以阴影比 2007 年后宽。</p><p><b>按回合和按胜负。</b>"按回合"把每场比赛换算成"这样的发挥能赢几成"，预测未来比赛最准；"按胜负"只认输赢，回答的是"谁赢得多"。<b>转化能力</b>是和回合占比相同的其他比赛相比，这名球员每场多赢的胜率（回合制比赛，至少 50 场才显示）。按回合李宗伟的巅峰略高，按胜负林丹更高。详细解析见<a href="#basis">按回合与按胜负</a>。</p><p><b>时代校正。</b>同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前是发球得分制，评分只看胜负；之后评分随回合占比变动，分差被压缩。所以在每个时代里，用实际胜负拟合模型给的胜率，把"相对同时代"乘以该时代的系数（按回合：男单发球得分制 0.91、回合制 1.18，女单 1.11、1.21；按胜负：回合制男单 0.90、女单 1.01），换算成实际胜负能兑现的分差。2006 年 8 月到 2008 年 8 月逐步过渡。"评分"视图不做校正。</p><p><b>起点没有预热期。</b>平滑评分用到了之后的比赛，"同时代前 20 名"按前后一年内有比赛的球员算，所以 1980 年的曲线不会因为大家都从 1500 分起步而失真。只有虚线（实时评分）在起点的头一两年偏低。</p>
+      <p>数据：BWF 顶级赛事赛果（2007–2026），加上从维基百科补录的 1983–2006 年 Grand Prix 分站、1980–2006 年全英赛、1980–1997 年世界杯、1988 年奥运会表演赛和 1980–2026 年的亚锦赛、亚运会、欧锦赛、欧运会、英联邦运动会（取自德文维基百科），以及 1980–2017 年世锦赛和 1992–2012 年奥运会（取自英文维基百科）。2006 年以前的发球得分制比赛只计胜负，不计局分。非洲、大洋洲锦标赛和泛美运动会也补录了，但不参与评分：这些地区的球员大多只和彼此比赛，加进来反而让 BWF 赛事的预测变差。不含国际挑战赛及以下级别和团体赛。评分模型为 Glicko-2，局分换算成回合胜率后参与更新。</p>
+    </section>
+  </div>
+  </div>
+
+  <div class="view" id="view-basis" hidden>
+    <p class="kicker">按回合把每场比赛换算成"这样的发挥能赢几成"，按胜负只认结果。按回合预测未来比赛更准。对顶尖球员，两者的差额大部分来自险胜的记账方式，任何球员在同样的回合占比下都会有；剩下一小部分才是球员自己的"转化能力"，它不大，也不太稳定。林丹和李宗伟的高下之分，恰好落在这一小部分上。</p>
+
+    <section class="prose">
+      <h2>一场比赛怎么记分</h2>
+      <p>评分每场更新一次：赛前模型给出预期胜率，赛后看这场"记几分"，评分按两者之差调整。差别只在"记几分"：</p>
+      <div class="formula">记分 = (1 − w) × 胜负 + w × 按回合占比推算的胜率</div>
+      <p><b>胜负</b>赢记 1、输记 0。<b>按回合占比推算的胜率</b>是：假设每一分互相独立，一个每分胜率等于这场实际回合占比的球员，在 21 分三局两胜下赢下整场的概率。w = 1 就是"按回合"，w = 0 就是"按胜负"。现行模型男单 w = 1，女单 w = 0.6。2006 年以前是发球得分制，局分不代表回合数，两种算法都只看胜负，所以 2006 年以前的球员两种算法几乎一样。</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="examples">
+        <thead><tr><th>赢家视角的比分</th><th class="num">回合占比</th><th class="num">按回合（w = 1）</th><th class="num">女单现行（w = 0.6）</th><th class="num">按胜负（w = 0）</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="cap">以 21-19 21-19 为例：赢家拿到 52.5% 的回合，每分胜率 52.5% 的球员大约能赢下 69% 的比赛，所以按回合只记 0.69。15-21 21-19 21-19 的赢家回合占比不到一半，按回合记 0.43，相当于"这场发挥略逊，但赢了"。</p>
+
+    <section class="prose">
+      <h2>为什么按回合预测更准</h2>
+      <p>如果每一分真的只取决于两人的每分胜率，那么"赢了多少分、输了多少分"已经包含了这场比赛关于实力的全部信息，谁先拿到 21 分不再提供额外信息。关键分落在哪一边的运气，按胜负会全部记进评分，按回合会滤掉。</p>
+      <p>回测：2018 年 1 月到 2026 年 7 月，每场比赛只用赛前已有的结果预测，男单 11,593 场、女单 9,532 场。只改 w，其他参数不变。对数损失越低越好。</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain">
+        <thead><tr><th>w</th><th class="num">男单对数损失</th><th class="num">男单猜中率</th><th class="num">女单对数损失</th><th class="num">女单猜中率</th></tr></thead>
+        <tbody>
+          <tr><td>0（按胜负）</td><td class="num">0.5779</td><td class="num">69.6%</td><td class="num">0.4921</td><td class="num">75.7%</td></tr>
+          <tr><td>0.25</td><td class="num">0.5705</td><td class="num">69.9%</td><td class="num">0.4870</td><td class="num">76.0%</td></tr>
+          <tr><td>0.5</td><td class="num">0.5653</td><td class="num">70.1%</td><td class="num">0.4840</td><td class="num">76.0%</td></tr>
+          <tr><td>0.75</td><td class="num">0.5622</td><td class="num">70.3%</td><td class="num"><b>0.4828</b></td><td class="num">76.2%</td></tr>
+          <tr><td>1（按回合）</td><td class="num"><b>0.5609</b></td><td class="num">70.1%</td><td class="num">0.4832</td><td class="num">76.1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap">男单完全按回合最好；女单 0.75 左右最好，说明女单的胜负里还有一点回合占比没有包含的信息。现行女单 0.6 是用 2018–2021 年选出来的，和 0.75 只差约 0.0005。</p>
+
+    <section class="prose">
+      <h2>两者的差额从哪里来</h2>
+      <p>按胜负比按回合多记给一名球员的，就是每场的"胜负 − 按回合推算的胜率"。下图把所有回合制比赛按回合占比分组，比较实际胜率和公式胜率。</p>
+    </section>
+    <div class="controls">
+      <div class="seg" role="group" aria-label="解析的项目">
+        <button id="a-ms" aria-pressed="true">男单</button>
+        <button id="a-ws" aria-pressed="false">女单</button>
+      </div>
+    </div>
+    <div class="panel chartbox" id="binbox">
+      <p class="legend"><span><i class="ln"></i>公式：每分胜率为横轴数值的球员能赢几成</span><span><i class="dt"></i>实际：打出这个回合占比的一方赢了几成</span></p>
+      <svg id="bins" viewBox="0 0 1000 380" role="img" aria-label="按回合占比分组的实际胜率与公式胜率"></svg>
+      <div class="tip" id="bintip" hidden></div>
+    </div>
+    <section class="prose">
+      <p>回合占比 52% 的一方，公式说能赢 66%，实际赢了 86%。原因是每局要先到 21 分：赢家总会拿满 21 分，输家停在 19 分附近，所以险胜的比赛回合占比只比 50% 高一点。公式回答的是"每分有这个胜率的人，事前能赢几成"；实际胜率回答的是"打出这个占比的人，事后赢了几成"。按胜负把这段差额全部记给赢家。</p>
+      <p>所以差额可以拆成两部分：</p>
+      <ul>
+        <li><b>共有部分</b>：同样回合占比下所有球员的实际胜率，减去公式胜率。它只取决于这场的回合占比，谁打出这个占比都一样。常常险胜的球员（回合占比 52–56%）积累得最多；大比分取胜的比赛两种算法都接近 1，几乎没有差额。</li>
+        <li><b>个人部分</b>：这名球员的实际胜负，减去同样回合占比下所有球员的实际胜率。这才是"同样打出这个占比，他是不是比别人更常赢"，也就是转化能力。</li>
+      </ul>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="persist">
+        <thead><tr><th>部分</th><th class="num">球员间真实差异（每场）</th><th class="num">两半数据相关：奇偶年</th><th class="num">两半数据相关：2016 年前后</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="cap">真实差异 = 至少 60 场的球员平均值的标准差，扣掉抽样误差。相关系数把每名球员的比赛分成两半（每半至少 40 场），看两半的平均值是否一致。个人部分的差异只有约 ±1%，前后一致性也弱，男单两种分法的相关为 +0.16 和 +0.37，女单 +0.16 和 +0.14。</p>
+
+    <section class="prose">
+      <h2>林丹与李宗伟</h2>
+      <p>两人的差别集中在回合占比 46–54% 的接近比赛。下表把两人的回合制比赛按这场自己的回合占比分组：</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="spot">
+        <thead><tr><th>球员</th><th>这场的回合占比</th><th class="num">场数</th><th class="num">实际赢</th><th class="num">公式预期</th><th class="num">同占比所有人预期</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <section class="prose">
+      <p id="spot-text"></p>
+      <p>交手记录也站在林丹一边：库内 32 次交手，林丹赢 22 次，按两人当时的评分只预期 15.9 次；其中奥运会、世锦赛、全英赛、亚运会和总决赛 10 次，林丹赢 8 次，预期 4.6 次。</p>
+      <p>结论：按"每一分打得多好"衡量，两人相当，李宗伟略高（巅峰 +412 对 +396）；按"赢没赢"衡量，林丹更高（+410 对 +402）。两人险胜的记账差别差不多，拉开距离的是林丹在接近比赛里比别人更常赢。</p>
+    </section>
+
+    <section class="prose">
+      <h2>谁在两种算法下变化最大</h2>
+      <p>按回合巅峰排名前 20，以及两种算法下的名次。"差额"是每场胜负减公式胜率的平均，"转化能力"是其中的个人部分。2006 年以前的球员只有发球得分制比赛，两种算法基本相同。两种算法各自做时代校正（回合制时代的系数不同），所以同一名球员两列数值之差不能直接读成差额，看名次更可靠。</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="ranks">
+        <thead><tr><th>球员</th><th class="num">按回合巅峰</th><th class="num">按胜负巅峰</th><th class="num">名次变化</th><th class="num">差额</th><th class="num">转化能力</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <section class="prose">
+      <h2>为什么预测模型不加转化能力</h2>
+      <p>把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因是模型已经有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收：关掉斜率时，男单对数损失是 0.5621，加上转化能力降到 0.5617，仍不如带斜率的 0.5609。个人部分又太小、太不稳定，难以靠它改进预测。所以预测用按回合，回看"谁赢得多"时两种都看。</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  const COLORS = ["--s1", "--s2", "--s3", "--s4", "--s5", "--s6", "--s7", "--s8"];
+  const MAX_PICKS = 8;
+  const DEFAULTS = {
+    MS: ["Morten Frost", "Yang Yang", "LIN Dan", "LEE Chong Wei", "Viktor AXELSEN"],
+    WS: ["Li Lingwei", "Susi Susanti", "ZHANG Ning", "TAI Tzu Ying", "AN Se Young"],
+  };
+  const state = { d: "MS", basis: "r", mode: "rel", band: true, live: false, picks: { MS: [...DEFAULTS.MS], WS: [...DEFAULTS.WS] } };
+  // A player's curve and peaks on the chosen basis: r = rally share (predicts best),
+  // w = result only (who won).
+  const view = (p) => p[state.basis];
+  let data = {};
+  const $ = (id) => document.getElementById(id);
+  const svg = $("chart"), tip = $("tip");
+  const W = 1000, H = 440, M = { l: 52, r: 16, t: 14, b: 30 };
+  const months = [];
+  for (let y = 1980; y <= 2026; y++) for (let m = 1; m <= 12; m++) { if (y === 2026 && m > 7) break; months.push(`${y}-${String(m).padStart(2, "0")}`); }
+  const mIndex = Object.fromEntries(months.map((m, i) => [m, i]));
+  const xOf = (m) => M.l + (mIndex[m] / (months.length - 1)) * (W - M.l - M.r);
+  const color = (i) => getComputedStyle(document.documentElement).getPropertyValue(COLORS[i % COLORS.length]).trim();
+
+  function monthGap(a, b) { return mIndex[b] - mIndex[a]; }
+
+  function series(p) {
+    // c rows: [month, smoothed, smoothed_sd, live, live_sd, vs_era (era-calibrated), factor]
+    // In the relative view the band and the live line use the same era factor f.
+    return view(p).c.map(([m, s, sd, lv, lsd, rel, f = 1]) => {
+      if (state.mode !== "rel") return { m, y: s, lo: s - sd, hi: s + sd, live: lv };
+      return { m, y: rel, lo: rel - sd * f, hi: rel + sd * f, live: rel + (lv - s) * f };
+    }).filter((r) => r.m in mIndex);
+  }
+
+  function segments(rows) {
+    const out = []; let cur = [];
+    rows.forEach((r, i) => {
+      if (i && monthGap(rows[i - 1].m, r.m) > 12) { out.push(cur); cur = []; }
+      cur.push(r);
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+
+  function draw() {
+    const picks = state.picks[state.d].map((n) => data[state.d] && data[state.d][n]).filter(Boolean);
+    const all = picks.flatMap(series);
+    let lo = Math.min(...all.map((r) => state.band ? r.lo : r.y), ...(state.live ? all.map((r) => r.live) : []));
+    let hi = Math.max(...all.map((r) => state.band ? r.hi : r.y), ...(state.live ? all.map((r) => r.live) : []));
+    if (!all.length) { lo = state.mode === "rel" ? -200 : 1600; hi = state.mode === "rel" ? 300 : 2400; }
+    const pad = (hi - lo) * 0.06 || 50; lo -= pad; hi += pad;
+    const step = [25, 50, 100, 200, 250, 500].find((s) => (hi - lo) / s <= 8) || 500;
+    const yOf = (v) => M.t + (1 - (v - lo) / (hi - lo)) * (H - M.t - M.b);
+    let g = "";
+    // results from Wikipedia (1980-2006), side-out scoring
+    g += `<rect x="${xOf("1980-01")}" y="${M.t}" width="${xOf("2007-01") - xOf("1980-01")}" height="${H - M.t - M.b}" fill="var(--warm)" fill-opacity="0.6"></rect>`;
+    g += `<text class="lbl" x="${xOf("1980-01") + 4}" y="${M.t + 12}">维基补录（发球得分制）</text>`;
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      g += `<line x1="${M.l}" x2="${W - M.r}" y1="${yOf(v)}" y2="${yOf(v)}" stroke="var(--grid)" stroke-width="1"></line>`;
+      g += `<text class="lbl" x="${M.l - 6}" y="${yOf(v) + 4}" text-anchor="end">${state.mode === "rel" && v > 0 ? "+" : ""}${v}</text>`;
+    }
+    if (state.mode === "rel" && lo < 0 && hi > 0) {
+      g += `<line x1="${M.l}" x2="${W - M.r}" y1="${yOf(0)}" y2="${yOf(0)}" stroke="var(--muted)" stroke-width="1" stroke-dasharray="2 3"></line>`;
+    }
+    for (let y = 1980; y <= 2026; y += 5) {
+      const x = xOf(`${y}-01`);
+      g += `<line x1="${x}" x2="${x}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="var(--muted)"></line>`;
+      g += `<text class="lbl" x="${x}" y="${H - M.b + 17}" text-anchor="middle">${y}</text>`;
+    }
+    picks.forEach((p, i) => {
+      const col = color(state.picks[state.d].indexOf(p.n));
+      segments(series(p)).forEach((seg) => {
+        if (state.band && seg.length > 1) {
+          const top = seg.map((r) => `${xOf(r.m)},${yOf(r.hi)}`).join(" ");
+          const bot = seg.slice().reverse().map((r) => `${xOf(r.m)},${yOf(r.lo)}`).join(" ");
+          g += `<polygon points="${top} ${bot}" fill="${col}" fill-opacity="0.13" stroke="none"></polygon>`;
+        }
+        if (state.live) g += `<polyline points="${seg.map((r) => `${xOf(r.m)},${yOf(r.live)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85"></polyline>`;
+        g += `<polyline points="${seg.map((r) => `${xOf(r.m)},${yOf(r.y)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"></polyline>`;
+      });
+      const peakAt = state.mode === "rel" ? view(p).peakRelAt : view(p).peakAt;
+      const pr = series(p).find((r) => r.m === peakAt);
+      if (pr) g += `<circle cx="${xOf(pr.m)}" cy="${yOf(pr.y)}" r="4" fill="${col}" stroke="var(--panel)" stroke-width="1.5"></circle>`;
+    });
+    g += `<line id="cursor" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="var(--muted)" stroke-width="1" visibility="hidden"></line>`;
+    svg.innerHTML = g;
+    svg._scale = { yOf, lo, hi };
+    $("status").hidden = true;
+  }
+
+  function chips() {
+    const picker = $("picker");
+    picker.querySelectorAll(".chip").forEach((c) => c.remove());
+    state.picks[state.d].forEach((n, i) => {
+      const span = document.createElement("span");
+      span.className = "chip";
+      span.innerHTML = `<i style="background:${color(i)}"></i>${n}<button aria-label="移除 ${n}">×</button>`;
+      span.querySelector("button").onclick = () => toggle(n);
+      picker.insertBefore(span, $("search"));
+    });
+  }
+
+  function board() {
+    const rows = Object.values(data[state.d] || {}).sort((a, b) => view(b).peakRel - view(a).peakRel).slice(0, 20);
+    $("board").querySelector("tbody").innerHTML = rows.map((p) => {
+      const v = view(p);
+      const on = state.picks[state.d].includes(p.n);
+      const tops = v.top10 ? v.top10.split(" ").filter((t) => t.slice(0, 4) >= "1980").length : 0;
+      const conv = p.convN >= 50 ? signed(p.conv) : "—";
+      return `<tr class="${on ? "on" : ""}"><td><button data-n="${p.n}">${p.n}</button></td><td class="num">+${v.peakRel}<span class="lbl"> ${v.peakRelAt}</span></td><td class="num">${v.best2Rel > 0 ? "+" : ""}${v.best2Rel}</td><td class="num">${tops}</td><td class="num">${conv}</td></tr>`;
+    }).join("");
+    $("board").querySelectorAll("button").forEach((b) => b.onclick = () => toggle(b.dataset.n));
+  }
+
+  function names() {
+    $("names").innerHTML = Object.keys(data[state.d] || {}).sort().map((n) => `<option value="${n}"></option>`).join("");
+  }
+
+  function toggle(n) {
+    const list = state.picks[state.d];
+    const i = list.indexOf(n);
+    if (i >= 0) list.splice(i, 1);
+    else { if (list.length >= MAX_PICKS) list.shift(); list.push(n); }
+    render();
+  }
+
+  function render() { chips(); board(); draw(); }
+
+  function press(groupIds, onId) { groupIds.forEach((id) => $(id).setAttribute("aria-pressed", String(id === onId))); }
+  $("d-ms").onclick = () => { state.d = "MS"; press(["d-ms", "d-ws"], "d-ms"); names(); render(); };
+  $("d-ws").onclick = () => { state.d = "WS"; press(["d-ms", "d-ws"], "d-ws"); names(); render(); };
+  $("b-r").onclick = () => { state.basis = "r"; press(["b-r", "b-w"], "b-r"); render(); };
+  $("b-w").onclick = () => { state.basis = "w"; press(["b-r", "b-w"], "b-w"); render(); };
+  $("m-rel").onclick = () => { state.mode = "rel"; press(["m-rel", "m-abs"], "m-rel"); draw(); };
+  $("m-abs").onclick = () => { state.mode = "abs"; press(["m-rel", "m-abs"], "m-abs"); draw(); };
+  $("band").onchange = (e) => { state.band = e.target.checked; draw(); };
+  $("live").onchange = (e) => { state.live = e.target.checked; draw(); };
+  $("search").onchange = (e) => {
+    const n = e.target.value.trim();
+    const hit = Object.keys(data[state.d] || {}).find((k) => k.toLowerCase() === n.toLowerCase());
+    if (hit && !state.picks[state.d].includes(hit)) toggle(hit);
+    e.target.value = "";
+  };
+
+  svg.addEventListener("pointermove", (ev) => {
+    const box = svg.getBoundingClientRect();
+    const x = ((ev.clientX - box.left) / box.width) * W;
+    const i = Math.round(((x - M.l) / (W - M.l - M.r)) * (months.length - 1));
+    if (i < 0 || i >= months.length) { tip.hidden = true; return; }
+    const m = months[i];
+    const rows = state.picks[state.d].map((n, k) => {
+      const p = data[state.d][n]; if (!p) return "";
+      const s = series(p); let r = null;
+      for (const row of s) { if (row.m <= m) r = row; else break; }
+      if (!r || monthGap(r.m, m) > 12) return "";
+      const v = Math.round(r.y);
+      return `<div class="row"><span style="color:${color(k)}">${n}</span><b>${state.mode === "rel" && v > 0 ? "+" : ""}${v}</b></div>`;
+    }).join("");
+    const cursor = svg.querySelector("#cursor");
+    if (cursor) { cursor.setAttribute("x1", xOf(m)); cursor.setAttribute("x2", xOf(m)); cursor.setAttribute("visibility", "visible"); }
+    if (!rows) { tip.hidden = true; return; }
+    tip.innerHTML = `<div class="lbl">${m}${state.mode === "rel" ? "，相对同时代前 20" : "，平滑评分"}</div>${rows}`;
+    tip.hidden = false;
+    const cb = $("chartbox").getBoundingClientRect();
+    let left = ev.clientX - cb.left + 14;
+    if (left + tip.offsetWidth > cb.width - 8) left = ev.clientX - cb.left - tip.offsetWidth - 14;
+    tip.style.left = `${Math.max(8, left)}px`;
+    tip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
+  });
+  svg.addEventListener("pointerleave", () => { tip.hidden = true; const c = svg.querySelector("#cursor"); if (c) c.setAttribute("visibility", "hidden"); });
+
+  // --- "按回合与按胜负" view (basis-analysis.json, written by build-career-page.py) ---
+  const A = { d: "MS", data: null, loading: false };
+  const pct = (x, k = 1) => `${(x * 100).toFixed(k)}%`;
+  const signed = (x, k = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(k)}%`;
+  const sgn = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
+  const CN = { "LIN Dan": "林丹", "LEE Chong Wei": "李宗伟" };
+  const GROUPS = [["behind", "低于 46%"], ["close", "46–54%"], ["edge", "54–58%"], ["big", "高于 58%"]];
+  const PARTS = [["total", "全部差额"], ["shared", "共有部分"], ["personal", "个人部分（转化能力）"]];
+
+  function loadBasis() {
+    if (A.data || A.loading) return;
+    A.loading = true;
+    fetch("basis-analysis.json").then((r) => r.json()).then((a) => { A.data = a; renderBasis(); })
+      .catch(() => { A.loading = false; $("spot-text").textContent = "解析数据没有读到。请刷新页面重试。"; });
+  }
+
+  function renderBasis() {
+    const a = A.data;
+    $("examples").querySelector("tbody").innerHTML = a.examples.map((e) =>
+      `<tr><td>${e.score}</td><td class="num">${pct(e.share)}</td><td class="num">${e.t["1.0"].toFixed(2)}</td><td class="num">${e.t["0.6"].toFixed(2)}</td><td class="num">1</td></tr>`).join("");
+    $("spot").querySelector("tbody").innerHTML = Object.entries(a.spot).map(([n, s]) => GROUPS.map(([g, label], i) => {
+      const x = s.groups[g];
+      return `<tr><td>${i ? "" : CN[n] || n}</td><td>${label}</td><td class="num">${x.n}</td><td class="num">${x.won}</td><td class="num">${x.iid.toFixed(1)}</td><td class="num">${x.pop.toFixed(1)}</td></tr>`;
+    }).join("")).join("");
+    const L = a.spot["LIN Dan"], C = a.spot["LEE Chong Wei"];
+    $("spot-text").textContent = `接近比赛里，林丹 ${L.groups.close.n} 场赢 ${L.groups.close.won} 场，公式只给 ${L.groups.close.iid.toFixed(0)} 场，同样回合占比的所有球员平均能赢 ${L.groups.close.pop.toFixed(1)} 场；李宗伟 ${C.groups.close.n} 场赢 ${C.groups.close.won} 场，公式 ${C.groups.close.iid.toFixed(1)} 场，所有人 ${C.groups.close.pop.toFixed(1)} 场。拆开每场的差额：林丹 ${signed(L.total[0])}，其中共有部分 ${signed(L.shared[0])}、个人部分 ${signed(L.personal[0])}（标准误 ${pct(L.personal[1])}）；李宗伟 ${signed(C.total[0])}，共有部分 ${signed(C.shared[0])}、个人部分 ${signed(C.personal[0])}（标准误 ${pct(C.personal[1])}）。李宗伟大比分取胜更多（平均回合占比 ${pct(C.share)}，林丹 ${pct(L.share)}），这类比赛两种算法都记 1，没有差额。`;
+    renderBasisDisc();
+  }
+
+  function renderBasisDisc() {
+    const a = A.data, d = A.d;
+    $("persist").querySelector("tbody").innerHTML = PARTS.map(([k, label]) => {
+      const p = a.persistence[d][k];
+      return `<tr><td>${label}</td><td class="num">±${pct(p.spread)}</td><td class="num">${sgn(p.oddEven)}</td><td class="num">${sgn(p.era)}</td></tr>`;
+    }).join("");
+    const rows = a.players[d].slice().sort((x, y) => x.rr - y.rr).slice(0, 20);
+    $("ranks").querySelector("tbody").innerHTML = rows.map((p) => {
+      const move = p.rr - p.rw;
+      const mv = move > 0 ? `<span class="up">↑${move}</span>` : move < 0 ? `<span class="down">↓${-move}</span>` : "—";
+      const has = p.convN >= 50;
+      return `<tr><td>${p.n}<span class="lbl"> ${p.first}–${p.last}</span></td><td class="num">+${p.r}<span class="lbl"> 第${p.rr}</span></td><td class="num">+${p.w}<span class="lbl"> 第${p.rw}</span></td><td class="num">${mv}</td><td class="num">${has ? signed(p.convAll) : "—"}</td><td class="num">${has ? signed(p.conv) : "—"}</td></tr>`;
+    }).join("");
+    drawBins();
+  }
+
+  const bsvg = $("bins"), btip = $("bintip");
+  const BW = 1000, BH = 380, BM = { l: 52, r: 16, t: 14, b: 44 };
+  const bx = (s) => BM.l + ((s - 0.37) / 0.26) * (BW - BM.l - BM.r);
+  const by = (p) => BM.t + (1 - p) * (BH - BM.t - BM.b);
+  function drawBins() {
+    const a = A.data; let g = "";
+    for (let p = 0; p <= 1.0001; p += 0.25) {
+      g += `<line x1="${BM.l}" x2="${BW - BM.r}" y1="${by(p)}" y2="${by(p)}" stroke="var(--grid)"></line>`;
+      g += `<text class="lbl" x="${BM.l - 6}" y="${by(p) + 4}" text-anchor="end">${Math.round(p * 100)}%</text>`;
+    }
+    for (let s = 0.40; s <= 0.601; s += 0.05) {
+      g += `<line x1="${bx(s)}" x2="${bx(s)}" y1="${BH - BM.b}" y2="${BH - BM.b + 4}" stroke="var(--muted)"></line>`;
+      g += `<text class="lbl" x="${bx(s)}" y="${BH - BM.b + 17}" text-anchor="middle">${Math.round(s * 100)}%</text>`;
+    }
+    g += `<line x1="${bx(0.5)}" x2="${bx(0.5)}" y1="${BM.t}" y2="${BH - BM.b}" stroke="var(--muted)" stroke-dasharray="2 3"></line>`;
+    g += `<text class="lbl" x="${BW - BM.r}" y="${BH - 6}" text-anchor="end">这场的回合占比 →</text>`;
+    g += `<polyline points="${a.curve.map(([s, p]) => `${bx(s)},${by(p)}`).join(" ")}" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"></polyline>`;
+    g += `<line id="bcursor" x1="0" x2="0" y1="${BM.t}" y2="${BH - BM.b}" stroke="var(--muted)" visibility="hidden"></line>`;
+    a.bins[A.d].forEach(([s, , act]) => {
+      g += `<circle cx="${bx(s)}" cy="${by(act)}" r="5.5" fill="var(--accent)" stroke="var(--panel)" stroke-width="2"></circle>`;
+    });
+    bsvg.innerHTML = g;
+  }
+  bsvg.addEventListener("pointermove", (ev) => {
+    if (!A.data) return;
+    const box = bsvg.getBoundingClientRect();
+    const s = 0.37 + (((ev.clientX - box.left) / box.width) * BW - BM.l) / (BW - BM.l - BM.r) * 0.26;
+    const bins = A.data.bins[A.d];
+    const hit = bins.reduce((best, b) => Math.abs(b[0] - s) < Math.abs(best[0] - s) ? b : best, bins[0]);
+    if (Math.abs(hit[0] - s) > 0.015) { btip.hidden = true; return; }
+    const [b, n, act, imp] = hit;
+    const c = bsvg.querySelector("#bcursor");
+    c.setAttribute("x1", bx(b)); c.setAttribute("x2", bx(b)); c.setAttribute("visibility", "visible");
+    btip.innerHTML = `<div class="lbl">回合占比 ${Math.round((b - 0.01) * 100)}–${Math.round((b + 0.01) * 100)}%</div><div class="row"><span>实际赢</span><b>${pct(act)}</b></div><div class="row"><span>公式</span><b>${pct(imp)}</b></div><div class="row"><span>场次（每场两方）</span><b>${n.toLocaleString("en-US")}</b></div>`;
+    btip.hidden = false;
+    const cb = $("binbox").getBoundingClientRect();
+    let left = ev.clientX - cb.left + 14;
+    if (left + btip.offsetWidth > cb.width - 8) left = ev.clientX - cb.left - btip.offsetWidth - 14;
+    btip.style.left = `${Math.max(8, left)}px`;
+    btip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
+  });
+  bsvg.addEventListener("pointerleave", () => { btip.hidden = true; const c = bsvg.querySelector("#bcursor"); if (c) c.setAttribute("visibility", "hidden"); });
+  $("a-ms").onclick = () => { A.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); if (A.data) renderBasisDisc(); };
+  $("a-ws").onclick = () => { A.d = "WS"; press(["a-ms", "a-ws"], "a-ws"); if (A.data) renderBasisDisc(); };
+
+  function route(scroll) {
+    const basis = location.hash === "#basis";
+    $("view-curves").hidden = basis;
+    $("view-basis").hidden = !basis;
+    $("t-curves").toggleAttribute("aria-current", !basis);
+    $("t-basis").toggleAttribute("aria-current", basis);
+    if (!basis) $("t-curves").setAttribute("aria-current", "page"); else $("t-basis").setAttribute("aria-current", "page");
+    if (basis) loadBasis();
+    if (scroll) window.scrollTo(0, 0);
+  }
+  window.addEventListener("hashchange", () => route(true));
+  route(false);
+
+  fetch("career-data.json").then((r) => r.json()).then((list) => {
+    for (const p of list) (data[p.d] = data[p.d] || {})[p.n] = p;
+    names(); render();
+  }).catch(() => { $("status").textContent = "曲线数据没有读到。请刷新页面重试。"; });
+})();
+</script>
+</body>
+</html>
