@@ -60,9 +60,11 @@ svg { display: block; width: 100%; height: auto; }
 .axis text, .lbl { fill: var(--muted); font: 11px var(--mono); }
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
 .tip b { font-family: var(--mono); font-weight: 500; }
-.tip .row { display: flex; gap: 8px; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.tip .row { display: flex; gap: 12px; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.tip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.tip .odds { display: inline-block; min-width: 3.2em; text-align: right; color: var(--muted); font-family: var(--mono); }
 .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-@media (max-width: 760px) { .two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); } }
 h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .board { width: 100%; border-collapse: collapse; font-size: 0.88rem; font-variant-numeric: tabular-nums; }
 .board th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.78rem; letter-spacing: 0.03em; border-bottom: 1px solid var(--line); padding: 6px 4px; }
@@ -99,6 +101,35 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .cap { color: var(--muted); font-size: 0.85rem; margin: 6px 0 0; max-width: 70ch; }
 .board th .short { display: none; }
 svg#chart, svg#bins { touch-action: pan-y; }
+a { color: var(--accent); text-underline-offset: 2px; }
+/* The leaderboard switches to short headers whenever its own box is narrow
+   (the two-column layout and phones), so no header breaks mid-word. */
+.boardbox { container-type: inline-size; }
+@container (max-width: 620px) {
+  .board th .long { display: none; }
+  .board th .short { display: inline; }
+  .board td.num, .board th.num { white-space: nowrap; }
+}
+.board th { vertical-align: bottom; }
+.sources { color: var(--muted); font-size: 0.85rem; max-width: 70ch; margin: 0; }
+/* Analysis tables: a panel sized to the reading column, numbers close to their labels.
+   The edge shadows show that a table scrolls sideways when it is wider than its box. */
+#view-basis .tablewrap, #view-method .tablewrap {
+  max-width: 46rem; border: 1px solid var(--line); border-radius: 10px; padding: 4px 12px;
+  background:
+    linear-gradient(to right, var(--panel) 30%, transparent) left / 24px 100% no-repeat local,
+    linear-gradient(to left, var(--panel) 30%, transparent) right / 24px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(0,0,0,.14), transparent) left / 10px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(0,0,0,.14), transparent) right / 10px 100% no-repeat scroll,
+    var(--panel);
+}
+#view-basis .board tbody tr:last-child td, #view-method .board tbody tr:last-child td { border-bottom: 0; }
+#view-basis .formula, #binbox { max-width: 46rem; }
+#view-basis .formula { white-space: normal; }
+#view-method .prose h2:not(:first-child) { margin-top: 26px; }
+#odds { width: auto; min-width: 0; }
+.tablewrap:has(> #odds) { width: fit-content; }
+#odds td, #odds th { padding-right: 16px; }
 /* Phones: compact panels and headers; wide analysis tables scroll inside their box. */
 @media (max-width: 600px) {
   .wrap { padding-block: 18px 36px; gap: 16px; }
@@ -106,11 +137,10 @@ svg#chart, svg#bins { touch-action: pan-y; }
   .controls { gap: 10px 12px; }
   .seg button { padding: 7px 11px; }
   .board { font-size: 0.84rem; }
-  .board th .long { display: none; }
-  .board th .short { display: inline; }
   .board.plain { min-width: 34rem; }
   .board .lbl { display: block; }
   .board td.num, .board th.num { white-space: nowrap; }
+  #view-basis .tablewrap, #view-method .tablewrap { padding: 2px 8px; }
   .tabs a { padding: 8px 10px; }
   #search { width: 100%; }
 }
@@ -129,7 +159,8 @@ img { max-width: 100%; }
     <p class="lede">1980 年 3 月至 2026 年 7 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。</p>
     <nav class="tabs" aria-label="页面">
       <a href="#curves" id="t-curves" aria-current="page">生涯曲线</a>
-      <a href="#basis" id="t-basis">按回合与按胜负：数据解析</a>
+      <a href="#method" id="t-method">评分怎么算</a>
+      <a href="#basis" id="t-basis">按回合与按胜负</a>
     </nav>
   </header>
 
@@ -163,11 +194,11 @@ img { max-width: 100%; }
   </div>
 
   <div class="two">
-    <section class="panel">
+    <section class="panel boardbox">
       <h2>相对同时代的巅峰</h2>
       <div class="tablewrap">
         <table class="board" id="board">
-          <thead><tr><th>球员</th><th class="num"><span class="long">巅峰（高出同期前 20）</span><span class="short">巅峰</span></th><th class="num"><span class="long">最好 2 年平均</span><span class="short">两年均</span></th><th class="num"><span class="long">年底前 10 次数</span><span class="short">前十</span></th><th class="num"><span class="long">转化能力</span><span class="short">转化</span></th></tr></thead>
+          <thead><tr><th>球员</th><th class="num" title="巅峰（高出同期前 20）"><span class="long">巅峰（高出同期前 20）</span><span class="short">巅峰</span></th><th class="num" title="最好 2 年平均"><span class="long">最好 2 年平均</span><span class="short">两年均</span></th><th class="num" title="年底前 10 次数"><span class="long">年底前 10 次数</span><span class="short">前十</span></th><th class="num" title="转化能力"><span class="long">转化能力</span><span class="short">转化</span></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -175,13 +206,57 @@ img { max-width: 100%; }
     </section>
     <section class="notes">
       <h2>怎么读</h2>
-      <p><b>实线</b>是回看平滑后的评分：同时用了之前和之后的比赛，适合看生涯全貌，不能拿来预测当时的比赛。<b>虚线</b>是实时评分，只用当时已经打完的比赛。</p>
-      <p><b>阴影</b>是平滑评分上下各一个标准差。比赛少或长期停赛时阴影变宽。</p>
-      <p><b>评分刻度</b>与 Elo 相同：同一时间相差 100 分，大约对应 64% 的胜率。曲线中断表示一年以上没有比赛。</p>
-      <p><b>1980–2006 年</b>的赛果从维基百科补录，画成浅色底：1983 年起是 Grand Prix 巡回赛（1980 年代中期以前，多数分站只有决赛），加上全英赛、世锦赛、奥运会、世界杯和洲际赛事。那时是发球得分制，只计胜负，不计局分，所以阴影比 2007 年后宽。</p><p><b>按回合和按胜负。</b>"按回合"把每场比赛换算成"这样的发挥能赢几成"，预测未来比赛最准；"按胜负"只认输赢，回答的是"谁赢得多"。<b>转化能力</b>是和回合占比相同的其他比赛相比，这名球员每场多赢的胜率（回合制比赛，至少 50 场才显示）。按回合李宗伟的巅峰略高，按胜负林丹更高。详细解析见<a href="#basis">按回合与按胜负</a>。</p><p><b>时代校正。</b>同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前是发球得分制，评分只看胜负；之后评分随回合占比变动，分差被压缩。所以在每个时代里，用实际胜负拟合模型给的胜率，把"相对同时代"乘以该时代的系数（按回合：男单发球得分制 0.91、回合制 1.18，女单 1.11、1.21；按胜负：回合制男单 0.90、女单 1.01），换算成实际胜负能兑现的分差。2006 年 8 月到 2008 年 8 月逐步过渡。"评分"视图不做校正。</p><p><b>起点没有预热期。</b>平滑评分用到了之后的比赛，"同时代前 20 名"按前后一年内有比赛的球员算，所以 1980 年的曲线不会因为大家都从 1500 分起步而失真。只有虚线（实时评分）在起点的头一两年偏低。</p>
-      <p>数据：BWF 顶级赛事赛果（2007–2026），加上从维基百科补录的 1983–2006 年 Grand Prix 分站、1980–2006 年全英赛、1980–1997 年世界杯、1988 年奥运会表演赛和 1980–2026 年的亚锦赛、亚运会、欧锦赛、欧运会、英联邦运动会（取自德文维基百科），以及 1980–2017 年世锦赛和 1992–2012 年奥运会（取自英文维基百科）。2006 年以前的发球得分制比赛只计胜负，不计局分。非洲、大洋洲锦标赛和泛美运动会也补录了，但不参与评分：这些地区的球员大多只和彼此比赛，加进来反而让 BWF 赛事的预测变差。不含国际挑战赛及以下级别和团体赛。评分模型为 Glicko-2，局分换算成回合胜率后参与更新。</p>
+      <p><b>实线</b>是平滑评分，前后的比赛都用上了，适合看生涯全貌，不能拿来预测当时的比赛。<b>虚线</b>是实时评分，只用当时已经打完的比赛。1980 年数据刚开始时人人从 1500 分起步，所以虚线头一两年偏低。</p>
+      <p><b>阴影</b>是平滑评分上下各一个标准差。比赛少、停赛久，阴影就宽。曲线断开，是一年以上没有比赛。</p>
+      <p><b>浅色底</b>是 1980–2006 年，赛果从维基百科补录：1983 年起有 Grand Prix 巡回赛（1980 年代中期以前，多数分站只有决赛），另有全英赛、世锦赛、奥运会、世界杯和洲际赛事。那时是发球得分制，只计胜负，不计局分，所以阴影比 2007 年后宽。</p>
+      <p><b>分差和胜率。</b>刻度与 Elo 相同。高出同期前 20 名 100 分，对上他们的平均水平大约能赢 64%；+200 约 76%，+400 约 91%。鼠标停在图上，提示里会列出每人的胜率。</p>
+      <p><b>按回合和按胜负。</b>"按回合"把每场比赛换算成"这样的发挥能赢几成"，预测未来比赛最准；"按胜负"只认输赢，回答"谁赢得多"。<b>转化能力</b>：回合占比相同的比赛里，这名球员每场比别人多赢的胜率（只算回合制比赛，至少 50 场才显示）。按回合李宗伟的巅峰略高，按胜负林丹更高，见<a href="#basis">按回合与按胜负</a>。</p>
+      <p>分数怎么算、为什么能跨年代比，见<a href="#method">评分怎么算</a>。</p>
     </section>
   </div>
+  </div>
+
+  <div class="view" id="view-method" hidden>
+    <p class="kicker">评分用 Glicko-2 算，刻度和国际象棋的 Elo 一样。男单和女单分开算，不互相比较。</p>
+
+    <section class="prose">
+      <h2>一场比赛怎么改分</h2>
+      <p>赛前，模型按两人的评分算出各自能赢几成。赛后看这场实际打得怎样：比预期好就加分，比预期差就扣分，差得越多，改得越多。爆冷赢下高分对手涨得多，赢下低分对手只涨一点。</p>
+      <p>同一天的比赛都用当天开赛前的评分预测，当天打完再一起更新。新人从 1500 分左右起步，从资格赛或低级别赛事进来的新人起点更低。</p>
+
+      <h2>局分也算</h2>
+      <p>"打得怎样"不只看输赢。先算这名球员拿下了多大比例的回合，再换算成：每一分都有这个胜率的人，赢下整场的概率是多少。改分用的是这个数。</p>
+      <p>男单完全按回合；女单按回合占六成，按胜负占四成。2006 年以前是发球得分制，局分不代表回合数，只看胜负。两种算法差在哪，见<a href="#basis">按回合与按胜负</a>。</p>
+
+      <h2>不确定度</h2>
+      <p>每名球员除了评分，还有一个不确定度。两场比赛隔得越久，它涨得越多，最多涨回新人的水平。不确定度大时，下一场结果的分量更重，评分改得更快，赛前预测也更保守，往 50% 靠。</p>
+      <p>图上的阴影就来自它：比赛少、停赛久，阴影变宽。</p>
+
+      <h2>实线和虚线</h2>
+      <p>虚线是实时评分，每个比赛日打完就更新一次，只知道当时为止的比赛。实线是平滑评分：在实时评分上倒着再修正一遍，把之后的比赛也用上。</p>
+      <p>看一名球员当年到底有多强，用实线。想知道当时的赛前预测，用虚线。</p>
+
+      <h2>相对同时代</h2>
+      <p>不同年代的评分不能直接比，一起比赛的人不一样，计分方式也不一样。每个月取当时在役的前 20 名（这个月前后一年内有比赛），算出平均评分当作基线。球员的评分减去基线，就是"高出同期前 20"的分数。</p>
+      <p>还要做一步时代校正。同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前评分只看胜负，之后评分随回合占比变动，分差被压缩。所以在每个时代里，拿实际胜负去拟合模型给的胜率，得到一个系数，把"相对同时代"乘上它。系数大于 1，说明热门实际赢得比模型说的更多。</p>
+      <p>系数是：按回合，男单发球得分制时代 0.91、回合制时代 1.18，女单 1.11 和 1.21；按胜负，回合制时代男单 0.90、女单 1.01。2006 年 8 月到 2008 年 8 月逐步过渡。纵轴选"评分"时不做校正。</p>
+
+      <h2>分差和胜率</h2>
+      <p>校正后的分差可以直接换算成胜率。比的是同期前 20 名的平均水平，不是第 20 名。</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="odds">
+        <thead><tr><th>高出同期前 20</th><th class="num">对他们平均水平的胜率</th></tr></thead>
+        <tbody><tr><td>+100</td><td class="num">64%</td></tr><tr><td>+200</td><td class="num">76%</td></tr><tr><td>+300</td><td class="num">85%</td></tr><tr><td>+400</td><td class="num">91%</td></tr><tr><td>+500</td><td class="num">95%</td></tr><tr><td>+600</td><td class="num">97%</td></tr></tbody>
+      </table>
+    </div>
+    <p class="cap">巅峰期的林丹（按回合 +396），对上当时前 20 名的平均水平，十场大约能赢九场。</p>
+
+    <section class="prose">
+      <h2>数据从哪来</h2>
+      <p>BWF 顶级赛事赛果（2007–2026），加上从维基百科补录的 1983–2006 年 Grand Prix 分站、1980–2006 年全英赛、1980–1997 年世界杯、1988 年奥运会表演赛和 1980–2026 年的亚锦赛、亚运会、欧锦赛、欧运会、英联邦运动会（取自德文维基百科），以及 1980–2017 年世锦赛和 1992–2012 年奥运会（取自英文维基百科）。</p>
+      <p>非洲、大洋洲锦标赛和泛美运动会也补录了，但不参与评分：这些地区的球员大多只和彼此比赛，加进来反而让 BWF 赛事的预测变差。不含国际挑战赛及以下级别和团体赛。</p>
+    </section>
   </div>
 
   <div class="view" id="view-basis" hidden>
@@ -445,18 +520,23 @@ img { max-width: 100%; }
     const i = Math.round(((x - M.l) / (W - M.l - M.r)) * (months.length - 1));
     if (i < 0 || i >= months.length) { tip.hidden = true; return; }
     const m = months[i];
+    // Highest score first; in the relative view each row also gives the win rate
+    // against the average of that month's top 20 (Elo scale: 1 / (1 + 10^(-d/400))).
+    const rel = state.mode === "rel";
     const rows = state.picks[state.d].map((n, k) => {
-      const p = data[state.d][n]; if (!p) return "";
+      const p = data[state.d][n]; if (!p) return null;
       const s = series(p); let r = null;
       for (const row of s) { if (row.m <= m) r = row; else break; }
-      if (!r || monthGap(r.m, m) > 12) return "";
-      const v = Math.round(r.y);
-      return `<div class="row"><span style="color:${color(k)}">${n}</span><b>${state.mode === "rel" && v > 0 ? "+" : ""}${v}</b></div>`;
+      if (!r || monthGap(r.m, m) > 12) return null;
+      return { n, k, v: Math.round(r.y) };
+    }).filter(Boolean).sort((a, b) => b.v - a.v).map(({ n, k, v }) => {
+      const odds = rel ? `<span class="odds">${Math.round(100 / (1 + 10 ** (-v / 400)))}%</span>` : "";
+      return `<div class="row"><span><i class="dot" style="background:${color(k)}"></i>${n}</span><span><b>${rel && v > 0 ? "+" : ""}${v}</b>${odds}</span></div>`;
     }).join("");
     const cursor = svg.querySelector("#cursor");
     if (cursor) { cursor.setAttribute("x1", xOf(m)); cursor.setAttribute("x2", xOf(m)); cursor.setAttribute("visibility", "visible"); }
     if (!rows) { tip.hidden = true; return; }
-    tip.innerHTML = `<div class="lbl">${m}${state.mode === "rel" ? "，相对同时代前 20" : "，平滑评分"}</div>${rows}`;
+    tip.innerHTML = `<div class="lbl">${m}${rel ? "，高出同期前 20 · 对其胜率" : "，平滑评分"}</div>${rows}`;
     tip.hidden = false;
     const cb = $("chartbox").getBoundingClientRect();
     let left = ev.clientX - cb.left + 14;
@@ -560,12 +640,12 @@ img { max-width: 100%; }
   $("a-ws").onclick = () => { A.d = "WS"; press(["a-ms", "a-ws"], "a-ws"); if (A.data) renderBasisDisc(); };
 
   function route(scroll) {
-    const basis = location.hash === "#basis";
-    $("view-curves").hidden = basis;
-    $("view-basis").hidden = !basis;
-    $("t-curves").toggleAttribute("aria-current", !basis);
-    $("t-basis").toggleAttribute("aria-current", basis);
-    if (!basis) $("t-curves").setAttribute("aria-current", "page"); else $("t-basis").setAttribute("aria-current", "page");
+    const page = ["#basis", "#method"].includes(location.hash) ? location.hash.slice(1) : "curves";
+    const basis = page === "basis";
+    for (const v of ["curves", "method", "basis"]) {
+      $(`view-${v}`).hidden = v !== page;
+      if (v === page) $(`t-${v}`).setAttribute("aria-current", "page"); else $(`t-${v}`).removeAttribute("aria-current");
+    }
     if (basis) { loadBasis(); if (A.data) drawBins(); }
     else if (Object.keys(data).length) draw();
     if (scroll) window.scrollTo(0, 0);
