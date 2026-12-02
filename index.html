@@ -61,6 +61,11 @@ svg { display: block; width: 100%; height: auto; }
 .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
 .tip b { font-family: var(--mono); font-weight: 500; }
 .tip .row { display: flex; gap: 12px; justify-content: space-between; font-variant-numeric: tabular-nums; }
+.tip .tgrid { display: grid; gap: 2px 12px; align-items: baseline; font-variant-numeric: tabular-nums; }
+.tip .tgrid > b, .tip .tgrid > .odds, .tip .tgrid > .h { text-align: right; }
+.tip .h { color: var(--muted); font-size: 0.72rem; }
+.tip .lv { color: var(--muted); }
+.tip .nm { white-space: nowrap; }
 .tip .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
 .tip .odds { display: inline-block; min-width: 3.2em; text-align: right; color: var(--muted); font-family: var(--mono); }
 .two { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; align-items: start; }
@@ -224,7 +229,7 @@ img { max-width: 100%; }
           <tbody></tbody>
         </table>
       </div>
-      <p class="status">点名字加入或移出曲线。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。看"全部"时，名字后面的标签是这名球员在自己时代里的名次。</p>
+      <p class="status">点名字加入或移出曲线。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。看"全部"时，名字后面的标签是这名球员在自己时代里的名次。最好 2 年平均带 * 的，没有完整的两年可算，只平均了较短的一段。</p>
     </section>
     <section class="notes">
       <h2>分差对照</h2>
@@ -238,7 +243,7 @@ img { max-width: 100%; }
       <h2>怎么读</h2>
       <p><b>实线</b>是平滑评分，看生涯全貌；<b>虚线</b>是实时评分，只用当时打完的比赛。鼠标停在图上，可以看到每人当月的分差和胜率。</p>
       <p><b>阴影</b>是上下一个标准差，比赛少就宽，生涯最后一段后面没有比赛可借，也会变宽；曲线断开是一年以上没比赛。<b>浅色底</b>是 1980–2006 年，赛果从维基百科补录，只计胜负，所以阴影更宽。</p>
-      <p><b>按回合</b>是预测，往前看，看打得多好；<b>按胜负</b>是反馈，往回看，看赢了多少，见<a href="#basis">按回合与按胜负</a>。<b>最好 2 年平均</b>：连续 24 个月的平均，没比赛的月份沿用上一场的评分，生涯不满两年的按整个生涯算。<b>转化能力</b>：同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。</p>
+      <p><b>按回合</b>是预测，往前看，看打得多好；<b>按胜负</b>是反馈，往回看，看赢了多少，见<a href="#basis">按回合与按胜负</a>。<b>最好 2 年平均</b>：连续 24 个月的平均，没比赛的月份取前后两场之间的值，中间断了一年以上的不算；没有完整两年的，取最长的一段，榜单上标 *。<b>转化能力</b>：同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。</p>
       <p>模型的局限和容易误读的地方，见<a href="#method">评分怎么算</a>。</p>
     </section>
   </div>
@@ -518,8 +523,16 @@ img { max-width: 100%; }
     M.l = narrow() ? 40 : 52;
     const all = picks.flatMap(series);
     fitTime(all);
-    let lo = Math.min(...all.map((r) => state.band ? r.lo : r.y), ...(state.live ? all.map((r) => r.live) : []));
-    let hi = Math.max(...all.map((r) => state.band ? r.hi : r.y), ...(state.live ? all.map((r) => r.live) : []));
+    // The y range follows the solid line (and its band). The dashed line can start far
+    // below at a career's start; it may widen the range by at most 20% and is clipped
+    // beyond that, so the curves are not squashed. The hover tip still gives its value.
+    let lo = Math.min(...all.map((r) => state.band ? r.lo : r.y));
+    let hi = Math.max(...all.map((r) => state.band ? r.hi : r.y));
+    if (state.live && all.length) {
+      const span = hi - lo;
+      lo = Math.min(lo, Math.max(Math.min(...all.map((r) => r.live)), lo - 0.2 * span));
+      hi = Math.max(hi, Math.min(Math.max(...all.map((r) => r.live)), hi + 0.2 * span));
+    }
     if (!all.length) { lo = state.mode === "rel" ? -200 : 1600; hi = state.mode === "rel" ? 300 : 2400; }
     const pad = (hi - lo) * 0.06 || 50; lo -= pad; hi += pad;
     const step = [25, 50, 100, 200, 250, 500].find((s) => (hi - lo) / s <= 8) || 500;
@@ -547,6 +560,7 @@ img { max-width: 100%; }
       g += `<line x1="${x}" x2="${x}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="var(--muted)"></line>`;
       g += `<text class="lbl" x="${x}" y="${H - M.b + 17}" text-anchor="middle">${y}</text>`;
     }
+    g += `<defs><clipPath id="plot"><rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}"></rect></clipPath></defs><g clip-path="url(#plot)">`;
     picks.forEach((p, i) => {
       const col = color(state.picks[state.d].indexOf(p.n));
       segments(series(p)).forEach((seg) => {
@@ -555,14 +569,16 @@ img { max-width: 100%; }
           const bot = seg.slice().reverse().map((r) => `${xOf(r.m)},${yOf(r.lo)}`).join(" ");
           g += `<polygon points="${top} ${bot}" fill="${col}" fill-opacity="0.13" stroke="none"></polygon>`;
         }
-        if (state.live) g += `<polyline points="${seg.map((r) => `${xOf(r.m)},${yOf(r.live)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="1.2" stroke-dasharray="4 3" opacity="0.85"></polyline>`;
+        if (state.live) g += `<polyline points="${seg.map((r) => `${xOf(r.m)},${yOf(r.live)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="1.7" stroke-dasharray="5 3"></polyline>`;
         g += `<polyline points="${seg.map((r) => `${xOf(r.m)},${yOf(r.y)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"></polyline>`;
       });
       const peakAt = state.mode === "rel" ? view(p).peakRelAt : view(p).peakAt;
       const pr = series(p).find((r) => r.m === peakAt);
       if (pr) g += `<circle cx="${xOf(pr.m)}" cy="${yOf(pr.y)}" r="4" fill="${col}" stroke="var(--panel)" stroke-width="1.5"></circle>`;
     });
+    g += `</g>`;
     g += `<line id="cursor" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="var(--muted)" stroke-width="1" visibility="hidden"></line>`;
+    g += `<g id="hover"></g>`;
     svg.innerHTML = g;
     svg._scale = { yOf, lo, hi };
     $("status").hidden = true;
@@ -596,7 +612,7 @@ img { max-width: 100%; }
       const on = state.picks[state.d].includes(p.n);
       const tops = v.top10 ? v.top10.split(" ").filter((t) => t.slice(0, 4) >= "1980").length : 0;
       const conv = p.convN >= 50 ? signed(p.conv) : "—";
-      return `<tr class="${on ? "on" : ""}"><td class="num rk">${rank}</td><td><button data-n="${p.n}">${p.n}</button>${tag}</td><td class="num">+${v.peakRel}<span class="lbl"> ${v.peakRelAt}</span></td><td class="num">${v.best2Rel > 0 ? "+" : ""}${v.best2Rel}</td><td class="num">${tops}</td><td class="num">${conv}</td></tr>`;
+      return `<tr class="${on ? "on" : ""}"><td class="num rk">${rank}</td><td><button data-n="${p.n}">${p.n}</button>${tag}</td><td class="num">+${v.peakRel}<span class="lbl"> ${v.peakRelAt}</span></td><td class="num">${v.best2Rel > 0 ? "+" : ""}${v.best2Rel}${v.best2Span < 24 ? `<span title="只平均了 ${v.best2Span} 个月">*</span>` : ""}</td><td class="num">${tops}</td><td class="num">${conv}</td></tr>`;
     }).join("");
     $("board").querySelectorAll("button").forEach((b) => b.onclick = () => toggle(b.dataset.n, b));
   }
@@ -656,23 +672,32 @@ img { max-width: 100%; }
     const i = X0 + Math.round(((x - M.l) / (W - M.l - M.r)) * (X1 - X0));
     if (i < X0 || i > X1) { tip.hidden = true; return; }
     const m = months[i];
-    // Highest score first; in the relative view each row also gives the win rate
-    // against the average of that month's top 20 (Elo scale: 1 / (1 + 10^(-d/400))).
-    const rel = state.mode === "rel";
-    const rows = state.picks[state.d].map((n, k) => {
+    // Highest score first. Columns: the solid line; the dashed (live) line when it is on;
+    // in the relative view, the win rate against that month's top-20 average
+    // (Elo scale: 1 / (1 + 10^(-d/400))). Dots mark the same values on the chart.
+    const rel = state.mode === "rel", live = state.live;
+    const fmt = (v) => `${rel && v > 0 ? "+" : ""}${v}`;
+    const hits = state.picks[state.d].map((n, k) => {
       const p = data[state.d][n]; if (!p) return null;
       const s = series(p); let r = null;
       for (const row of s) { if (row.m <= m) r = row; else break; }
       if (!r || monthGap(r.m, m) > 12) return null;
-      return { n, k, v: Math.round(r.y) };
-    }).filter(Boolean).sort((a, b) => b.v - a.v).map(({ n, k, v }) => {
-      const odds = rel ? `<span class="odds">${Math.round(100 / (1 + 10 ** (-v / 400)))}%</span>` : "";
-      return `<div class="row"><span><i class="dot" style="background:${color(k)}"></i>${n}</span><span><b>${rel && v > 0 ? "+" : ""}${v}</b>${odds}</span></div>`;
-    }).join("");
+      return { n, k, r, v: Math.round(r.y), lv: Math.round(r.live) };
+    }).filter(Boolean).sort((a, b) => b.v - a.v);
     const cursor = svg.querySelector("#cursor");
     if (cursor) { cursor.setAttribute("x1", xOf(m)); cursor.setAttribute("x2", xOf(m)); cursor.setAttribute("visibility", "visible"); }
-    if (!rows) { tip.hidden = true; return; }
-    tip.innerHTML = `<div class="lbl">${m}${rel ? "，高出同期前 20 · 对其胜率" : "，平滑评分"}</div>${rows}`;
+    const { yOf } = svg._scale;
+    svg.querySelector("#hover").innerHTML = hits.map(({ k, r }) => {
+      const col = color(k), x = xOf(r.m);
+      return (live ? `<circle cx="${x}" cy="${yOf(r.live)}" r="3.5" fill="var(--panel)" stroke="${col}" stroke-width="1.8"></circle>` : "")
+        + `<circle cx="${x}" cy="${yOf(r.y)}" r="3.5" fill="${col}" stroke="var(--panel)" stroke-width="1.5"></circle>`;
+    }).join("");
+    if (!hits.length) { tip.hidden = true; return; }
+    const cols = 2 + (live ? 1 : 0) + (rel ? 1 : 0);
+    const head = (live || rel) ? `<span></span><span class="h">实线</span>${live ? '<span class="h">虚线</span>' : ""}${rel ? '<span class="h">胜率</span>' : ""}` : "";
+    const body = hits.map(({ n, k, v, lv }) =>
+      `<span class="nm"><i class="dot" style="background:${color(k)}"></i>${n}</span><b>${fmt(v)}</b>${live ? `<b class="lv">${fmt(lv)}</b>` : ""}${rel ? `<span class="odds">${Math.round(100 / (1 + 10 ** (-v / 400)))}%</span>` : ""}`).join("");
+    tip.innerHTML = `<div class="lbl">${m}${rel ? "，相对同期前 20" : "，评分"}</div><div class="tgrid" style="grid-template-columns: auto repeat(${cols - 1}, auto)">${head}${body}</div>`;
     tip.hidden = false;
     const cb = $("chartbox").getBoundingClientRect();
     let left = ev.clientX - cb.left + 14;
@@ -680,7 +705,11 @@ img { max-width: 100%; }
     tip.style.left = `${Math.max(8, left)}px`;
     tip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
   });
-  svg.addEventListener("pointerleave", () => { tip.hidden = true; const c = svg.querySelector("#cursor"); if (c) c.setAttribute("visibility", "hidden"); });
+  svg.addEventListener("pointerleave", () => {
+    tip.hidden = true;
+    const c = svg.querySelector("#cursor"); if (c) c.setAttribute("visibility", "hidden");
+    const h = svg.querySelector("#hover"); if (h) h.innerHTML = "";
+  });
 
   // --- "按回合与按胜负" view (basis-analysis.json, written by build-career-page.py) ---
   const A = { d: "MS", era: "all", data: null, loading: false };
