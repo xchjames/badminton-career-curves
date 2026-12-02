@@ -102,6 +102,7 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .callout { border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 0 0 12px; }
 .callout p { margin: 0 0 6px; color: var(--fg); }
 .callout p:last-child { margin-bottom: 0; }
+#view-basis > .callout { max-width: 46rem; }
 #views { min-width: 0; }
 #views td { white-space: normal; }
 .prose .tablewrap { margin: 0 0 12px; }
@@ -362,6 +363,9 @@ img { max-width: 100%; }
       </table>
     </div>
     <p class="cap">以 21-19 21-19 为例：赢家拿到 52.5% 的回合，每分胜率 52.5% 的球员大约能赢下 69% 的比赛，所以按回合只记 0.69。15-21 21-19 21-19 的赢家回合占比不到一半，按回合记 0.43，相当于"这场发挥略逊，但赢了"。</p>
+    <div class="callout">
+      <p><b>谁赢的险仗多，按胜负对他有利；谁输的险仗多，按回合对他有利。</b>大比分的比赛，两种算法都记 1，没有差别。</p>
+    </div>
 
     <section class="prose">
       <h2>为什么按回合预测更准</h2>
@@ -426,7 +430,7 @@ img { max-width: 100%; }
     <section class="prose">
       <p id="spot-text"></p>
       <p>交手记录也站在林丹一边：库内 36 次交手（含汤姆斯杯、苏迪曼杯 4 次），林丹赢 24 次，按两人当时的评分只预期 18.3 次；其中奥运会、世锦赛、全英赛、亚运会和总决赛 10 次，林丹赢 8 次，预期 4.7 次。</p>
-      <p>结论：按"每一分打得多好"衡量，两人相当，李宗伟略高（巅峰 +416 对 +401）；按"赢没赢"衡量，林丹更高（+441 对 +404）。两人险胜的记账差别差不多，拉开距离的是林丹在接近比赛里比别人更常赢。</p>
+      <p>结论：按"每一分打得多好"衡量，两人相当，李宗伟略高（巅峰 +416 对 +401）；按"赢没赢"衡量，林丹更高（+441 对 +404）。两人险胜的记账差别差不多，拉开距离的是林丹在接近比赛里比别人更常赢。这正是上面那条规律：林丹赢的险仗多，李宗伟输的险仗多。</p>
     </section>
 
     <section class="prose">
