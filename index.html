@@ -94,6 +94,24 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 [hidden] { display: none !important; }
 .view { display: grid; gap: 20px; }
 .view > * { min-width: 0; }
+/* Contents for the two reading tabs, built from their h2 headings: on top on phones and
+   narrow windows, a sticky rail on the right when there is room beside the text. */
+.doc { display: grid; gap: 20px; }
+.doc > * { min-width: 0; }
+.doc h2 { scroll-margin-top: 12px; }
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; }
+.toc-title { margin: 0 0 4px; font-family: var(--display); font-weight: 700; color: var(--fg); }
+.toc ol { margin: 0; padding-left: 1.4em; color: var(--muted); }
+.toc li { margin: 2px 0; }
+.toc a { color: var(--muted); text-decoration: none; }
+.toc a:hover { color: var(--fg); text-decoration: underline; }
+.toc a[aria-current="true"] { color: var(--accent); font-weight: 600; }
+.toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (min-width: 1000px) {
+  .has-toc { grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; }
+  .has-toc > .doc { grid-column: 1; grid-row: 1; }
+  .has-toc > .toc { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+}
 /* Analysis view: a reading column with tables and one chart. */
 .prose { max-width: 70ch; }
 .prose p, .prose li { margin: 0 0 10px; }
@@ -102,7 +120,7 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .callout { border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 8px 8px 0; padding: 10px 14px; margin: 0 0 12px; }
 .callout p { margin: 0 0 6px; color: var(--fg); }
 .callout p:last-child { margin-bottom: 0; }
-#view-basis > .callout { max-width: 46rem; }
+#view-basis .doc > .callout { max-width: 46rem; }
 #views { min-width: 0; }
 #views td { white-space: normal; }
 .prose .tablewrap { margin: 0 0 12px; }
@@ -182,7 +200,7 @@ img { max-width: 100%; }
     <p class="lede">1980 年 3 月至 2026 年 7 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。</p>
     <nav class="tabs" aria-label="页面">
       <a href="#curves" id="t-curves" aria-current="page">生涯曲线</a>
-      <a href="#method" id="t-method">评分怎么算</a>
+      <a href="#method" id="t-method">评分方法</a>
       <a href="#basis" id="t-basis">按回合与按胜负</a>
     </nav>
   </header>
@@ -240,12 +258,12 @@ img { max-width: 100%; }
           <tbody><tr><td colspan="4" class="status">正在读取曲线数据…</td></tr></tbody>
         </table>
       </div>
-      <p class="cap">分差是比当月前 20 名的平均水平高或低多少，胜率是对这个平均水平的胜率。名次按本页评分排，不是 BWF 世界排名，取 2008–2026 年间一半月份落在其中的区间。算法和两种排名的区别见<a href="#method">评分怎么算</a>。</p>
-      <h2>怎么读</h2>
+      <p class="cap">分差是比当月前 20 名的平均水平高或低多少，胜率是对这个平均水平的胜率。名次按本页评分排，不是 BWF 世界排名，取 2008–2026 年间一半月份落在其中的区间。算法和两种排名的区别见<a href="#method">评分方法</a>。</p>
+      <h2>读图说明</h2>
       <p><b>实线</b>是平滑评分，看生涯全貌；<b>虚线</b>是实时评分，只用当时打完的比赛。鼠标停在图上，可以看到每人当月的分差和胜率。</p>
       <p><b>阴影</b>是上下一个标准差，比赛少就宽，生涯最后一段后面没有比赛可借，也会变宽；曲线断开是一年以上没比赛。<b>浅色底</b>是 1980–2006 年，赛果从维基百科补录，只计胜负，所以阴影更宽。</p>
       <p><b>按回合</b>是预测，往前看，看打得多好；<b>按胜负</b>是反馈，往回看，看赢了多少，见<a href="#basis">按回合与按胜负</a>。<b>最好 2 年平均</b>：连续 24 个月的平均，没比赛的月份取前后两场之间的值，中间断了一年以上的不算；没有完整两年的，取最长的一段，榜单上标 *。<b>转化能力</b>：同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。</p>
-      <p>模型的局限和容易误读的地方，见<a href="#method">评分怎么算</a>。</p>
+      <p>模型的局限和容易误读的地方，见<a href="#method">评分方法</a>。</p>
     </section>
   </div>
   </div>
@@ -254,33 +272,33 @@ img { max-width: 100%; }
     <p class="kicker">评分用 Glicko-2 算，刻度和国际象棋的 Elo 一样。男单和女单分开算，不互相比较。</p>
 
     <section class="prose">
-      <h2>一场比赛怎么改分</h2>
+      <h2>单场评分更新</h2>
       <p>赛前，模型按两人的评分算出各自能赢几成。赛后看这场实际打得怎样：比预期好就加分，比预期差就扣分，差得越多，改得越多。爆冷赢下高分对手涨得多，赢下低分对手只涨一点。</p>
       <p>同一天的比赛都用当天开赛前的评分预测，当天打完再一起更新。新人从 1500 分左右起步，从资格赛或低级别赛事进来的新人起点更低。</p>
 
-      <h2>局分也算</h2>
+      <h2>局分的计入</h2>
       <p>"打得怎样"不只看输赢。先算这名球员拿下了多大比例的回合，再换算成：每一分都有这个胜率的人，赢下整场的概率是多少。改分用的是这个数。</p>
-      <p>男单完全按回合；女单按回合占六成，按胜负占四成。2006 年以前是发球得分制，局分不代表回合数，只看胜负。两种算法差在哪，见<a href="#basis">按回合与按胜负</a>。</p>
+      <p>男单完全按回合；女单按回合占八成，按胜负占两成。2006 年以前是发球得分制，局分不代表回合数，只看胜负。两种算法差在哪，见<a href="#basis">按回合与按胜负</a>。</p>
 
       <h2>不确定度</h2>
       <p>每名球员除了评分，还有一个不确定度。两场比赛隔得越久，它涨得越多，最多涨回新人的水平。不确定度大时，下一场结果的分量更重，评分改得更快，赛前预测也更保守，往 50% 靠。</p>
       <p>图上的阴影就来自它：比赛少、停赛久，阴影变宽。实线的阴影到生涯最后一段会突然变宽，因为后面没有比赛帮它修正，最后一点就等于实时评分的不确定度。阴影只是示意，不是严格的置信区间：相邻月份的误差相关，有共同对手的球员误差也相关，所以不能拿两条阴影重不重叠来判断谁更强。</p>
 
-      <h2>实线和虚线</h2>
+      <h2>实时评分与平滑评分</h2>
       <p>虚线是实时评分，每个比赛日打完就更新一次，只知道当时为止的比赛。实线是平滑评分：在实时评分上倒着再修正一遍，把之后的比赛也用上。</p>
       <p>看一名球员当年到底有多强，用实线。想知道当时的赛前预测，用虚线。1980 年数据刚开始时人人从 1500 分起步，所以虚线头一两年偏低。</p>
 
-      <h2>相对同时代</h2>
+      <h2>跨时代比较与时代校正</h2>
       <p>不同年代的评分不能直接比，一起比赛的人不一样，计分方式也不一样。每个月取当时在役的前 20 名（这个月前后一年内有比赛），算出平均评分当作基线。球员的评分减去基线，就是"高出同期前 20"的分数。</p>
       <p>还要做一步时代校正。同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前评分只看胜负，之后评分随回合占比变动，分差被压缩。所以在每个时代里，拿实际胜负去拟合模型给的胜率，得到一个系数，把"相对同时代"乘上它。系数大于 1，说明热门实际赢得比模型说的更多。</p>
       <p>这个系数是用赛前的实时评分拟合的，乘的却是平滑评分。我们检验过要不要再扣掉实时评分的噪声：拿实力已知的模拟球员跑一遍，扣了反而偏高，不扣更接近真值，所以不扣。</p>
       <p>系数是：按回合，男单发球得分制时代 0.93、回合制时代 1.22，女单 1.04 和 1.26；按胜负，男单 0.93 和 0.93，女单 1.04 和 1.01。两种算法的系数各自对应自己的评分，不能拿来直接比。2006 年 8 月到 2008 年 8 月逐步过渡。纵轴选"评分"时不做校正。</p>
 
-      <h2>分差、胜率和大致排名</h2>
+      <h2>分差、胜率与大致名次</h2>
       <p>校正后的分差可以直接换算成胜率，刻度和 Elo 一样：差 100 分约 64%，差 400 分约 91%。比的是同期前 20 名的平均水平，不是第 20 名，0 分就是这个平均水平。巅峰期的林丹（按回合 +401），对上当时前 20 名的平均水平，十场大约能赢九场。</p>
       <p>大致名次的算法：2008 年 9 月到 2026 年 7 月，每个月把在役球员按"相对同时代"从高到低排，看这个分数能排第几。名次每个月有起伏，取一半月份落在其中的区间。在役指前后一年内有比赛，只算生涯至少 30 场正赛的球员，按回合计算。这是按本页评分排的名次，不是 BWF 世界排名。完整的对照表在<a href="#curves">生涯曲线</a>页。</p>
 
-      <h2>和 BWF 世界排名不一样</h2>
+      <h2>与 BWF 世界排名的区别</h2>
       <p>BWF 排名排的是积分：大致取过去 52 周里成绩最好的 10 站，按赛事级别和打到第几轮给分。参赛多、去大赛多，积分就高；伤停一段时间，积分会掉。</p>
       <p>本页名次排的是实力估计。它只看比赛结果和比分，不管打了多少站、是什么级别，用的还是事后回看的平滑评分。两者常有出入：</p>
       <ul>
@@ -289,7 +307,7 @@ img { max-width: 100%; }
         <li>参赛很多、常进八强但很少夺冠的球员，BWF 排名可能比本页名次高。</li>
       </ul>
 
-      <h2>强者扎堆的年代，其他人会不会被低估</h2>
+      <h2>强者集中时代的低估问题</h2>
       <p>比如林丹、李宗伟统治的那几年，一直排在他们后面的人。</p>
       <p><b>评分本身基本不会。</b>改分看的是结果和赛前预期之差。碰上分高得多的对手，模型本来就预期你输，输了只扣一点；男单按回合计算时，19-21、19-21 这种惜败还可能加分。被挡在决赛门外，丢的是冠军，不是评分。</p>
       <p>谌龙是个例子。2011–2013 年他排在李宗伟、林丹之后，是第 3 名，评分大多在 2350–2375 之间，离他 2015 年的巅峰 2389 只差 15–40 分。他的"相对同时代"从 2012 年 8 月的 +258 涨到 2015 年 5 月的 +291，几乎全是他自己评分上涨带来的；倒推出的前 20 基线，两个时间点都在 2150 上下。</p>
@@ -297,7 +315,7 @@ img { max-width: 100%; }
       <p>谌龙和桃田、安赛龙就是这种情况。排行榜上谌龙 +291，桃田 +296，安赛龙 +386。把基线换成不受林丹、李宗伟影响的第 5–24 名平均，谌龙和桃田只差 3 分，基本打平；和安赛龙还是差约 85 分。直接比评分也一样：谌龙巅峰 2389，桃田 2420，安赛龙 2505。所以谌龙落后桃田的那几分，来自同时代有林李；落后安赛龙，是实打实的水平差。</p>
       <p><b>上升期的虚线会偏低。</b>实时评分只用当时打完的比赛，球员变强以后要过一阵才追得上。这和年代强弱无关，所有上升期的球员都一样。看生涯用实线。</p>
 
-      <h2>这个模型的局限</h2>
+      <h2>模型的局限</h2>
       <p>拿来预测比赛，它比 BWF 排名准：2024 年 1 月到 2025 年 1 月双方都有排名的男单比赛里，对数损失 0.5409，按排名算是 0.6025。但下面这些地方要留意。</p>
       <h3>数据</h3>
       <ul>
@@ -313,7 +331,7 @@ img { max-width: 100%; }
         <li><b>预测还有偏差。</b>赛前胜率在 60–70% 这一档偏乐观：2024 年男单这一档预测 64.7%，实际赢了 61.1%。</li>
         <li><b>时代校正是粗的。</b>每种计分方式只用一个系数，2006 年 8 月到 2008 年 8 月按直线过渡。计分方式的改变和早期数据稀疏，这两个原因混在一起，数据里分不开。</li>
       </ul>
-      <h3>页面上的数</h3>
+      <h3>数值解读</h3>
       <ul>
         <li><b>差几十分说明不了谁更强。</b>顶尖球员的平滑评分有 65–75 分的标准差。李宗伟 +416 和林丹 +401 这样的差距，在误差以内。</li>
         <li><b>曲线最近的一段还会变。</b>平滑评分靠之后的比赛修正，数据截到 2026 年 7 月，最近几个月没有后面的比赛可用，实线和虚线基本重合。有了新比赛，这一段会改。安洗莹 2026 年 4 月的 +620 就落在这一段。</li>
@@ -323,7 +341,7 @@ img { max-width: 100%; }
         <li><b>只收生涯至少 30 场正赛的球员。</b>比赛少的球员不在曲线和名次里。</li>
       </ul>
 
-      <h2>数据从哪来</h2>
+      <h2>数据来源</h2>
       <p>BWF 顶级赛事赛果（2007–2026），加上从维基百科补录的 1983–2006 年 Grand Prix 分站（1980 年代中期以前，多数分站只有决赛）、1980–2006 年全英赛、1980–1997 年世界杯、1988 年奥运会表演赛和 1980–2026 年的亚锦赛、亚运会、欧锦赛、欧运会、英联邦运动会（取自德文维基百科），以及 1980–2017 年世锦赛和 1992–2012 年奥运会（取自英文维基百科）。团体赛的单打也参与评分：汤姆斯杯、尤伯杯、苏迪曼杯、亚运会团体赛和亚洲、欧洲、英联邦团体锦标赛，约 9,500 场，主要取自中文、英文维基百科。加进来以后，个人赛的预测明显更准。</p>
       <p>非洲、大洋洲锦标赛和泛美运动会也补录了，但不参与评分：这些地区的球员大多只和彼此比赛，加进来反而让 BWF 赛事的预测变差。不含国际挑战赛及以下级别。</p>
     </section>
@@ -333,7 +351,7 @@ img { max-width: 100%; }
     <p class="kicker">按回合把每场比赛换算成"这样的发挥能赢几成"，按胜负只认结果。按回合预测未来比赛更准。对顶尖球员，两者的差额大部分来自险胜的记账方式，任何球员在同样的回合占比下都会有；剩下一小部分才是球员自己的"转化能力"，它不大，也不太稳定。林丹和李宗伟的高下之分，恰好落在这一小部分上。</p>
 
     <section class="prose">
-      <h2>预测还是反馈</h2>
+      <h2>预测与反馈</h2>
       <div class="callout">
         <p><b>按回合是预测，往前看：下一场谁会赢。</b>它看的是"打得多好"，每场拿了多少回合，换算成这样的发挥能赢几成。预测未来的比赛，它最准，赛事预测用的就是它。</p>
         <p><b>按胜负是反馈，往回看：他到底赢了多少。</b>它只认输赢，是对战绩的评价。</p>
@@ -352,7 +370,7 @@ img { max-width: 100%; }
     </section>
 
     <section class="prose">
-      <h2>一场比赛怎么记分</h2>
+      <h2>单场记分方法</h2>
       <p>评分每场更新一次：赛前模型给出预期胜率，赛后看这场"记几分"，评分按两者之差调整。差别只在"记几分"：</p>
       <div class="formula">记分 = (1 − w) × 胜负 + w × 按回合占比推算的胜率</div>
       <p><b>胜负</b>赢记 1、输记 0。<b>按回合占比推算的胜率</b>是：假设每一分互相独立，一个每分胜率等于这场实际回合占比的球员，在 21 分三局两胜下赢下整场的概率。w = 1 就是"按回合"，w = 0 就是"按胜负"。现行模型男单 w = 1，女单 w = 0.8。2006 年以前是发球得分制，局分不代表回合数，两种算法都只看胜负，所以 2006 年以前的球员两种算法几乎一样。</p>
@@ -369,7 +387,7 @@ img { max-width: 100%; }
     </div>
 
     <section class="prose">
-      <h2>为什么按回合预测更准</h2>
+      <h2>按回合预测更准的原因</h2>
       <p>如果每一分真的只取决于两人的每分胜率，那么"赢了多少分、输了多少分"已经包含了这场比赛关于实力的全部信息，谁先拿到 21 分不再提供额外信息。关键分落在哪一边的运气，按胜负会全部记进评分，按回合会滤掉。</p>
       <p>回测：2018 年 1 月到 2026 年 7 月，每场比赛只用赛前已有的结果预测，男单 11,593 场、女单 9,532 场。只改 w，其他参数不变。这张表和本节最后的转化能力检验是在团体赛加入评分之前算的。对数损失越低越好。</p>
     </section>
@@ -388,7 +406,7 @@ img { max-width: 100%; }
     <p class="cap">男单完全按回合最好；女单 0.75 左右最好，说明女单的胜负里还有一点回合占比没有包含的信息。女单原来用的 0.6 是 2018–2021 年选出来的，和 0.75 只差约 0.0005；2026 年 12 月加入团体赛后重新调参，女单改成 0.8，在 2022–2026 年的三段检验里都比 0.6 好约 0.002。</p>
 
     <section class="prose">
-      <h2>两者的差额从哪里来</h2>
+      <h2>两种算法差额的来源</h2>
       <p>按胜负比按回合多记给一名球员的，就是每场的"胜负 − 按回合推算的胜率"。下图把所有回合制比赛按回合占比分组，比较实际胜率和公式胜率。</p>
     </section>
     <div class="controls">
@@ -419,7 +437,7 @@ img { max-width: 100%; }
     <p class="cap">真实差异 = 至少 60 场的球员平均值的标准差，扣掉抽样误差。相关系数把每名球员的比赛分成两半（每半至少 40 场），看两半的平均值是否一致。个人部分的差异只有约 ±1%，前后一致性也弱，男单两种分法的相关为 +0.16 和 +0.25，女单 +0.20 和 +0.15。</p>
 
     <section class="prose">
-      <h2>林丹与李宗伟</h2>
+      <h2>案例：林丹与李宗伟</h2>
       <p>两人的差别集中在回合占比 46–54% 的接近比赛。下表把两人的回合制比赛按这场自己的回合占比分组：</p>
     </section>
     <div class="tablewrap">
@@ -435,7 +453,7 @@ img { max-width: 100%; }
     </section>
 
     <section class="prose">
-      <h2>谁在两种算法下变化最大</h2>
+      <h2>两种算法下的名次变化</h2>
       <p>按回合巅峰排名前 20，以及两种算法下的名次。"差额"是每场胜负减公式胜率的平均，"转化能力"是其中的个人部分。2006 年以前的球员只有发球得分制比赛，两种算法基本相同。两种算法各自做时代校正（回合制时代的系数不同），所以同一名球员两列数值之差不能直接读成差额，看名次更可靠。</p>
       <p>也可以只看一个时代，名次在这个时代里重排。按回合的巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。发球制时代两种算法几乎一样，差别都出在回合制时代。</p>
     </section>
@@ -452,7 +470,7 @@ img { max-width: 100%; }
     </div>
 
     <section class="prose">
-      <h2>为什么预测模型不加转化能力</h2>
+      <h2>预测模型不计入转化能力的原因</h2>
       <p>把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因是模型已经有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收：关掉斜率时，男单对数损失是 0.5621，加上转化能力降到 0.5617，仍不如带斜率的 0.5609。个人部分又太小、太不稳定，难以靠它改进预测。所以预测用按回合，回看"谁赢得多"时两种都看。</p>
     </section>
   </div>
@@ -829,7 +847,7 @@ img { max-width: 100%; }
   $("a-ms").onclick = () => { A.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); if (A.data) renderBasisDisc(); };
   $("a-ws").onclick = () => { A.d = "WS"; press(["a-ms", "a-ws"], "a-ws"); if (A.data) renderBasisDisc(); };
 
-  // "评分怎么算" table: each score against the top-20 average, its win rate (Elo scale),
+  // "评分方法" table: each score against the top-20 average, its win rate (Elo scale),
   // and the rank it would hold. For every month from 2008-09 (after the era-factor
   // transition), active players (a match within a year either side; value carried forward
   // at most 12 months) are ranked by era-corrected rally-basis score; the cell is the
@@ -865,6 +883,38 @@ img { max-width: 100%; }
       `<tr><td>${s > 0 ? "+" : s < 0 ? "−" : ""}${Math.abs(s)}</td><td class="num">${Math.round(100 / (1 + 10 ** (-s / 400)))}%</td><td class="num">${ranks[0][k]}</td><td class="num">${ranks[1][k]}</td></tr>`).join("");
   }
 
+  // Contents for 评分方法 and 按回合与按胜负. Links scroll in place and leave the
+  // address alone, since the hash picks the tab. The section in view is highlighted.
+  const tocs = ["view-method", "view-basis"].map((id) => {
+    const view = $(id), doc = document.createElement("div");
+    doc.className = "doc";
+    while (view.firstChild) doc.appendChild(view.firstChild);
+    const heads = [...doc.querySelectorAll("h2")];
+    const nav = document.createElement("nav");
+    nav.className = "toc";
+    nav.setAttribute("aria-label", "本页目录");
+    nav.innerHTML = `<p class="toc-title">目录</p><ol>${heads.map((h, i) => `<li><a href="#" data-i="${i}">${h.textContent}</a></li>`).join("")}</ol>`;
+    nav.addEventListener("click", (e) => {
+      const a = e.target.closest("a"); if (!a) return;
+      e.preventDefault();
+      heads[+a.dataset.i].scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    view.append(nav, doc);
+    view.classList.add("has-toc");
+    return { view, heads, links: [...nav.querySelectorAll("a")] };
+  });
+  let tocFrame = 0;
+  function markToc() {
+    tocFrame = 0;
+    for (const t of tocs) {
+      if (t.view.hidden) continue;
+      let k = 0;
+      t.heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) k = i; });
+      t.links.forEach((a, i) => a.setAttribute("aria-current", String(i === k)));
+    }
+  }
+  window.addEventListener("scroll", () => { if (!tocFrame) tocFrame = requestAnimationFrame(markToc); }, { passive: true });
+
   function route(scroll) {
     const page = ["#basis", "#method"].includes(location.hash) ? location.hash.slice(1) : "curves";
     const basis = page === "basis";
@@ -875,6 +925,7 @@ img { max-width: 100%; }
     if (basis) { loadBasis(); if (A.data) drawBins(); }
     else if (Object.keys(data).length) draw();
     if (scroll) window.scrollTo(0, 0);
+    markToc();
   }
   window.addEventListener("hashchange", () => route(true));
   let resizeTimer = 0;
