@@ -231,12 +231,19 @@ html[lang="en"] body [lang="zh-CN"], html[lang="zh-CN"] body [lang="en"] { displ
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; font-size: 14px; }
 img { max-width: 100%; }
+/* Singles or doubles: the top level of the site, above each one's own tabs. */
+.discs { display: flex; width: max-content; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; }
+.discs a:hover { color: var(--fg); }
+.discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
+.discs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>
 </head>
 <body>
 
 <div class="wrap">
   <header>
+    <nav class="discs" aria-label="单打或双打"><a href="index.html" aria-current="page"><span lang="zh-CN">单打</span><span lang="en">Singles</span></a><a href="doubles.html"><span lang="zh-CN">双打（实验）</span><span lang="en">Doubles (beta)</span></a></nav>
     <div class="head-row">
       <h1><span lang="zh-CN">羽毛球单打生涯曲线</span><span lang="en">Badminton singles career curves</span></h1>
       <button class="langbtn" id="lang" type="button">English</button>
@@ -247,7 +254,6 @@ img { max-width: 100%; }
       <a href="#curves" id="t-curves" aria-current="page"><span lang="zh-CN">生涯曲线</span><span lang="en">Career curves</span></a>
       <a href="#method" id="t-method"><span lang="zh-CN">评分方法</span><span lang="en">How ratings work</span></a>
       <a href="#basis" id="t-basis"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></a>
-      <a href="doubles.html"><span lang="zh-CN">双打（实验）</span><span lang="en">Doubles (beta)</span></a>
     </nav>
   </header>
 

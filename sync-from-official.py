@@ -8,7 +8,10 @@ Experiments kept here on top of the official page:
   doubles.html       the doubles page. Its first <style> block is replaced with the
                      singles page's, so both pages keep one look.
   doubles-data.json  copied from badminton-singles-ratings/reports (doubles-curves.py).
-  index.html         gets a "双打（实验）" tab linking to doubles.html.
+  index.html         gets a 单打/双打 switch above its tabs, so singles and doubles
+                     sit one level above each one's own pages; doubles.html carries
+                     the same switch (hand-written there). The switch's CSS goes
+                     into the first <style> block, which doubles.html then copies.
 
     python sync-from-official.py [path-to-official-clone]
 """
@@ -22,23 +25,31 @@ HERE = Path(__file__).resolve().parent
 OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
-# The page was Chinese-only and is now bilingual (lang-tagged pairs); either form syncs.
-TAB = '<a href="#basis" id="t-basis">按回合与按胜负</a>'
-TAB2 = '<a href="#basis" id="t-basis"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></a>'
-DOUBLES_TAB = '<a href="doubles.html">双打（实验）</a>'
-DOUBLES_TAB2 = '<a href="doubles.html"><span lang="zh-CN">双打（实验）</span><span lang="en">Doubles (beta)</span></a>'
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
     (">badminton-analysis.github.io</text>", ">xchjames.github.io</text>"),
     (">badminton-analysis.github.io/badminton-career-curves</text>",
      ">xchjames.github.io/badminton-career-curves</text>"),
 ]
-# Applied when present; the checks after the edits make sure one tab form matched.
+# The bilingual page (lang-tagged pairs) also has an English footer.
 OPTIONAL_EDITS = [
     ("Made by badminton-analysis · ", "Experimental · "),
-    (TAB, TAB + "{nl}      " + DOUBLES_TAB),
-    (TAB2, TAB2 + "{nl}      " + DOUBLES_TAB2),
 ]
+# Singles / doubles switch, first thing in the header. The Chinese-only page gets plain labels.
+DISCS = {
+    True: '<nav class="discs" aria-label="单打或双打"><a href="index.html" aria-current="page">'
+          '<span lang="zh-CN">单打</span><span lang="en">Singles</span></a><a href="doubles.html">'
+          '<span lang="zh-CN">双打（实验）</span><span lang="en">Doubles (beta)</span></a></nav>',
+    False: '<nav class="discs" aria-label="单打或双打"><a href="index.html" aria-current="page">单打</a>'
+           '<a href="doubles.html">双打（实验）</a></nav>',
+}
+DISCS_CSS = """/* Singles or doubles: the top level of the site, above each one's own tabs. */
+.discs { display: flex; width: max-content; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; }
+.discs a:hover { color: var(--fg); }
+.discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
+.discs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+"""
 
 
 def read(path):
@@ -57,8 +68,13 @@ for old, new in OPTIONAL_EDITS:
     if page.count(old) > 1:
         sys.exit(f"index.html: expected at most one {old!r}, found {page.count(old)}")
     page = page.replace(old, new.replace("{nl}", nl))
-if page.count('href="doubles.html"') != 1:
-    sys.exit("index.html: the 双打（实验） tab was not added exactly once")
+for marker in ("<header>", "</style>"):
+    if marker not in page:
+        sys.exit(f"index.html: no {marker}")
+if page.count("<header>") != 1:
+    sys.exit("index.html: expected one <header>")
+page = page.replace("<header>", "<header>{nl}    ".replace("{nl}", nl) + DISCS['lang="en"' in page], 1)
+page = page.replace("</style>", DISCS_CSS.replace("\n", nl) + "</style>", 1)
 if "badminton-analysis" in page:
     sys.exit("index.html still names badminton-analysis somewhere")
 (HERE / "index.html").write_text(page, encoding="utf-8", newline="")
