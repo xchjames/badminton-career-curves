@@ -194,6 +194,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
     var(--panel);
 }
 #view-basis .board tbody tr:last-child td, #view-method .board tbody tr:last-child td { border-bottom: 0; }
+/* Basis tables switch to short headers when their own box is narrow, like the leaderboard. */
+#view-basis .tablewrap { container-type: inline-size; }
 #view-basis .formula, #binbox { max-width: 46rem; }
 #view-basis .formula { white-space: normal; }
 #view-method .prose h2:not(:first-child) { margin-top: 26px; }
@@ -212,6 +214,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
   .seg button { padding: 7px 11px; }
   .board { font-size: 0.84rem; }
   .board.plain { min-width: 34rem; }
+  #view-basis .board.plain { min-width: 0; }
+  #examples td:first-child, #view-basis .board.plain td:first-child { white-space: normal; }
   .board .lbl { display: block; }
   .board td.num, .board th.num { white-space: nowrap; }
   #view-basis .tablewrap, #view-method .tablewrap { padding: 2px 8px; }
@@ -488,7 +492,7 @@ img { max-width: 100%; }
     </section>
     <div class="tablewrap">
       <table class="board plain" id="examples">
-        <thead><tr><th><span lang="zh-CN">赢家视角的比分</span><span lang="en">Score (winner first)</span></th><th class="num"><span lang="zh-CN">回合占比</span><span lang="en">Rally share</span></th><th class="num"><span lang="zh-CN">按回合（w = 1）</span><span lang="en">By rallies (w = 1)</span></th><th class="num"><span lang="zh-CN">女单现行（w = 0.8）</span><span lang="en">WS now (w = 0.8)</span></th><th class="num"><span lang="zh-CN">按胜负（w = 0）</span><span lang="en">By results (w = 0)</span></th></tr></thead>
+        <thead><tr><th title="赢家视角的比分" data-en-title="Score (winner first)"><span class="long"><span lang="zh-CN">赢家视角的比分</span><span lang="en">Score (winner first)</span></span><span class="short"><span lang="zh-CN">比分</span><span lang="en">Score</span></span></th><th class="num" title="回合占比" data-en-title="Rally share"><span class="long"><span lang="zh-CN">回合占比</span><span lang="en">Rally share</span></span><span class="short"><span lang="zh-CN">回合占比</span><span lang="en">Share</span></span></th><th class="num" title="按回合（w = 1）" data-en-title="By rallies (w = 1)"><span class="long"><span lang="zh-CN">按回合（w = 1）</span><span lang="en">By rallies (w = 1)</span></span><span class="short"><span lang="zh-CN">按回合</span><span lang="en">w = 1</span></span></th><th class="num" title="女单现行（w = 0.8）" data-en-title="WS now (w = 0.8)"><span class="long"><span lang="zh-CN">女单现行（w = 0.8）</span><span lang="en">WS now (w = 0.8)</span></span><span class="short"><span lang="zh-CN">女单 0.8</span><span lang="en">w = 0.8</span></span></th><th class="num" title="按胜负（w = 0）" data-en-title="By results (w = 0)"><span class="long"><span lang="zh-CN">按胜负（w = 0）</span><span lang="en">By results (w = 0)</span></span><span class="short"><span lang="zh-CN">按胜负</span><span lang="en">w = 0</span></span></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -508,7 +512,7 @@ img { max-width: 100%; }
     </section>
     <div class="tablewrap">
       <table class="board plain">
-        <thead><tr><th>w</th><th class="num"><span lang="zh-CN">男单对数损失</span><span lang="en">MS log loss</span></th><th class="num"><span lang="zh-CN">男单猜中率</span><span lang="en">MS accuracy</span></th><th class="num"><span lang="zh-CN">女单对数损失</span><span lang="en">WS log loss</span></th><th class="num"><span lang="zh-CN">女单猜中率</span><span lang="en">WS accuracy</span></th></tr></thead>
+        <thead><tr><th>w</th><th class="num" title="男单对数损失" data-en-title="MS log loss"><span class="long"><span lang="zh-CN">男单对数损失</span><span lang="en">MS log loss</span></span><span class="short"><span lang="zh-CN">男单损失</span><span lang="en">MS loss</span></span></th><th class="num" title="男单猜中率" data-en-title="MS accuracy"><span class="long"><span lang="zh-CN">男单猜中率</span><span lang="en">MS accuracy</span></span><span class="short"><span lang="zh-CN">男单猜中</span><span lang="en">MS acc.</span></span></th><th class="num" title="女单对数损失" data-en-title="WS log loss"><span class="long"><span lang="zh-CN">女单对数损失</span><span lang="en">WS log loss</span></span><span class="short"><span lang="zh-CN">女单损失</span><span lang="en">WS loss</span></span></th><th class="num" title="女单猜中率" data-en-title="WS accuracy"><span class="long"><span lang="zh-CN">女单猜中率</span><span lang="en">WS accuracy</span></span><span class="short"><span lang="zh-CN">女单猜中</span><span lang="en">WS acc.</span></span></th></tr></thead>
         <tbody>
           <tr><td>0<span lang="zh-CN">（按胜负）</span><span lang="en"> (by results)</span></td><td class="num">0.5779</td><td class="num">69.6%</td><td class="num">0.4921</td><td class="num">75.7%</td></tr>
           <tr><td>0.25</td><td class="num">0.5705</td><td class="num">69.9%</td><td class="num">0.4870</td><td class="num">76.0%</td></tr>
@@ -551,12 +555,16 @@ img { max-width: 100%; }
     </section>
     <div class="tablewrap">
       <table class="board plain" id="persist">
-        <thead><tr><th><span lang="zh-CN">部分</span><span lang="en">Part</span></th><th class="num"><span lang="zh-CN">球员间真实差异（每场）</span><span lang="en">Real spread between players (per match)</span></th><th class="num"><span lang="zh-CN">两半数据相关：奇偶年</span><span lang="en">Split-half correlation: odd/even years</span></th><th class="num"><span lang="zh-CN">两半数据相关：2016 年前后</span><span lang="en">Split-half correlation: before/after 2016</span></th></tr></thead>
+        <thead><tr><th><span lang="zh-CN">部分</span><span lang="en">Part</span></th><th class="num" title="球员间真实差异（每场）" data-en-title="Real spread between players (per match)"><span class="long"><span lang="zh-CN">球员间真实差异（每场）</span><span lang="en">Real spread between players (per match)</span></span><span class="short"><span lang="zh-CN">真实差异</span><span lang="en">Spread</span></span></th><th class="num" title="两半数据相关：奇偶年" data-en-title="Split-half correlation: odd/even years"><span class="long"><span lang="zh-CN">两半数据相关：奇偶年</span><span lang="en">Split-half correlation: odd/even years</span></span><span class="short"><span lang="zh-CN">奇偶年</span><span lang="en">Odd/even</span></span></th><th class="num" title="两半数据相关：2016 年前后" data-en-title="Split-half correlation: before/after 2016"><span class="long"><span lang="zh-CN">两半数据相关：2016 年前后</span><span lang="en">Split-half correlation: before/after 2016</span></span><span class="short"><span lang="zh-CN">2016 前后</span><span lang="en">Pre/post 2016</span></span></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <p class="cap" lang="zh-CN">真实差异 = 至少 60 场的球员平均值的标准差，扣掉抽样误差。相关系数把每名球员的比赛分成两半（每半至少 40 场），看两半的平均值是否一致。个人部分的差异只有约 ±1%，前后一致性也弱，男单两种分法的相关为 +0.16 和 +0.25，女单 +0.20 和 +0.15。</p>
-    <p class="cap" lang="en">Real spread = the standard deviation of player averages (players with at least 60 matches), minus sampling error. The correlations split each player's matches into two halves (at least 40 matches each) and check whether the two averages agree. The personal part varies by only about ±1% between players and holds up poorly over time: the two splits correlate at +0.16 and +0.25 in men's singles, +0.20 and +0.15 in women's.</p>
+    <p class="cap" lang="zh-CN">真实差异：至少 60 场的球员，各自平均值的标准差，扣掉抽样误差。两半相关：把每名球员的比赛分成两半（每半至少 40 场），看两半的平均值是否一致。</p>
+    <p class="cap" lang="en">Real spread: the standard deviation of player averages (players with at least 60 matches), minus sampling error. Split-half correlation: each player's matches are split into two halves (at least 40 matches each), and the two averages are compared.</p>
+    <div class="callout">
+      <p lang="zh-CN"><b>个人部分很小，也不稳定。</b>球员之间的真实差异只有约 ±1%。同一名球员的两半数据对不太上：男单两种分法的相关是 +0.16 和 +0.25，女单 +0.20 和 +0.15。</p>
+      <p lang="en"><b>The personal part is small and unstable.</b> It varies by only about ±1% between players, and a player's two halves barely agree: the two splits correlate at +0.16 and +0.25 in men's singles, +0.20 and +0.15 in women's.</p>
+    </div>
 
     <section class="prose">
       <h2><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></h2>
@@ -565,7 +573,7 @@ img { max-width: 100%; }
     </section>
     <div class="tablewrap">
       <table class="board plain" id="spot">
-        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th><span lang="zh-CN">这场的回合占比</span><span lang="en">Rally share in the match</span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">实际赢</span><span lang="en">Won</span></th><th class="num"><span lang="zh-CN">公式预期</span><span lang="en">Formula</span></th><th class="num"><span lang="zh-CN">同占比所有人预期</span><span lang="en">All players, same share</span></th></tr></thead>
+        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th title="这场的回合占比" data-en-title="Rally share in the match"><span class="long"><span lang="zh-CN">这场的回合占比</span><span lang="en">Rally share in the match</span></span><span class="short"><span lang="zh-CN">回合占比</span><span lang="en">Share</span></span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">实际赢</span><span lang="en">Won</span></th><th class="num" title="公式预期" data-en-title="Formula"><span class="long"><span lang="zh-CN">公式预期</span><span lang="en">Formula</span></span><span class="short"><span lang="zh-CN">公式</span><span lang="en">Formula</span></span></th><th class="num" title="同占比所有人预期" data-en-title="All players, same share"><span class="long"><span lang="zh-CN">同占比所有人预期</span><span lang="en">All players, same share</span></span><span class="short"><span lang="zh-CN">所有人</span><span lang="en">All</span></span></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -591,15 +599,32 @@ img { max-width: 100%; }
     </div>
     <div class="tablewrap">
       <table class="board plain" id="ranks">
-        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th class="num"><span lang="zh-CN">按回合巅峰</span><span lang="en">Peak by rallies</span></th><th class="num"><span lang="zh-CN">按胜负巅峰</span><span lang="en">Peak by results</span></th><th class="num"><span lang="zh-CN">名次变化</span><span lang="en">Rank change</span></th><th class="num"><span lang="zh-CN">差额</span><span lang="en">Gap</span></th><th class="num"><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></th></tr></thead>
+        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th class="num" title="按回合巅峰" data-en-title="Peak by rallies"><span class="long"><span lang="zh-CN">按回合巅峰</span><span lang="en">Peak by rallies</span></span><span class="short"><span lang="zh-CN">按回合</span><span lang="en">Rallies</span></span></th><th class="num" title="按胜负巅峰" data-en-title="Peak by results"><span class="long"><span lang="zh-CN">按胜负巅峰</span><span lang="en">Peak by results</span></span><span class="short"><span lang="zh-CN">按胜负</span><span lang="en">Results</span></span></th><th class="num" title="名次变化" data-en-title="Rank change"><span class="long"><span lang="zh-CN">名次变化</span><span lang="en">Rank change</span></span><span class="short"><span lang="zh-CN">名次</span><span lang="en">Rank</span></span></th><th class="num"><span lang="zh-CN">差额</span><span lang="en">Gap</span></th><th class="num" title="转化能力" data-en-title="Conversion"><span class="long"><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></span><span class="short"><span lang="zh-CN">转化</span><span lang="en">Conv.</span></span></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
 
     <section class="prose">
       <h2><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></h2>
-      <p lang="zh-CN">把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因是模型已经有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收：关掉斜率时，男单对数损失是 0.5621，加上转化能力降到 0.5617，仍不如带斜率的 0.5609。个人部分又太小、太不稳定，难以靠它改进预测。所以预测用按回合，回看"谁赢得多"时两种都看。</p>
-      <p lang="en">Adding each player's past gap (decayed over time and shrunk toward 0) to the forecast win rate cuts men's log loss only from 0.5609 to 0.5606, and makes women's worse. The model already has an overall calibration slope: it stretches forecast win rates by 11% (men) and 14% (women) on the log-odds scale, so favourites get a bit more credit across the board. The shared part says the same thing, that the stronger side often wins narrowly and wins more than the formula says, so the slope already absorbs most of it. With the slope switched off, men's log loss is 0.5621, and adding conversion brings it to 0.5617, still worse than 0.5609 with the slope. The personal part is too small and too unstable to improve forecasts. So forecasts use rallies, and to look back at who won more, read both.</p>
+      <p lang="zh-CN">把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因有两个。</p>
+      <p lang="en">Adding each player's past gap (decayed over time and shrunk toward 0) to the forecast win rate cuts men's log loss only from 0.5609 to 0.5606, and makes women's worse. There are two reasons.</p>
+      <p lang="zh-CN"><b>共有部分大多已经算进去了。</b>模型有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收。关掉斜率再加转化能力，仍不如现行模型：</p>
+      <p lang="en"><b>The shared part is mostly counted already.</b> The model has an overall calibration slope: it stretches forecast win rates by 11% (men) and 14% (women) on the log-odds scale, so favourites get a bit more credit across the board. The shared part says the same thing, that the stronger side often wins narrowly and wins more than the formula says, so the slope already absorbs most of it. Switching the slope off and adding conversion still trails the current model:</p>
+      <div class="tablewrap">
+        <table class="board plain" id="convtest">
+          <thead><tr><th><span lang="zh-CN">男单对数损失</span><span lang="en">MS log loss</span></th><th class="num"><span lang="zh-CN">不加转化能力</span><span lang="en">Without conversion</span></th><th class="num"><span lang="zh-CN">加上转化能力</span><span lang="en">With conversion</span></th></tr></thead>
+          <tbody>
+            <tr><td><span lang="zh-CN">带校准斜率（现行）</span><span lang="en">With the slope (current)</span></td><td class="num"><b>0.5609</b></td><td class="num">0.5606</td></tr>
+            <tr><td><span lang="zh-CN">关掉校准斜率</span><span lang="en">Slope switched off</span></td><td class="num">0.5621</td><td class="num">0.5617</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p lang="zh-CN"><b>个人部分太小、太不稳定</b>，难以靠它改进预测。</p>
+      <p lang="en"><b>The personal part is too small and too unstable</b> to improve forecasts.</p>
+      <div class="callout">
+        <p lang="zh-CN"><b>所以预测用按回合；回看"谁赢得多"时，两种都看。</b></p>
+        <p lang="en"><b>So forecasts use rallies, and to look back at who won more, read both.</b></p>
+      </div>
     </section>
   </div>
   <footer class="foot"><span lang="zh-CN">实验版 · 赛果来自 BWF 和维基百科（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" rel="license">CC BY-SA 4.0</a>） · 转载请注明出处</span><span lang="en">Experimental · Results from BWF and Wikipedia (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a>) · Please credit the source when sharing</span></footer>
