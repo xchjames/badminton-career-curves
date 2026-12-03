@@ -403,7 +403,7 @@ details.notes p { margin: 0 0 8px; }
   var LETTERS = "ABCDEFGHIJKLMNOP";
   var S = { disc: "MS", mode: "ko", seed: "rating", time: "same", basis: "r", month: "", home: "",
             ng: 2, adv: 2, list: [], groups: {}, pm: {}, data: null, sim: null, career: null,
-            careerLoading: false, showAll: false, vs: "", run: null, page: 0, dlgName: null };
+            careerLoading: false, meet: null, meetLoading: false, showAll: false, vs: "", run: null, page: 0, dlgName: null };
   var $ = function (sel) { return document.querySelector(sel); };
   var monthEl = $("#month"), homeEl = $("#home"), searchEl = $("#search"), suggEl = $("#sugg");
   var suggIndex = -1, suggItems = [];
@@ -480,6 +480,22 @@ details.notes p { margin: 0 0 8px; }
       S.careerLoading = false;
       $("#result").innerHTML = '<p class="warn">生涯数据没有读到：' + esc(err.message) + '</p>';
     });
+  }
+  // Who won each meeting (sim-meet.json), for the H2H line; loaded on first use.
+  function loadMeet() {
+    if (S.meet || S.meetLoading) return;
+    S.meetLoading = true;
+    fetch("sim-meet.json").then(function (r) { return r.json(); }).then(function (d) {
+      S.meet = d.meet; S.meetLoading = false; update();
+    }).catch(function () { S.meetLoading = false; S.meet = "failed"; update(); });
+  }
+  function h2hLine(a, b, d) {
+    if (S.meet === "failed") return "交手记录没有读到。";
+    if (!S.meet) { loadMeet(); return "正在读取交手记录…"; }
+    var m = S.sim.meetings(S.meet, a, b, d);
+    if (!m.n) return "库内之前没交过手。";
+    return "库内交手 " + m.n + " 次（不含退赛）：" + esc(short(a.n)) + " " + m.wins + " 胜 " + (m.n - m.wins) + " 负；按每次赛前的评分，" +
+      esc(short(a.n)) + " 预期赢 " + m.expected.toFixed(1) + " 场。";
   }
   function careerOf(name) { return S.career && S.career.get(S.disc + "|" + name); }
   function peakMonth(e) { return e[S.basis].peakRelAt; }
@@ -735,7 +751,8 @@ details.notes p { margin: 0 0 8px; }
       '<dl class="facts">' +
       '<dt>评分</dt><dd>' + Math.round(f.a.elo) + ' ±' + Math.round(f.a.rd) + ' 对 ' + Math.round(f.b.elo) + ' ±' + Math.round(f.b.rd) + '</dd>' +
       '<dt>只看评分</dt><dd>' + pct(f.pBase) + ' 对 ' + pct(1 - f.pBase) + '</dd>' +
-      '<dt>交手修正</dt><dd>' + (f.meetings ? "之前交手 " + f.meetings + " 次，回合胜率 " + (f.edge >= 0 ? "+" : "") + (S.data.params[S.disc].h2h_weight * f.edge * 100).toFixed(1) + " 个百分点（对 " + esc(a.n) + "）" : "之前没交过手") + '</dd>' +
+      '<dt>H2H</dt><dd>' + h2hLine(a, b, d) + '</dd>' +
+      '<dt>H2H 修正</dt><dd>' + (f.meetings ? "按 " + f.meetings + " 次回合制交手比评分预期多赢或少赢的回合，" + esc(short(a.n)) + " 的回合胜率 " + (f.edge >= 0 ? "+" : "−") + Math.abs(S.data.params[S.disc].h2h_weight * f.edge * 100).toFixed(1) + " 个百分点" : "没有回合制交手，不修正") + '</dd>' +
       (S.month < "2006-08"
         ? '<dt>局分</dt><dd>当时是发球得分制，这里不估局分。</dd>'
         : '<dt>预测回合胜率</dt><dd>' + esc(a.n) + ' ' + pct(f.rally) + '，常见局分 ' + esc(fav.n) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +

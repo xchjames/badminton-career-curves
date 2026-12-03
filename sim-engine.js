@@ -104,6 +104,19 @@
     return { edge: sign * wr / (ws + params.h2h_prior), meetings: n };
   };
 
+  // Meetings of a and b before `day`, from sim-meet.json's `meet` (pass it in): count,
+  // a's wins, and a's expected wins from the ratings alone at the time of each meeting.
+  Sim.prototype.meetings = function (meet, a, b, day) {
+    var flat = meet[a.i + "," + b.i], flip = false;
+    if (!flat) { flat = meet[b.i + "," + a.i]; flip = true; }
+    var n = 0, wins = 0, expected = 0;
+    for (var k = 0; flat && k < flat.length && flat[k] < day; k += 3) {
+      n++; wins += flat[k + 1]; expected += flat[k + 2];
+    }
+    if (flip) { wins = n - wins; expected = n - expected; }
+    return { n: n, wins: wins, expected: expected };
+  };
+
   // Forecast of a beating b on `day`; home: +1 a at home, -1 b at home, 0 neither.
   // Players may be rated on different days (dayA, dayB) for cross-time matches; the
   // head-to-head correction then applies only if both days are the same.
