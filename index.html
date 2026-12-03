@@ -58,7 +58,9 @@ label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--
 .chartbox { position: relative; }
 svg { display: block; width: 100%; height: auto; }
 .axis text, .lbl { fill: var(--muted); font: 11px var(--mono); }
-.tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
+.mark { fill: var(--muted); opacity: 0.55; font: 10px var(--mono); pointer-events: none; }
+.foot { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; box-shadow: 0 4px 14px rgba(0,0,0,.12); min-width: 11rem; }
 .tip b { font-family: var(--mono); font-weight: 500; }
 .tip .row { display: flex; gap: 12px; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .tip .tgrid { display: grid; gap: 2px 12px; align-items: baseline; font-variant-numeric: tabular-nums; }
@@ -98,19 +100,37 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
    narrow windows, a sticky rail on the right when there is room beside the text. */
 .doc { display: grid; gap: 20px; }
 .doc > * { min-width: 0; }
-.doc h2 { scroll-margin-top: 12px; }
-.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; font-size: 0.88rem; }
-.toc-title { margin: 0 0 4px; font-family: var(--display); font-weight: 700; color: var(--fg); }
-.toc ol { margin: 0; padding-left: 1.4em; color: var(--muted); }
+.doc h2 { scroll-margin-top: 60px; }
+.toc { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 0.88rem; }
+/* Narrow screens: a bar that sticks to the top of the window, showing the section in
+   view; tap to open the full list, pick a section and it closes again. */
+.has-toc { display: block; }
+.has-toc > .toc { margin-bottom: 20px; }
+.toc { position: sticky; top: 0; z-index: 20; box-shadow: 0 2px 10px rgba(0,0,0,.06); }
+.toc-toggle { display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 14px; border: 0; background: none; font: inherit; color: var(--fg); text-align: left; cursor: pointer; }
+.toc-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: 10px; }
+.toc-label { font-family: var(--display); font-weight: 700; }
+.toc-cur { flex: 1; min-width: 0; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.toc-chev { color: var(--muted); transition: transform .2s; }
+.toc.open .toc-chev { transform: rotate(180deg); }
+.toc-title { display: none; margin: 0 0 4px; font-family: var(--display); font-weight: 700; color: var(--fg); }
+.toc ol { display: none; margin: 0; padding: 0 14px 10px 2.4em; max-height: 60vh; overflow-y: auto; color: var(--muted); }
+.toc.open ol { display: block; }
 .toc li { margin: 2px 0; }
-.toc a { color: var(--muted); text-decoration: none; }
+.toc a { display: inline-block; padding: 3px 0; color: var(--muted); text-decoration: none; }
 .toc a:hover { color: var(--fg); text-decoration: underline; }
 .toc a[aria-current="true"] { color: var(--accent); font-weight: 600; }
 .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (min-width: 1000px) {
-  .has-toc { grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; }
+  .has-toc { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; align-items: start; }
+  .has-toc > .toc { margin-bottom: 0; }
   .has-toc > .doc { grid-column: 1; grid-row: 1; }
-  .has-toc > .toc { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; }
+  .has-toc > .toc { grid-column: 2; grid-row: 1; position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; padding: 10px 14px; box-shadow: none; }
+  .toc-toggle { display: none; }
+  .toc-title { display: block; }
+  .toc ol { display: block; padding: 0 0 0 1.4em; max-height: none; overflow: visible; }
+  .toc a { padding: 0; }
+  .doc h2 { scroll-margin-top: 12px; }
 }
 /* Analysis view: a reading column with tables and one chart. */
 .prose { max-width: 70ch; }
@@ -260,7 +280,7 @@ img { max-width: 100%; }
       </div>
       <p class="cap">分差是比当月前 20 名的平均水平高或低多少，胜率是对这个平均水平的胜率。名次按本页评分排，不是 BWF 世界排名，取 2008–2026 年间一半月份落在其中的区间。算法和两种排名的区别见<a href="#method">评分方法</a>。</p>
       <h2>读图说明</h2>
-      <p><b>实线</b>是平滑评分，看生涯全貌；<b>虚线</b>是实时评分，只用当时打完的比赛。鼠标停在图上，可以看到每人当月的分差和胜率。</p>
+      <p><b>实线</b>是平滑评分，看生涯全貌；<b>虚线</b>是实时评分，只用当时打完的比赛，一段时间的超常发挥或低迷在虚线上看得更清楚。鼠标停在图上，可以看到每人当月的分差和胜率。</p>
       <p><b>阴影</b>是上下一个标准差，比赛少就宽，生涯最后一段后面没有比赛可借，也会变宽；曲线断开是一年以上没比赛。<b>浅色底</b>是 1980–2006 年，赛果从维基百科补录，只计胜负，所以阴影更宽。</p>
       <p><b>按回合</b>是预测，往前看，看打得多好；<b>按胜负</b>是反馈，往回看，看赢了多少，见<a href="#basis">按回合与按胜负</a>。<b>最好 2 年平均</b>：连续 24 个月的平均，没比赛的月份取前后两场之间的值，中间断了一年以上的不算；没有完整两年的，取最长的一段，榜单上标 *。<b>转化能力</b>：同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。</p>
       <p>模型的局限和容易误读的地方，见<a href="#method">评分方法</a>。</p>
@@ -327,6 +347,7 @@ img { max-width: 100%; }
       <ul>
         <li><b>假设每一分互相独立。</b>按回合换算胜率靠这个假设。真实比赛的波动更大，模型用一个缩放系数去补，补不到完全贴合。</li>
         <li><b>只看场上的结果。</b>模型只知道每场的胜负和比分，场外的事一概不知：伤病、生病、私事、训练和备战安排，是否用过兴奋剂，是否让球或打假赛。所以评分会和球员当时的真实状态有出入。具体规则是：中途退赛和赛前弃权不计入评分，伤停只会让不确定度变大；带伤打完输掉的比赛照常扣分，故意输掉的比赛模型也分不出来，一样计分。</li>
+        <li><b>评分很稳，所以反应慢。</b>每场比赛只改一部分分数，一场惊艳的胜利或一次爆冷，不会让评分一下子拔高或跌落。这样能少被单场的运气带偏，代价是球员状态真的变了，要过几场才追得上：上升期的新人会被低估一阵，下滑期的老将会被高估一阵。2010 年后出道的男单球员，头半年的实时评分平均比事后回看低约 103 分，两年后还低约 40 分。2023 年世锦赛开赛时，安赛龙的实时评分是 2515，事后回看当月只有 2434；赛前模型给他 85.8% 的胜率，结果 8 强输给了普兰诺伊。停赛后不确定度变大，复出后会改得快一些。回看时，实线用到了之后的比赛，没有这个滞后，但也会把一段时间的起伏抹平。想看当时的超常发挥或低迷，打开实时评分（虚线）：它每场都跟着结果走，一段好状态会在虚线上鼓起一块。</li>
         <li><b>大赛和普通比赛一样算。</b>奥运会、世锦赛和一站普通巡回赛，每场比赛改分的分量相同，冠军头衔本身不加分。赢下大赛能涨分，是因为一路赢了强手。给大赛单独算加成试过，对预测几乎没有帮助，所以没用。和赛事级别有关的只有新人的起评分：女单新人从顶级赛事出道，起点高 100 分；从低级别赛事出道，低 100 分。</li>
         <li><b>预测还有偏差。</b>赛前胜率在 60–70% 这一档偏乐观：2024 年男单这一档预测 64.7%，实际赢了 61.1%。</li>
         <li><b>时代校正是粗的。</b>每种计分方式只用一个系数，2006 年 8 月到 2008 年 8 月按直线过渡。计分方式的改变和早期数据稀疏，这两个原因混在一起，数据里分不开。</li>
@@ -474,6 +495,7 @@ img { max-width: 100%; }
       <p>把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因是模型已经有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收：关掉斜率时，男单对数损失是 0.5621，加上转化能力降到 0.5617，仍不如带斜率的 0.5609。个人部分又太小、太不稳定，难以靠它改进预测。所以预测用按回合，回看"谁赢得多"时两种都看。</p>
     </section>
   </div>
+  <footer class="foot">实验版 · 赛果来自 BWF 和维基百科（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" rel="license">CC BY-SA 4.0</a>） · 转载请注明出处</footer>
 </div>
 
 <script>
@@ -583,6 +605,11 @@ img { max-width: 100%; }
       g += `<line x1="${x}" x2="${x}" y1="${H - M.b}" y2="${H - M.b + 4}" stroke="var(--muted)"></line>`;
       g += `<text class="lbl" x="${x}" y="${H - M.b + 17}" text-anchor="middle">${y}</text>`;
     }
+    // Source address in the lower-right corner, under the curves, so screenshots carry it.
+    const markX = W - M.r - 6, markY = H - M.b - 8;
+    g += narrow()
+      ? `<text class="mark" x="${markX}" y="${markY - 12}" text-anchor="end">xchjames.github.io</text><text class="mark" x="${markX}" y="${markY}" text-anchor="end">/badminton-career-curves</text>`
+      : `<text class="mark" x="${markX}" y="${markY}" text-anchor="end">xchjames.github.io/badminton-career-curves</text>`;
     g += `<defs><clipPath id="plot"><rect x="${M.l}" y="${M.t}" width="${W - M.l - M.r}" height="${H - M.t - M.b}"></rect></clipPath></defs><g clip-path="url(#plot)">`;
     picks.forEach((p, i) => {
       const col = color(state.picks[state.d].indexOf(p.n));
@@ -688,6 +715,27 @@ img { max-width: 100%; }
     e.target.value = "";
   };
 
+  // Mouse: the tip sits beside the pointer and flips left near the edge. Touch: it sits
+  // outside the chart, just above its top edge (over the controls), so neither the
+  // finger nor the tip hides the curves; if the chart's top is off screen it sticks to
+  // the top of the screen. It stays put while the finger moves.
+  function placeTip(t, box, ev) {
+    const cb = box.getBoundingClientRect();
+    const x = ev.clientX - cb.left, y = ev.clientY - cb.top;
+    const w = t.offsetWidth, h = t.offsetHeight;
+    let left, top;
+    if (ev.pointerType === "touch" || ev.pointerType === "pen") {
+      left = Math.max(8, (cb.width - w) / 2);
+      top = cb.top - h - 8 >= 8 ? -h - 8 : 8 - cb.top;
+    } else {
+      left = x + 14;
+      if (left + w > cb.width - 8) left = x - w - 14;
+      top = Math.max(8, y - 20);
+    }
+    t.style.left = `${Math.max(8, left)}px`;
+    t.style.top = `${top}px`;
+  }
+
   svg.addEventListener("pointermove", (ev) => {
     if (!data[state.d]) return;
     const box = svg.getBoundingClientRect();
@@ -722,11 +770,7 @@ img { max-width: 100%; }
       `<span class="nm"><i class="dot" style="background:${color(k)}"></i>${n}</span><b>${fmt(v)}</b>${live ? `<b class="lv">${fmt(lv)}</b>` : ""}${rel ? `<span class="odds">${Math.round(100 / (1 + 10 ** (-v / 400)))}%</span>` : ""}`).join("");
     tip.innerHTML = `<div class="lbl">${m}${rel ? "，相对同期前 20" : "，评分"}</div><div class="tgrid" style="grid-template-columns: auto repeat(${cols - 1}, auto)">${head}${body}</div>`;
     tip.hidden = false;
-    const cb = $("chartbox").getBoundingClientRect();
-    let left = ev.clientX - cb.left + 14;
-    if (left + tip.offsetWidth > cb.width - 8) left = ev.clientX - cb.left - tip.offsetWidth - 14;
-    tip.style.left = `${Math.max(8, left)}px`;
-    tip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
+    placeTip(tip, $("chartbox"), ev);
   });
   svg.addEventListener("pointerleave", () => {
     tip.hidden = true;
@@ -837,11 +881,7 @@ img { max-width: 100%; }
     c.setAttribute("x1", bx(b)); c.setAttribute("x2", bx(b)); c.setAttribute("visibility", "visible");
     btip.innerHTML = `<div class="lbl">回合占比 ${Math.round((b - 0.01) * 100)}–${Math.round((b + 0.01) * 100)}%</div><div class="row"><span>实际赢</span><b>${pct(act)}</b></div><div class="row"><span>公式</span><b>${pct(imp)}</b></div><div class="row"><span>场次（每场两方）</span><b>${n.toLocaleString("en-US")}</b></div>`;
     btip.hidden = false;
-    const cb = $("binbox").getBoundingClientRect();
-    let left = ev.clientX - cb.left + 14;
-    if (left + btip.offsetWidth > cb.width - 8) left = ev.clientX - cb.left - btip.offsetWidth - 14;
-    btip.style.left = `${Math.max(8, left)}px`;
-    btip.style.top = `${Math.max(8, ev.clientY - cb.top - 20)}px`;
+    placeTip(btip, $("binbox"), ev);
   });
   bsvg.addEventListener("pointerleave", () => { btip.hidden = true; const c = bsvg.querySelector("#bcursor"); if (c) c.setAttribute("visibility", "hidden"); });
   $("a-ms").onclick = () => { A.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); if (A.data) renderBasisDisc(); };
@@ -884,7 +924,8 @@ img { max-width: 100%; }
   }
 
   // Contents for 评分方法 and 按回合与按胜负. Links scroll in place and leave the
-  // address alone, since the hash picks the tab. The section in view is highlighted.
+  // address alone, since the hash picks the tab. The section in view is highlighted,
+  // and on narrow screens named in the collapsed bar.
   const tocs = ["view-method", "view-basis"].map((id) => {
     const view = $(id), doc = document.createElement("div");
     doc.className = "doc";
@@ -893,15 +934,19 @@ img { max-width: 100%; }
     const nav = document.createElement("nav");
     nav.className = "toc";
     nav.setAttribute("aria-label", "本页目录");
-    nav.innerHTML = `<p class="toc-title">目录</p><ol>${heads.map((h, i) => `<li><a href="#" data-i="${i}">${h.textContent}</a></li>`).join("")}</ol>`;
+    nav.innerHTML = `<button class="toc-toggle" type="button" aria-expanded="false" aria-controls="toc-${id}"><span class="toc-label">目录</span><span class="toc-cur"></span><span class="toc-chev" aria-hidden="true">▾</span></button><p class="toc-title">目录</p><ol id="toc-${id}">${heads.map((h, i) => `<li><a href="#" data-i="${i}">${h.textContent}</a></li>`).join("")}</ol>`;
+    const toggle = nav.querySelector(".toc-toggle");
+    const setOpen = (open) => { nav.classList.toggle("open", open); toggle.setAttribute("aria-expanded", String(open)); };
     nav.addEventListener("click", (e) => {
+      if (e.target.closest(".toc-toggle")) { setOpen(!nav.classList.contains("open")); return; }
       const a = e.target.closest("a"); if (!a) return;
       e.preventDefault();
+      setOpen(false);
       heads[+a.dataset.i].scrollIntoView({ behavior: "smooth", block: "start" });
     });
     view.append(nav, doc);
     view.classList.add("has-toc");
-    return { view, heads, links: [...nav.querySelectorAll("a")] };
+    return { view, heads, nav, setOpen, cur: nav.querySelector(".toc-cur"), links: [...nav.querySelectorAll("a")] };
   });
   let tocFrame = 0;
   function markToc() {
@@ -911,8 +956,12 @@ img { max-width: 100%; }
       let k = 0;
       t.heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 120) k = i; });
       t.links.forEach((a, i) => a.setAttribute("aria-current", String(i === k)));
+      if (t.heads[k]) t.cur.textContent = t.heads[k].textContent;
     }
   }
+  // A tap outside the open list, or Esc, closes it.
+  document.addEventListener("click", (e) => { for (const t of tocs) if (!t.nav.contains(e.target)) t.setOpen(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") for (const t of tocs) t.setOpen(false); });
   window.addEventListener("scroll", () => { if (!tocFrame) tocFrame = requestAnimationFrame(markToc); }, { passive: true });
 
   function route(scroll) {
