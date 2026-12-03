@@ -22,13 +22,22 @@ HERE = Path(__file__).resolve().parent
 OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
+# The page was Chinese-only and is now bilingual (lang-tagged pairs); either form syncs.
 TAB = '<a href="#basis" id="t-basis">按回合与按胜负</a>'
+TAB2 = '<a href="#basis" id="t-basis"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></a>'
+DOUBLES_TAB = '<a href="doubles.html">双打（实验）</a>'
+DOUBLES_TAB2 = '<a href="doubles.html"><span lang="zh-CN">双打（实验）</span><span lang="en">Doubles (beta)</span></a>'
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
     (">badminton-analysis.github.io</text>", ">xchjames.github.io</text>"),
     (">badminton-analysis.github.io/badminton-career-curves</text>",
      ">xchjames.github.io/badminton-career-curves</text>"),
-    (TAB, TAB + '{nl}      <a href="doubles.html">双打（实验）</a>'),
+]
+# Applied when present; the checks after the edits make sure one tab form matched.
+OPTIONAL_EDITS = [
+    ("Made by badminton-analysis · ", "Experimental · "),
+    (TAB, TAB + "{nl}      " + DOUBLES_TAB),
+    (TAB2, TAB2 + "{nl}      " + DOUBLES_TAB2),
 ]
 
 
@@ -44,6 +53,12 @@ for old, new in PAGE_EDITS:
     if page.count(old) != 1:
         sys.exit(f"index.html: expected one {old!r}, found {page.count(old)}")
     page = page.replace(old, new.replace("{nl}", nl))
+for old, new in OPTIONAL_EDITS:
+    if page.count(old) > 1:
+        sys.exit(f"index.html: expected at most one {old!r}, found {page.count(old)}")
+    page = page.replace(old, new.replace("{nl}", nl))
+if page.count('href="doubles.html"') != 1:
+    sys.exit("index.html: the 双打（实验） tab was not added exactly once")
 if "badminton-analysis" in page:
     sys.exit("index.html still names badminton-analysis somewhere")
 (HERE / "index.html").write_text(page, encoding="utf-8", newline="")

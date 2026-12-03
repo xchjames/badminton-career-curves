@@ -117,7 +117,8 @@ h2 { font-family: var(--display); font-size: 1.15rem; margin: 0 0 8px; }
 .toc ol { display: none; margin: 0; padding: 0 14px 10px 2.4em; max-height: 60vh; overflow-y: auto; color: var(--muted); }
 .toc.open ol { display: block; }
 .toc li { margin: 2px 0; }
-.toc a { display: inline-block; padding: 3px 0; color: var(--muted); text-decoration: none; }
+/* Block links, so a heading that wraps (English ones often do) keeps its number on its first line. */
+.toc a { display: block; padding: 3px 0; color: var(--muted); text-decoration: none; }
 .toc a:hover { color: var(--fg); text-decoration: underline; }
 .toc a[aria-current="true"] { color: var(--accent); font-weight: 600; }
 .toc a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
@@ -205,6 +206,14 @@ a { color: var(--accent); text-underline-offset: 2px; }
   .tabs a { padding: 8px 10px; }
   #search { width: 100%; }
 }
+
+/* Two languages in one page: every piece of text inside the body that exists in both
+   languages carries lang="zh-CN" or lang="en", and only the root's language shows. */
+html[lang="en"] body [lang="zh-CN"], html[lang="zh-CN"] body [lang="en"] { display: none !important; }
+.head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+.langbtn { flex: none; font: 500 0.85rem var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; margin-top: 4px; }
+.langbtn:hover { border-color: var(--muted); }
+.langbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Page base (the artifact host supplied these). */
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
