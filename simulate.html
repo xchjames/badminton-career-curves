@@ -249,6 +249,8 @@ details.notes { color: var(--muted); font-size: 0.9rem; }
 details.notes summary { cursor: pointer; font: 600 1rem var(--display); color: var(--fg); min-height: 44px; display: flex; align-items: center; }
 details.notes .body { max-width: 70ch; }
 details.notes p { margin: 0 0 8px; }
+details.notes h3 { font: 600 0.92rem var(--display); color: var(--fg); margin: 14px 0 4px; }
+details.notes .lede { color: var(--fg); }
 .foot { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); padding-top: 12px; margin: 0; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
@@ -364,21 +366,32 @@ details.notes p { margin: 0 0 8px; }
   <details class="notes" id="notesSame">
     <summary>怎么算的</summary>
     <div class="body">
-      <p>评分只用所选月份 1 号以前打完的比赛，模型和赛事预测相同（按回合，Glicko-2）。离上一场越久，评分越不确定（RD 越大），胜率也越接近 50%。</p>
-      <p>交过手的两人，看以往交手比预期多赢还是少赢了回合，据此微调。男单给主场一方加一点回合胜率；女单回测里主场没起作用，不加。</p>
-      <p>淘汰赛的概率是精确算出来的，没有随机抽样。小组赛每组只出线 1 人，或者只有一两个小组时，也是精确算的。三组以上、每组出线 2 人时，同组的第一和第二互相牵连，改用 2 万次随机模拟来估，误差在 0.5 个百分点上下。小组里三人同胜场时，真实规则先比局数、再比分数，这里当作三人机会均等。</p>
-      <p>出线后的签：各组第一按组的顺序当 1 号、2 号……种子，有轮空先给前面的组；各组第二放到和本组第一相反的半区，两人到决赛才可能碰上。两个小组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。奥运会等真实赛事的抽签规则各不相同，这里只按这个简化办法排。</p>
-      <p>"模拟一次"先按上面的胜率抽出谁赢，再一分一分打出比分：每分的胜率来自模型预测的回合胜率，每场、每局再加一点随机的状态起伏；打出来的胜者和抽中的不一致，就重打。</p>
-      <p>伤病、退赛、临场状态，模型都看不到。这里所有人用同一个月份的评分；想让不同年代的球员交手，切到"跨年代"。</p>
+      <p class="lede">胜率来自评分模型：先算每两人对打的胜率，再按赛制推出每人能走多远。这一步是精确计算，只有部分小组赛改用随机模拟，结果区会写明。</p>
+      <h3>评分</h3>
+      <p>只用所选月份 1 号以前打完的比赛，模型和赛事预测相同（按回合，Glicko-2）。离上一场越久，评分越不确定（± 越大），胜率也越接近 50%。所有人用同一个月份的评分；想让不同年代的球员交手，切到"跨年代"。</p>
+      <h3>两人之间的修正</h3>
+      <p>交过手的两人，看以往交手比评分预期多赢还是少赢了回合，据此微调，单场里的"H2H 修正"就是这一项。男单给主场一方加一点回合胜率；女单回测里主场没起作用，不加。</p>
+      <div id="notesGroup">
+        <h3>小组赛</h3>
+        <p>每组打单循环。三人同胜场时，真实规则先比局数、再比分数，这里当作三人机会均等。</p>
+        <p>出线后，各组第一按组的顺序当 1 号、2 号……种子，有轮空先给前面的组。各组第二放到和本组第一相反的半区，两人到决赛才可能碰上。两个小组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。奥运会这些真实赛事的抽签规则各有不同，这里只用这个简化办法。</p>
+      </div>
+      <h3>"模拟一次"的比分</h3>
+      <p>先按上面的胜率抽出谁赢，再一分一分打出比分。每分的胜率来自模型预测的回合胜率，每场、每局再随机加一点状态起伏。打出来的胜者和抽中的不一致，就重打。比分只是这样两个人可能打出的一种结果，不是比分预测。</p>
+      <h3>模型看不到的</h3>
+      <p>伤病、退赛、临场状态。</p>
     </div>
   </details>
 
   <details class="notes" id="notesCross" hidden>
     <summary>跨年代怎么算</summary>
     <div class="body">
+      <h3>比的是什么</h3>
       <p>不同年代的球员没交过手，评分的绝对值没法直接比。所以这里用生涯曲线上的"相对同时代"：那个月的平滑评分，比当时在役前 20 名的平均高出多少，再乘上那个年代的时代系数。比的是各自在自己年代有多强势，不是绝对水平。后来整体水平是不是更高，评分看不出来。</p>
+      <h3>胜率</h3>
       <p>胜率就用两人这个值的差来算。两人的数字都有误差，误差越大，胜率越往 50% 收。"谁更高的把握"是另一回事：它说的是前一个人的值真比后一个人高的可能性有多大。</p>
-      <p>平滑评分用到了那个月之后的比赛，适合回看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。没有交手修正，也没有主场，也不估比分。只收打过至少 30 场的球员。</p>
+      <h3>限制</h3>
+      <p>平滑评分用到了那个月之后的比赛，适合回看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。不做交手修正，不算主场，也不估比分。只收打过至少 30 场的球员。</p>
     </div>
   </details>
 
@@ -493,9 +506,15 @@ details.notes p { margin: 0 0 8px; }
     if (S.meet === "failed") return "交手记录没有读到。";
     if (!S.meet) { loadMeet(); return "正在读取交手记录…"; }
     var m = S.sim.meetings(S.meet, a, b, d);
-    if (!m.n) return "库内之前没交过手。";
-    return "库内交手 " + m.n + " 次（不含退赛）：" + esc(short(a.n)) + " " + m.wins + " 胜 " + (m.n - m.wins) + " 负；按每次赛前的评分，" +
-      esc(short(a.n)) + " 预期赢 " + m.expected.toFixed(1) + " 场。";
+    if (!m.n) return "数据里两人之前没交过手。";
+    return "数据里两人交手 " + m.n + " 次（不含退赛），" + esc(short(a.n)) + " " + m.wins + " 胜 " + (m.n - m.wins) + " 负。只看每次赛前的评分，" +
+      esc(short(a.n)) + " 预计赢 " + m.expected.toFixed(1) + " 场。";
+  }
+  function h2hFix(a, f) {
+    if (!f.meetings) return "没有回合制的交手，不修正。";
+    var y = S.data.params[S.disc].h2h_weight * f.edge * 100, who = esc(short(a.n));
+    if (Math.abs(y) < 0.05) return f.meetings + " 次回合制交手里，" + who + " 赢的回合和评分预期差不多，基本不调。";
+    return f.meetings + " 次回合制交手里，" + who + " 赢的回合比评分预期" + (y > 0 ? "多" : "少") + "，据此把 " + who + " 的回合胜率调" + (y > 0 ? "高 " : "低 ") + Math.abs(y).toFixed(1) + " 个百分点。";
   }
   function careerOf(name) { return S.career && S.career.get(S.disc + "|" + name); }
   function peakMonth(e) { return e[S.basis].peakRelAt; }
@@ -613,7 +632,7 @@ details.notes p { margin: 0 0 8px; }
     var group = S.mode === "group", html = "";
     $("#pcount").textContent = S.list.length ? S.list.length + " 名球员" : "球员";
     $("#rosterHint").hidden = !S.list.length;
-    if (!S.list.length) { $("#roster").innerHTML = '<p class="empty" style="margin-top:12px">还没有选球员。搜索，或用上面的按钮一次填入。</p>'; return; }
+    if (!S.list.length) { $("#roster").innerHTML = '<p class="empty" style="margin-top:12px">还没选球员。可以搜索，也可以用上面的按钮一次填入。</p>'; return; }
     if (group) {
       for (var g = 0; g < S.ng; g++) {
         var letter = LETTERS[g], members = [];
@@ -660,7 +679,7 @@ details.notes p { margin: 0 0 8px; }
     html += '<div class="acts"><button type="button" class="btn" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>上移</button>' +
       '<button type="button" class="btn" data-down="' + i + '"' + (i === S.list.length - 1 ? " disabled" : "") + '>下移</button>' +
       '<button type="button" class="btn del" data-del="' + i + '">移除</button></div>';
-    if (S.mode !== "group") html += '<p class="hint">' + (S.mode === "duel" ? "单场只看列表里的前两名。" : "顺序在\"按列表顺序\"排签时有用。") + '</p>';
+    if (S.mode !== "group") html += '<p class="hint">' + (S.mode === "duel" ? "单场只看列表里的前两名。" : "签位选\"按列表顺序\"时，就按这个顺序排签。") + '</p>';
     $("#pdlgBody").innerHTML = html;
   }
   function openPlayer(name) {
@@ -752,7 +771,7 @@ details.notes p { margin: 0 0 8px; }
       '<dt>评分</dt><dd>' + Math.round(f.a.elo) + ' ±' + Math.round(f.a.rd) + ' 对 ' + Math.round(f.b.elo) + ' ±' + Math.round(f.b.rd) + '</dd>' +
       '<dt>只看评分</dt><dd>' + pct(f.pBase) + ' 对 ' + pct(1 - f.pBase) + '</dd>' +
       '<dt>H2H</dt><dd>' + h2hLine(a, b, d) + '</dd>' +
-      '<dt>H2H 修正</dt><dd>' + (f.meetings ? "按 " + f.meetings + " 次回合制交手比评分预期多赢或少赢的回合，" + esc(short(a.n)) + " 的回合胜率 " + (f.edge >= 0 ? "+" : "−") + Math.abs(S.data.params[S.disc].h2h_weight * f.edge * 100).toFixed(1) + " 个百分点" : "没有回合制交手，不修正") + '</dd>' +
+      '<dt>H2H 修正</dt><dd>' + h2hFix(a, f) + '</dd>' +
       (S.month < "2006-08"
         ? '<dt>局分</dt><dd>当时是发球得分制，这里不估局分。</dd>'
         : '<dt>预测回合胜率</dt><dd>' + esc(a.n) + ' ' + pct(f.rally) + '，常见局分 ' + esc(fav.n) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
@@ -822,7 +841,7 @@ details.notes p { margin: 0 0 8px; }
     var out = groupResult(players), K = Math.log2(Sim.groupDraw(S.ng, S.adv).length);
     S.exact = new Map(); out.title.forEach(function (v, p) { S.exact.set(p.n, v); });
     var note = S.ng + " 个小组，每组前 " + S.adv + " 名出线" + (S.ng * S.adv > 1 ? "，进 " + Math.pow(2, K) + " 签淘汰赛" : "") + "。";
-    if (!out.exact) note += "出线和小组第一是精确算的；之后的轮次是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。";
+    if (!out.exact) note += "小组第一和出线是精确值，之后各轮是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。";
     return '<p class="status" style="margin-bottom:6px">' + note + '</p>' + probRows(players, out.title, function (p) {
       var r = out.reach.get(p) || [], parts = [valueText(p), "小组第一 <b>" + pct(out.first.get(p) || 0) + "</b>"];
       if (S.adv === 2 || S.ng > 1) parts.push("出线 <b>" + pct(out.through.get(p) || 0) + "</b>");
@@ -964,7 +983,7 @@ details.notes p { margin: 0 0 8px; }
       return '<button type="button" role="tab" data-page="' + i + '" aria-selected="' + (i === S.page) + '">' + l + '</button>';
     }).join("") + '</div>' : "") +
       '<div class="pages">' + pages.map(function (html, i) { return '<div class="page" role="tabpanel"' + (i === S.page ? "" : " hidden") + '>' + html + '</div>'; }).join("") + '</div>' +
-      (labels.length > 1 ? '<p class="hint">左右滑动或点上面切换轮次。</p>' : "");
+      (labels.length > 1 ? '<p class="hint">左右滑动，或点上面的按钮切换轮次。</p>' : "");
   }
   function showPage(i, dir) {
     var pages = document.querySelectorAll("#simOut .page"); if (!pages.length) return;
@@ -1088,6 +1107,7 @@ details.notes p { margin: 0 0 8px; }
     $("#activeField").hidden = cross();
     $("#notesSame").hidden = cross();
     $("#notesCross").hidden = !cross();
+    $("#notesGroup").hidden = S.mode !== "group";
     $("#topLabel").textContent = cross() ? "填入历代巅峰前" : "填入前";
     if (cross()) loadCareer();
     monthEl.value = S.month;
