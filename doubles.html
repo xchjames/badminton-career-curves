@@ -219,12 +219,13 @@ html[lang="en"] body [lang="zh-CN"], html[lang="zh-CN"] body [lang="en"] { displ
 :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
 body { margin: 0; font-size: 14px; }
 img { max-width: 100%; }
-/* Singles or doubles: the top level of the site, above each one's own tabs. */
+/* Singles careers, doubles careers, the simulator: the top level of the site, above each page's own tabs. */
 .discs { display: flex; width: max-content; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; }
 .discs a:hover { color: var(--fg); }
 .discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
 .discs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) { .discs { width: 100%; } .discs a { flex: 1; padding: 8px 4px; text-align: center; } }
 </style>
 <style id="doubles-style">
 .tag { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 999px; font-size: 0.72rem; line-height: 1.6; color: var(--muted); white-space: nowrap; vertical-align: 1px; background: var(--warm); }
@@ -239,7 +240,7 @@ img { max-width: 100%; }
 
 <div class="wrap">
   <header>
-    <nav class="discs" aria-label="单打或双打"><a href="index.html">单打</a><a href="doubles.html" aria-current="page">双打（实验）</a></nav>
+    <nav class="discs" aria-label="页面"><a href="index.html">单打生涯</a><a href="doubles.html" aria-current="page">双打生涯</a><a href="simulate.html">比赛模拟</a></nav>
     <h1>羽毛球双打生涯曲线（实验）</h1>
     <p class="lede" id="lede">1980 年 1 月至 2026 年 9 月的男双、女双、混双，每月一个点（2007 年以前的赛果从维基百科补录）。默认看组合：两人评分的平均，减去当月在役前 20 对组合的平均，再按时代校正。</p>
     <nav class="tabs" aria-label="页面">

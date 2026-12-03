@@ -1,0 +1,1184 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f5f4">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1514">
+<meta name="description" content="选一个月份和几名单打球员，用生涯曲线背后的评分模型算单场胜率、淘汰赛和小组赛的晋级与夺冠概率；也可以让不同年代的球员按各自巅峰对决。">
+<title>羽毛球单打比赛模拟</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Same palette and type as the career-curve page (index.html). */
+:root {
+  --bg: #f3f5f4; --panel: #ffffff; --fg: #16201d; --muted: #5b6863; --line: #d6dddb;
+  --grid: #e6ebe9; --accent: #0f7a5c; --warm: #ede7da; --bad: #b4472f;
+  --display: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Consolas, monospace;
+  --tint: color-mix(in srgb, var(--accent) 12%, transparent);
+  --ease: cubic-bezier(.2, .8, .2, 1);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1514; --panel: #161e1c; --fg: #e4ebe8; --muted: #93a19b; --line: #2b3633;
+    --grid: #1f2826; --accent: #3fbf95; --warm: #2a2620; --bad: #e0795f; color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--body); line-height: 1.55; }
+button, a, select, summary, [role="tab"] { touch-action: manipulation; }
+button { font: inherit; color: inherit; -webkit-user-select: none; user-select: none; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.wrap { max-width: 1120px; margin: 0 auto; display: grid; gap: 16px;
+  padding: 16px max(16px, env(safe-area-inset-right, 0px)) 40px max(16px, env(safe-area-inset-left, 0px)); }
+.wrap > * { min-width: 0; }
+
+/* Site level: singles careers, doubles careers, this page. */
+.discs { display: flex; width: max-content; max-width: 100%; gap: 4px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+.discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; text-align: center; }
+.discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
+@media (max-width: 560px) { .discs { width: 100%; } .discs a { flex: 1; padding: 8px 4px; } }
+
+h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.45rem, 3.6vw, 2.1rem); margin: 0; letter-spacing: -0.01em; }
+h2 { font-family: var(--display); font-size: 1.08rem; margin: 0 0 10px; }
+h3 { font-family: var(--display); font-size: 0.98rem; margin: 0 0 6px; }
+.lede { color: var(--muted); margin: 6px 0 0; max-width: 68ch; }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; min-width: 0; }
+.status, .empty { color: var(--muted); font-size: 0.9rem; margin: 0; }
+.warn { color: var(--bad); font-size: 0.9rem; }
+.cc { color: var(--muted); font-family: var(--mono); font-size: 0.76rem; margin-left: 6px; font-weight: 400; }
+
+.layout { display: grid; gap: 16px; align-items: start; }
+.col { display: grid; gap: 16px; min-width: 0; }
+@media (min-width: 900px) { .layout { grid-template-columns: minmax(300px, 380px) minmax(0, 1fr); } }
+
+/* Settings: a one-line summary on phones that opens a sheet; laid out inline on wide screens. */
+.sumbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill { display: inline-flex; align-items: center; min-height: 34px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 0.88rem; color: var(--muted); }
+.pill.go { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); font-weight: 600; cursor: pointer; min-height: 40px; }
+.settings { display: grid; gap: 14px; }
+.opt { display: grid; gap: 6px; }
+.opt > .lab { font-size: 0.8rem; color: var(--muted); }
+.seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
+.seg button { flex: 1; min-height: 40px; padding: 8px 10px; border: 0; background: transparent; color: var(--muted); font-weight: 500; font-size: 0.92rem; cursor: pointer; white-space: nowrap; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--panel); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+input[type="month"], input[type="search"], select { font: 16px var(--body); min-height: 42px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--fg); width: 100%; }
+.stepper { display: flex; align-items: center; gap: 8px; }
+.stepper button { width: 42px; height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 1.2rem; cursor: pointer; }
+.stepper output { min-width: 4.5em; text-align: center; font-weight: 600; }
+.btn { min-height: 40px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-weight: 500; font-size: 0.9rem; cursor: pointer; }
+.btn.small { min-height: 36px; padding: 6px 12px; }
+.primary { background: var(--accent); border: 1px solid var(--accent); color: var(--panel); border-radius: 12px; min-height: 46px; padding: 10px 22px; font: 600 1rem var(--body); cursor: pointer; }
+.seg button, .btn, .primary, .chip, .pill.go, .stepper button, .tabs button { transition: transform 100ms ease-out, background-color 150ms; }
+.seg button:active, .btn:active, .primary:active, .chip:active, .pill.go:active, .stepper button:active, .tabs button:active { transform: scale(0.97); }
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover, .chip:hover, .stepper button:hover { border-color: var(--muted); }
+  .seg button[aria-pressed="false"]:hover { color: var(--fg); }
+  .discs a:not([aria-current]):hover { color: var(--fg); }
+  .sugg li button:hover { background: var(--grid); }
+}
+
+/* Players */
+.phead { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+.phead h2 { margin: 0; }
+.searchbox { position: relative; }
+.sugg { position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; margin: 0; padding: 4px; list-style: none;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.14); max-height: 60vh; overflow-y: auto; overscroll-behavior: contain; }
+.sugg li button { all: unset; box-sizing: border-box; display: flex; width: 100%; gap: 10px; justify-content: space-between; align-items: center; min-height: 44px; padding: 6px 10px; border-radius: 8px; cursor: pointer; font-size: 0.92rem; }
+.sugg li button[aria-selected="true"] { background: var(--grid); }
+.sugg .meta { color: var(--muted); font-family: var(--mono); font-size: 0.78rem; white-space: nowrap; }
+.fill { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0 2px; font-size: 0.85rem; color: var(--muted); }
+.fill .btn { min-width: 42px; padding: 6px 8px; }
+@media (max-width: 560px) { .lede { font-size: 0.92rem; } }
+label.check { display: flex; gap: 8px; align-items: center; color: var(--muted); font-size: 0.88rem; cursor: pointer; min-height: 36px; }
+label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
+.grow { margin-top: 12px; }
+.grow > .lab { font-size: 0.8rem; color: var(--muted); margin-bottom: 6px; }
+.grow > .lab.off { color: var(--bad); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; max-width: 100%; padding: 6px 12px 6px 8px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); font-size: 0.9rem; cursor: pointer; text-align: left; }
+.chip .no { font: 500 0.72rem var(--mono); color: var(--muted); min-width: 1.4em; text-align: center; }
+.chip .tag { font: 600 0.72rem var(--mono); padding: 1px 6px; border-radius: 6px; background: var(--tint); color: var(--accent); }
+.chip .cn { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .cv { font: 0.76rem var(--mono); color: var(--muted); white-space: nowrap; }
+.chip.bad { border-color: color-mix(in srgb, var(--bad) 55%, var(--line)); }
+.chip.bad .cv { color: var(--bad); }
+
+/* Probabilities, one row per player */
+.rhead { display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); padding-bottom: 4px; border-bottom: 1px solid var(--line); }
+.prow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 10px 0; border-bottom: 1px solid var(--grid); align-items: baseline; }
+.prow .who { font-weight: 500; overflow-wrap: anywhere; }
+.prow .who .tag { font: 600 0.7rem var(--mono); padding: 1px 6px; border-radius: 6px; background: var(--tint); color: var(--accent); margin-right: 6px; vertical-align: 1px; }
+.prow .big { font: 700 1.12rem var(--display); font-variant-numeric: tabular-nums; text-align: right; }
+.prow .bar, .vrow .bar { grid-column: 1 / -1; }
+.prow .sub { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.prow .sub b { font-weight: 500; color: var(--fg); }
+.prow .sub .st { white-space: nowrap; }
+.bar { height: 6px; background: var(--grid); border-radius: 999px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.more { margin-top: 10px; }
+.duel { display: grid; gap: 12px; }
+.duel .names { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+.duel .names small { display: block; font-weight: 400; color: var(--muted); font-family: var(--mono); font-size: 0.8rem; }
+.duel .names span:last-child { text-align: right; }
+.duel .big { display: flex; justify-content: space-between; font: 700 clamp(1.6rem, 6vw, 2.4rem) var(--display); }
+.duel .split { display: flex; height: 0.9rem; border-radius: 999px; overflow: hidden; background: var(--warm); }
+.duel .split i { background: var(--accent); }
+.facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; font-size: 0.9rem; margin: 0; }
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; font-variant-numeric: tabular-nums; min-width: 0; }
+@media (max-width: 480px) { .facts { grid-template-columns: 1fr; gap: 0; } .facts dd { margin-bottom: 8px; } }
+
+/* One simulated run */
+.champ { border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; background: color-mix(in srgb, var(--accent) 13%, var(--panel)); border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); }
+.champ .k { font-size: 0.8rem; color: var(--accent); }
+.champ .who { font: 700 1.35rem var(--display); color: var(--accent); line-height: 1.25; }
+.champ .why { font-size: 0.85rem; color: var(--muted); }
+.champ.in { animation: pop 320ms var(--ease); }
+@keyframes pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+.tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button { flex: 1 0 auto; min-height: 40px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font-size: 0.9rem; font-weight: 500; cursor: pointer; }
+.tabs button[aria-selected="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.pages { touch-action: pan-y; }
+.page.in { animation: slide 220ms var(--ease); }
+@keyframes slide { from { opacity: 0; transform: translateX(var(--from, 12px)); } }
+.hint { font-size: 0.78rem; color: var(--muted); margin: 4px 0 0; }
+.sb { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+.sb .r { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 2.1em); gap: 4px; align-items: center; padding: 8px 10px; }
+.sb .r + .r { border-top: 1px solid var(--grid); }
+.sb .r.win { font-weight: 600; background: var(--tint); }
+.sb .r.lose { color: var(--muted); }
+.sb .n { overflow-wrap: anywhere; }
+.sb .n small { font: 400 0.74rem var(--mono); color: var(--muted); margin-left: 6px; }
+.sb .g { font-family: var(--mono); text-align: right; }
+.sb .only { padding: 8px 10px; color: var(--muted); font-size: 0.88rem; }
+.gcard + .gcard { margin-top: 14px; }
+.gsim .gcard + .gcard { margin-top: 0; }
+.stand { margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.9rem; }
+.stand li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
+.stand li.through { font-weight: 600; }
+.stand li.through::after { content: "出线"; font: 500 0.72rem var(--body); color: var(--accent); align-self: center; }
+.stand li .w { font: 0.78rem var(--mono); color: var(--muted); margin-left: auto; }
+.gl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-top: 1px solid var(--grid); font-size: 0.85rem; }
+.gl .s { font: 0.76rem var(--mono); color: var(--muted); white-space: nowrap; }
+.draw .gl b { font-weight: 500; }
+
+/* Bracket tree, on wide screens and phones held sideways. */
+.bracket { display: flex; gap: 22px; overflow-x: auto; padding-bottom: 6px; }
+.round { display: flex; flex-direction: column; min-width: 13.5rem; flex: 0 0 auto; }
+.round > h4 { margin: 0 0 6px; font: 500 0.76rem var(--body); color: var(--muted); letter-spacing: 0.03em; }
+.round > .body { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 8px; }
+.match { position: relative; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 0.82rem; }
+.round:not(:last-child) .match::after { content: ""; position: absolute; right: -12px; top: 50%; width: 11px; border-top: 1px solid var(--line); }
+.side { display: flex; justify-content: space-between; gap: 8px; padding: 3px 8px; }
+.side + .side { border-top: 1px solid var(--grid); }
+.side .pp { font-family: var(--mono); color: var(--muted); font-size: 0.76rem; }
+.side.tbd { color: var(--muted); }
+.side.win:not(.pending) { font-weight: 600; background: var(--tint); }
+.side.lose:not(.pending) { color: var(--muted); }
+.sc { font: 0.72rem var(--mono); color: var(--muted); padding: 0 8px 4px; }
+.sc.pending, [data-show].pending { opacity: 0; }
+.sc, [data-show] { transition: opacity .25s ease; }
+.gsim { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin-bottom: 14px; }
+
+/* Head-to-head: a matrix on wide screens, one player against the rest on phones. */
+.tablewrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.86rem; font-variant-numeric: tabular-nums; }
+th { text-align: left; color: var(--muted); font-weight: 500; font-size: 0.76rem; border-bottom: 1px solid var(--line); padding: 6px; white-space: nowrap; }
+td { border-bottom: 1px solid var(--grid); padding: 5px 6px; }
+td.num, th.num { font-family: var(--mono); text-align: right; }
+td.self { background: var(--grid); }
+.nm { white-space: nowrap; }
+.vrow { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 8px 0; border-bottom: 1px solid var(--grid); }
+.vrow .p { font: 600 0.95rem var(--mono); }
+.vs select { margin-bottom: 6px; }
+
+.wideonly { display: none; }
+@media (min-width: 900px), (orientation: landscape) and (max-height: 520px) {
+  .wideonly { display: block; }
+  .narrowonly { display: none; }
+}
+@media (min-width: 900px) { .sumbar { display: none; } }
+@media (max-width: 899px) { #settingsHome { display: none; } }
+
+/* The simulate button sits at the bottom of the screen on phones. */
+.dock { margin-top: 14px; }
+@media (max-width: 899px) {
+  .dock { position: fixed; z-index: 20; left: 0; right: 0; bottom: 0; margin: 0;
+    padding: 10px max(16px, env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+    background: color-mix(in srgb, var(--bg) 90%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-top: 1px solid var(--line); }
+  .dock .primary { width: 100%; min-height: 50px; }
+  body.has-dock .wrap { padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 899px) and (orientation: landscape) and (max-height: 520px) {
+  .dock { display: flex; justify-content: flex-end; padding-top: 6px; padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .dock .primary { width: auto; min-height: 42px; }
+  body.has-dock .wrap { padding-bottom: 72px; }
+}
+
+/* Sheets: bottom sheet on phones, centred dialog on wide screens. */
+dialog { border: 0; padding: 0; background: var(--panel); color: var(--fg); width: calc(100% - 32px); max-width: 440px; max-height: 85vh; border-radius: 14px; overflow: auto; overscroll-behavior: contain; box-shadow: 0 18px 48px rgba(0,0,0,.25); }
+dialog::backdrop { background: rgba(0, 0, 0, 0.42); }
+.dlg { padding: 16px; display: grid; gap: 14px; }
+.dlg .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dlg .top h2 { margin: 0; overflow-wrap: anywhere; }
+.dlg .info { font-size: 0.9rem; color: var(--muted); margin: 0; }
+.dlg .acts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+.dlg .acts .del { color: var(--bad); }
+.grid-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.grid-g button { min-height: 44px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font: 600 0.9rem var(--mono); cursor: pointer; }
+.grid-g button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.handle { display: none; width: 38px; height: 4px; border-radius: 2px; background: var(--line); margin: 0 auto -4px; }
+@media (max-width: 899px) {
+  dialog { width: 100%; max-width: 100%; margin: auto 0 0; border-radius: 18px 18px 0 0; max-height: 88dvh; }
+  dialog[open] { animation: up 300ms cubic-bezier(.32, .72, 0, 1); }
+  .dlg { padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .handle { display: block; }
+}
+@keyframes up { from { transform: translateY(100%); } }
+
+details.notes { color: var(--muted); font-size: 0.9rem; }
+details.notes summary { cursor: pointer; font: 600 1rem var(--display); color: var(--fg); min-height: 44px; display: flex; align-items: center; }
+details.notes .body { max-width: 70ch; }
+details.notes p { margin: 0 0 8px; }
+.foot { color: var(--muted); font-size: 0.8rem; border-top: 1px solid var(--line); padding-top: 12px; margin: 0; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <nav class="discs" aria-label="页面"><a href="index.html">单打生涯</a><a href="doubles.html">双打生涯</a><a href="simulate.html" aria-current="page">比赛模拟</a></nav>
+  <header>
+    <h1>比赛模拟</h1>
+    <p class="lede">选一个月份、几名球员，就能算出单场胜率，或者一届淘汰赛、小组赛里每个人打到哪一轮的概率。用的是生涯曲线背后那套评分。也可以切到"跨年代"，让不同年代的球员各按自己选的月份交手。</p>
+  </header>
+
+  <div class="layout">
+    <div class="col">
+      <div class="sumbar" id="sumbar">
+        <span id="summary" class="sumbar"></span>
+        <button type="button" class="pill go" id="openSettings" aria-haspopup="dialog">设置</button>
+      </div>
+
+      <section class="panel" id="settingsHome" aria-label="设置">
+        <div class="settings" id="settingsBody">
+          <div class="opt"><span class="lab">项目</span>
+            <div class="seg" role="group" aria-label="项目">
+              <button type="button" data-disc="MS" aria-pressed="true">男单</button>
+              <button type="button" data-disc="WS" aria-pressed="false">女单</button>
+            </div></div>
+          <div class="opt"><span class="lab">时间</span>
+            <div class="seg" role="group" aria-label="时间">
+              <button type="button" data-time="same" aria-pressed="true">同一月份</button>
+              <button type="button" data-time="cross" aria-pressed="false">跨年代</button>
+            </div></div>
+          <div class="opt"><span class="lab">赛制</span>
+            <div class="seg" role="group" aria-label="赛制">
+              <button type="button" data-mode="duel" aria-pressed="false">单场</button>
+              <button type="button" data-mode="ko" aria-pressed="true">淘汰赛</button>
+              <button type="button" data-mode="group" aria-pressed="false">小组 + 淘汰</button>
+            </div></div>
+          <div class="two" id="sameOpts">
+            <label class="opt"><span class="lab">月份</span><input type="month" id="month"></label>
+            <label class="opt"><span class="lab">主场</span><select id="home"><option value="">无</option></select></label>
+          </div>
+          <div class="opt" id="basis" hidden><span class="lab">算法</span>
+            <div class="seg" role="group" aria-label="算法">
+              <button type="button" data-basis="r" aria-pressed="true">按回合</button>
+              <button type="button" data-basis="w" aria-pressed="false">按胜负</button>
+            </div></div>
+          <div class="opt" id="seeding"><span class="lab">签位</span>
+            <div class="seg" role="group" aria-label="签位">
+              <button type="button" data-seed="rating" aria-pressed="true">按评分排种子</button>
+              <button type="button" data-seed="list" aria-pressed="false">按列表顺序</button>
+            </div></div>
+          <div class="opt" id="groupOpts"><span class="lab">小组</span>
+            <div class="two">
+              <div class="stepper"><button type="button" data-ng="-1" aria-label="少一组">−</button><output id="ngOut">2 组</output><button type="button" data-ng="1" aria-label="多一组">+</button></div>
+              <div class="seg" role="group" aria-label="每组出线">
+                <button type="button" data-adv="1" aria-pressed="false">每组 1 人</button>
+                <button type="button" data-adv="2" aria-pressed="true">每组 2 人</button>
+              </div>
+            </div>
+            <button type="button" class="btn" id="autoGroup">按评分自动分组（蛇形）</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel" aria-label="球员">
+        <div class="phead"><h2 id="pcount">球员</h2><button type="button" class="btn small" id="clear">清空</button></div>
+        <div class="searchbox">
+          <input type="search" id="search" placeholder="搜索球员（英文名）" autocomplete="off" enterkeyhint="search"
+                 role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
+          <ul class="sugg" id="sugg" role="listbox" hidden></ul>
+        </div>
+        <label class="check" id="activeField"><input type="checkbox" id="activeOnly" checked> 只列一年内有比赛的球员</label>
+        <div class="fill"><span id="topLabel">填入前</span>
+          <button type="button" class="btn" data-top="2">2</button>
+          <button type="button" class="btn" data-top="4">4</button>
+          <button type="button" class="btn" data-top="8">8</button>
+          <button type="button" class="btn" data-top="16">16</button>
+          <button type="button" class="btn" data-top="32">32</button><span>名</span></div>
+        <div id="roster"></div>
+        <p class="hint" id="rosterHint">点球员可以换组、调顺序或移除。</p>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="panel" aria-live="polite">
+        <h2 id="resultTitle">结果</h2>
+        <div id="result"><p class="status">正在读取数据…</p></div>
+      </section>
+
+      <section class="panel" id="simPanel">
+        <h2>模拟</h2>
+        <div id="champ" class="champ" hidden aria-live="polite"></div>
+        <div id="simOut"></div>
+        <div class="dock"><button type="button" class="primary" id="simOnce">模拟一次</button></div>
+      </section>
+
+      <section class="panel" id="matrixPanel" hidden>
+        <h2>两两胜率</h2>
+        <div id="matrixWrap" class="wideonly">
+          <p class="status">行上的球员打赢列上球员的概率。</p>
+          <div class="tablewrap"><table id="matrix"></table></div>
+        </div>
+        <div id="vsWrap" class="narrowonly vs">
+          <select id="vsPick" aria-label="选一名球员"></select>
+          <div id="vsList"></div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <details class="notes" id="notesSame">
+    <summary>怎么算的</summary>
+    <div class="body">
+      <p>评分只用所选月份 1 号以前打完的比赛，模型和赛事预测相同（按回合，Glicko-2）。离上一场越久，评分越不确定（RD 越大），胜率也越接近 50%。</p>
+      <p>交过手的两人，看以往交手比预期多赢还是少赢了回合，据此微调。男单给主场一方加一点回合胜率；女单回测里主场没起作用，不加。</p>
+      <p>淘汰赛的概率是精确算出来的，没有随机抽样。小组赛每组只出线 1 人，或者只有一两个小组时，也是精确算的。三组以上、每组出线 2 人时，同组的第一和第二互相牵连，改用 2 万次随机模拟来估，误差在 0.5 个百分点上下。小组里三人同胜场时，真实规则先比局数、再比分数，这里当作三人机会均等。</p>
+      <p>出线后的签：各组第一按组的顺序当 1 号、2 号……种子，有轮空先给前面的组；各组第二放到和本组第一相反的半区，两人到决赛才可能碰上。两个小组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。奥运会等真实赛事的抽签规则各不相同，这里只按这个简化办法排。</p>
+      <p>"模拟一次"先按上面的胜率抽出谁赢，再一分一分打出比分：每分的胜率来自模型预测的回合胜率，每场、每局再加一点随机的状态起伏；打出来的胜者和抽中的不一致，就重打。</p>
+      <p>伤病、退赛、临场状态，模型都看不到。这里所有人用同一个月份的评分；想让不同年代的球员交手，切到"跨年代"。</p>
+    </div>
+  </details>
+
+  <details class="notes" id="notesCross" hidden>
+    <summary>跨年代怎么算</summary>
+    <div class="body">
+      <p>不同年代的球员没交过手，评分的绝对值没法直接比。所以这里用生涯曲线上的"相对同时代"：那个月的平滑评分，比当时在役前 20 名的平均高出多少，再乘上那个年代的时代系数。比的是各自在自己年代有多强势，不是绝对水平。后来整体水平是不是更高，评分看不出来。</p>
+      <p>胜率就用两人这个值的差来算。两人的数字都有误差，误差越大，胜率越往 50% 收。"谁更高的把握"是另一回事：它说的是前一个人的值真比后一个人高的可能性有多大。</p>
+      <p>平滑评分用到了那个月之后的比赛，适合回看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。没有交手修正，也没有主场，也不估比分。只收打过至少 30 场的球员。</p>
+    </div>
+  </details>
+
+  <p class="foot" id="foot"></p>
+</main>
+
+<dialog id="sheet" aria-label="设置">
+  <div class="dlg">
+    <div class="handle" aria-hidden="true"></div>
+    <div class="top"><h2>设置</h2><button type="button" class="btn small" data-close>完成</button></div>
+    <div id="sheetSlot"></div>
+  </div>
+</dialog>
+<dialog id="pdlg" aria-label="球员">
+  <div class="dlg" id="pdlgBody"></div>
+</dialog>
+
+<script src="sim-engine.js"></script>
+<script>
+(function () {
+  "use strict";
+  var LETTERS = "ABCDEFGHIJKLMNOP";
+  var S = { disc: "MS", mode: "ko", seed: "rating", time: "same", basis: "r", month: "", home: "",
+            ng: 2, adv: 2, list: [], groups: {}, pm: {}, data: null, sim: null, career: null,
+            careerLoading: false, showAll: false, vs: "", run: null, page: 0, dlgName: null };
+  var $ = function (sel) { return document.querySelector(sel); };
+  var monthEl = $("#month"), homeEl = $("#home"), searchEl = $("#search"), suggEl = $("#sugg");
+  var suggIndex = -1, suggItems = [];
+  var cross = function () { return S.time === "cross"; };
+  var wideQuery = window.matchMedia("(min-width: 900px), (orientation: landscape) and (max-height: 520px)");
+  var phoneQuery = window.matchMedia("(max-width: 899px)");
+  var quickQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  function pct(p) {
+    if (p == null || isNaN(p)) return "—";
+    if (p > 0 && p < 0.001) return "<0.1%";
+    if (p < 1 && p > 0.999) return ">99.9%";
+    return (p * 100).toFixed(1) + "%";
+  }
+  function signed(x) { var r = Math.round(x); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r); }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function day() { return S.sim.dayOf(S.month); }
+  function nextMonth(iso) {
+    var y = +iso.slice(0, 4), m = +iso.slice(5, 7) + 1;
+    if (m > 12) { m = 1; y++; }
+    return y + "-" + String(m).padStart(2, "0");
+  }
+  function nationOf(name) { var p = S.sim.player(S.disc, name); return p ? p.c : ""; }
+  // Surname for tight spots: the all-caps word (POPOV, CHOU), else the first word.
+  function short(name) {
+    var w = name.split(" "), caps = w.filter(function (x) { return x.length > 1 && x === x.toUpperCase(); });
+    return caps.length ? caps.join(" ") : w[0];
+  }
+  function groupOf(name) { var g = S.groups[name]; return g && LETTERS.indexOf(g) >= 0 ? g : "A"; }
+  function monthLabel(m) { return m.slice(0, 4) + " 年 " + (+m.slice(5, 7)) + " 月"; }
+
+  // ---- URL state --------------------------------------------------------------------
+  function readUrl() {
+    var q = new URLSearchParams(location.search);
+    if (q.get("d") === "WS" || q.get("d") === "MS") S.disc = q.get("d");
+    if (["duel", "ko", "group"].indexOf(q.get("mode")) >= 0) S.mode = q.get("mode");
+    if (q.get("seed") === "list") S.seed = "list";
+    if (q.get("t") === "x") S.time = "cross";
+    if (q.get("b") === "w") S.basis = "w";
+    if (/^\d{4}-\d{2}$/.test(q.get("m") || "")) S.month = q.get("m");
+    var ng = +q.get("ng"); if (ng >= 1 && ng <= 16) S.ng = ng;
+    if (q.get("adv") === "1") S.adv = 1;
+    S.home = q.get("home") || "";
+    if (q.get("p")) S.list = q.get("p").split("|").filter(Boolean);
+    if (q.get("g")) q.get("g").split("").forEach(function (g, i) { if (S.list[i] && LETTERS.indexOf(g) >= 0) S.groups[S.list[i]] = g; });
+    if (q.get("pm")) q.get("pm").split("|").forEach(function (m, i) { if (S.list[i] && /^\d{4}-\d{2}$/.test(m)) S.pm[S.list[i]] = m; });
+    return q.has("p") || q.has("d") || q.has("mode") || q.has("m") || q.has("t");
+  }
+  function writeUrl() {
+    var q = new URLSearchParams();
+    q.set("d", S.disc); q.set("mode", S.mode);
+    if (cross()) { q.set("t", "x"); if (S.basis === "w") q.set("b", "w"); }
+    else { q.set("m", S.month); if (S.home) q.set("home", S.home); }
+    if (S.seed !== "rating") q.set("seed", S.seed);
+    if (S.list.length) q.set("p", S.list.join("|"));
+    if (cross() && S.list.length) q.set("pm", S.list.map(function (n) { return S.pm[n] || ""; }).join("|"));
+    if (S.mode === "group") {
+      if (S.ng !== 2) q.set("ng", S.ng);
+      if (S.adv !== 2) q.set("adv", S.adv);
+      if (S.list.length) q.set("g", S.list.map(groupOf).join(""));
+    }
+    history.replaceState(null, "", "?" + q.toString());
+  }
+
+  // ---- Cross-era data (career-data.json, loaded on first use) -----------------------
+  function loadCareer() {
+    if (S.career || S.careerLoading) return;
+    S.careerLoading = true;
+    fetch("career-data.json").then(function (r) { return r.json(); }).then(function (list) {
+      S.career = new Map();
+      list.forEach(function (e) { S.career.set(e.d + "|" + e.n, e); });
+      S.careerLoading = false; update();
+    }).catch(function (err) {
+      S.careerLoading = false;
+      $("#result").innerHTML = '<p class="warn">生涯数据没有读到：' + esc(err.message) + '</p>';
+    });
+  }
+  function careerOf(name) { return S.career && S.career.get(S.disc + "|" + name); }
+  function peakMonth(e) { return e[S.basis].peakRelAt; }
+  function monthOf(name) {
+    var e = careerOf(name); if (!e) return null;
+    var m = S.pm[name], rows = e[S.basis].c;
+    if (m && rows.some(function (r) { return r[0] === m; })) return m;
+    return peakMonth(e);
+  }
+  // A cross-era entrant: [month, smoothed, sd, live, liveSd, relative to era, era factor].
+  function crossPlayer(name) {
+    var e = careerOf(name); if (!e) return null;
+    var m = monthOf(name), row = e[S.basis].c.find(function (r) { return r[0] === m; });
+    if (!row) return null;
+    return { n: name, c: nationOf(name), d: S.disc, key: name, month: m, sm: row[1], smSd: row[2],
+             rel: row[5], relSd: row[2] * row[6], factor: row[6], entry: e };
+  }
+
+  // ---- Players ----------------------------------------------------------------------
+  function candidates() {
+    var out = [];
+    if (cross()) {
+      if (!S.career) return out;
+      S.career.forEach(function (e) {
+        if (e.d === S.disc) out.push({ n: e.n, c: nationOf(e.n), rank: e[S.basis].peakRel,
+          meta: signed(e[S.basis].peakRel) + " · " + e[S.basis].peakRelAt });
+      });
+    } else {
+      var d = day(), activeOnly = $("#activeOnly").checked;
+      S.data.players.forEach(function (p) {
+        if (p.d !== S.disc) return;
+        var st = S.sim.state(p, d);
+        if (!st || (activeOnly && st.idle > 365)) return;
+        out.push({ n: p.n, c: p.c, rank: st.elo, meta: Math.round(st.elo) + " · ±" + Math.round(st.rd) });
+      });
+    }
+    out.sort(function (a, b) { return b.rank - a.rank; });
+    return out;
+  }
+
+  // Snake seeding: strongest to group A, B, ..., then back from the last group.
+  function snake(names) {
+    S.groups = {};
+    names.forEach(function (name, i) {
+      var r = Math.floor(i / S.ng), k = i % S.ng;
+      S.groups[name] = LETTERS[r % 2 === 0 ? k : S.ng - 1 - k];
+    });
+  }
+  function autoGroup() {
+    var ok = ready(), names = ok.slice().sort(function (a, b) { return value(b) - value(a); }).map(function (p) { return p.n; });
+    S.list.forEach(function (n) { if (names.indexOf(n) < 0) names.push(n); });
+    snake(names);
+  }
+  function addPlayer(name) {
+    if (S.list.indexOf(name) >= 0) return;
+    var counts = new Array(S.ng).fill(0);
+    S.list.forEach(function (n) { var i = LETTERS.indexOf(groupOf(n)); if (i < S.ng) counts[i]++; });
+    S.groups[name] = LETTERS[counts.indexOf(Math.min.apply(null, counts))];
+    S.list.push(name);
+    update();
+  }
+
+  function renderSugg() {
+    var text = searchEl.value.trim().toLowerCase();
+    if (!text) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); return; }
+    suggItems = candidates().filter(function (c) {
+      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || c.c.toLowerCase() === text);
+    }).slice(0, 12);
+    suggIndex = suggItems.length ? 0 : -1;
+    var none = cross() ? (S.career ? "没有匹配的球员（只收打过至少 30 场的）" : "正在读取生涯数据…") : "这个月份没有匹配的球员";
+    suggEl.innerHTML = suggItems.length ? suggItems.map(function (c, i) {
+      return '<li><button type="button" role="option" data-i="' + i + '" aria-selected="' + (i === suggIndex) + '">' +
+        '<span>' + esc(c.n) + '<span class="cc">' + esc(c.c) + '</span></span>' +
+        '<span class="meta">' + esc(c.meta) + '</span></button></li>';
+    }).join("") : '<li class="status" style="padding:10px">' + none + '</li>';
+    suggEl.hidden = false; searchEl.setAttribute("aria-expanded", "true");
+  }
+  function moveSugg(step) {
+    if (!suggItems.length) return;
+    suggIndex = (suggIndex + step + suggItems.length) % suggItems.length;
+    suggEl.querySelectorAll("button").forEach(function (b, i) { b.setAttribute("aria-selected", String(i === suggIndex)); });
+  }
+  function pickSugg(i) {
+    if (i < 0 || !suggItems[i]) return;
+    addPlayer(suggItems[i].n);
+    searchEl.value = ""; suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); searchEl.focus();
+  }
+
+  // ---- Roster: chips, grouped in group mode --------------------------------------------
+  // What a chip says about a player: rating (or relative score and month), or why the
+  // player can't play this month.
+  function playerFacts(name) {
+    if (cross()) {
+      if (!S.career) return { ok: false, short: "读取中", long: "正在读取生涯数据…" };
+      var x = crossPlayer(name);
+      if (!x) return { ok: false, short: "无数据", long: "生涯不到 30 场，没有跨年代数据。" };
+      return { ok: true, short: signed(x.rel) + " · " + x.month,
+               long: "相对同时代 " + signed(x.rel) + " ±" + Math.round(x.relSd) + "，平滑评分 " + Math.round(x.sm) + " ±" + Math.round(x.smSd) };
+    }
+    var p = S.sim.player(S.disc, name), st = p && S.sim.state(p, day());
+    if (!p) return { ok: false, short: "无数据", long: "没有这名球员。" };
+    if (!st) return { ok: false, short: "还没比赛", long: "这个月份之前还没有比赛。" };
+    if (st.idle > 365) return { ok: false, short: "一年多没比赛", long: "上一场是 " + S.sim.dateOf(st.last) + "，一年多没比赛，不参加计算。" };
+    return { ok: true, short: String(Math.round(st.elo)),
+             long: "评分 " + Math.round(st.elo) + " ±" + Math.round(st.rd) + "，上一场 " + S.sim.dateOf(st.last) };
+  }
+  function chip(name, i, withNo) {
+    var f = playerFacts(name), c = nationOf(name);
+    return '<button type="button" class="chip' + (f.ok ? "" : " bad") + '" data-pl="' + i + '" aria-haspopup="dialog">' +
+      (withNo ? '<span class="no">' + (i + 1) + '</span>' : "") +
+      '<span class="cn" title="' + esc(name) + '">' + esc(short(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</span>' +
+      '<span class="cv">' + esc(f.short) + '</span></button>';
+  }
+  function renderRoster() {
+    var group = S.mode === "group", html = "";
+    $("#pcount").textContent = S.list.length ? S.list.length + " 名球员" : "球员";
+    $("#rosterHint").hidden = !S.list.length;
+    if (!S.list.length) { $("#roster").innerHTML = '<p class="empty" style="margin-top:12px">还没有选球员。搜索，或用上面的按钮一次填入。</p>'; return; }
+    if (group) {
+      for (var g = 0; g < S.ng; g++) {
+        var letter = LETTERS[g], members = [];
+        S.list.forEach(function (n, i) { if (groupOf(n) === letter) members.push(chip(n, i, false)); });
+        var bad = members.length < 2 || members.length > 5;
+        html += '<div class="grow"><div class="lab' + (bad ? " off" : "") + '">' + letter + ' 组 · ' + members.length + ' 人' + (bad ? "（要 2 到 5 人）" : "") + '</div><div class="chips">' + (members.join("") || '<span class="status">空</span>') + '</div></div>';
+      }
+      var stray = [];
+      S.list.forEach(function (n, i) { if (LETTERS.indexOf(groupOf(n)) >= S.ng) stray.push(chip(n, i, false)); });
+      if (stray.length) html += '<div class="grow"><div class="lab off">不在前 ' + S.ng + ' 组里</div><div class="chips">' + stray.join("") + '</div></div>';
+    } else {
+      html = '<div class="grow"><div class="chips">' + S.list.map(function (n, i) { return chip(n, i, true); }).join("") + '</div></div>';
+    }
+    $("#roster").innerHTML = html;
+  }
+
+  function renderHome() {
+    var codes = [];
+    S.list.forEach(function (n) { var c = nationOf(n); if (c && codes.indexOf(c) < 0) codes.push(c); });
+    if (S.home && codes.indexOf(S.home) < 0) codes.push(S.home);
+    codes.sort();
+    homeEl.innerHTML = '<option value="">无</option>' + codes.map(function (c) { return '<option' + (c === S.home ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("");
+  }
+
+  // The player sheet: facts, group, order, remove.
+  function renderPlayerSheet() {
+    var name = S.dlgName, i = S.list.indexOf(name);
+    if (i < 0) { $("#pdlg").close(); return; }
+    var f = playerFacts(name), c = nationOf(name), e = cross() && careerOf(name), html = "";
+    html += '<div class="handle" aria-hidden="true"></div>';
+    html += '<div class="top"><h2>' + esc(name) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>完成</button></div>';
+    html += '<p class="info' + (f.ok ? "" : " warn") + '">' + esc(f.long) + '</p>';
+    if (e) {
+      var chosen = monthOf(name), peak = peakMonth(e);
+      html += '<label class="opt"><span class="lab">用哪个月的状态</span><select data-pm="' + esc(name) + '">' + e[S.basis].c.map(function (r) {
+        return '<option value="' + r[0] + '"' + (r[0] === chosen ? " selected" : "") + '>' + r[0] + "  " + signed(r[5]) + (r[0] === peak ? "  巅峰" : "") + '</option>';
+      }).join("") + '</select></label>';
+    }
+    if (S.mode === "group") {
+      html += '<div class="opt"><span class="lab">分组</span><div class="grid-g">';
+      for (var g = 0; g < S.ng; g++) html += '<button type="button" data-g="' + LETTERS[g] + '" data-n="' + esc(name) + '" aria-pressed="' + (groupOf(name) === LETTERS[g]) + '">' + LETTERS[g] + '</button>';
+      html += '</div></div>';
+    }
+    html += '<div class="acts"><button type="button" class="btn" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>上移</button>' +
+      '<button type="button" class="btn" data-down="' + i + '"' + (i === S.list.length - 1 ? " disabled" : "") + '>下移</button>' +
+      '<button type="button" class="btn del" data-del="' + i + '">移除</button></div>';
+    if (S.mode !== "group") html += '<p class="hint">' + (S.mode === "duel" ? "单场只看列表里的前两名。" : "顺序在\"按列表顺序\"排签时有用。") + '</p>';
+    $("#pdlgBody").innerHTML = html;
+  }
+  function openPlayer(name) {
+    S.dlgName = name; renderPlayerSheet();
+    var d = $("#pdlg"); if (!d.open) d.showModal();
+  }
+
+  // ---- Results ----------------------------------------------------------------------
+  // Entrants that can play: sim-data players (same month) or cross-era entrants.
+  function ready() {
+    if (cross()) return S.list.map(crossPlayer).filter(Boolean);
+    var d = day();
+    return S.list.map(function (n) { return S.sim.player(S.disc, n); })
+      .filter(function (p) { var st = p && S.sim.state(p, d); return st && st.idle <= 365; });
+  }
+  function value(p) { return cross() ? p.rel : S.sim.state(p, day()).elo; }
+  function valueText(p) { return cross() ? "相对同时代 " + signed(p.rel) : "评分 " + Math.round(value(p)); }
+  function homeOf(a, b) { return (S.home && a.c === S.home ? 1 : 0) - (S.home && b.c === S.home ? 1 : 0); }
+  var probCache = { sig: null, fn: null };
+  function probFn() {
+    var sig = [S.disc, S.time, S.basis, S.month, S.home].join("|") + (cross() ? "|" + S.list.map(monthOf).join(",") : "");
+    if (probCache.sig === sig) return probCache.fn;
+    var cache = new Map(), fn;
+    if (cross()) fn = function (a, b) {
+      var key = a.n + "\u0000" + b.n;
+      if (!cache.has(key)) cache.set(key, Sim.crossEra(a, b).p);
+      return cache.get(key);
+    };
+    else {
+      var d = day();
+      fn = function (a, b) {
+        var key = a.i + "," + b.i;
+        if (!cache.has(key)) cache.set(key, S.sim.forecast(a, b, d, homeOf(a, b)).p);
+        return cache.get(key);
+      };
+    }
+    probCache = { sig: sig, fn: fn };
+    return fn;
+  }
+  function bar(p) { return '<div class="bar" aria-hidden="true"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>'; }
+  function nameWithMonth(p) { return esc(p.n) + (cross() ? " " + p.month : ""); }
+  function whoHtml(p, tag) {
+    return '<span class="who">' + (tag ? '<span class="tag">' + tag + '</span>' : "") + esc(p.n) +
+      (p.c ? '<span class="cc">' + esc(p.c) + '</span>' : "") + (cross() ? '<span class="cc">' + p.month + '</span>' : "") + '</span>';
+  }
+
+  // Rows sorted by title chance; `sub` gives each row's second line.
+  function probRows(players, title, sub, tagOf) {
+    var rows = players.slice().sort(function (x, y) { return (title.get(y) || 0) - (title.get(x) || 0); });
+    var limit = S.showAll ? rows.length : 8;
+    var html = '<div class="rhead"><span>球员</span><span>夺冠概率</span></div>' + rows.slice(0, limit).map(function (p) {
+      var t = title.get(p) || 0;
+      return '<div class="prow">' + whoHtml(p, tagOf && tagOf(p)) + '<span class="big">' + pct(t) + '</span>' + bar(t) +
+        '<span class="sub">' + sub(p).map(function (x) { return '<span class="st">' + x + '</span>'; }).join(" · ") + '</span></div>';
+    }).join("");
+    if (rows.length > 8) html += '<button type="button" class="btn more" id="showAll">' + (S.showAll ? "只看前 8 名" : "显示全部 " + rows.length + " 人") + '</button>';
+    return html;
+  }
+
+  function duelHead(a, b, p) {
+    var sub = function (x) { return cross() ? '<small>' + x.month + '</small>' : ''; };
+    return '<div class="names"><span>' + esc(a.n) + sub(a) + '</span><span>' + esc(b.n) + sub(b) + '</span></div>' +
+      '<div class="big"><span>' + pct(p) + '</span><span>' + pct(1 - p) + '</span></div>' +
+      '<div class="split" aria-hidden="true"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>';
+  }
+
+  function renderDuel(players) {
+    if (players.length < 2) return '<p class="empty">单场需要两名球员。</p>';
+    var a = players[0], b = players[1];
+    S.exact = new Map([[a.n, probFn()(a, b)], [b.n, 1 - probFn()(a, b)]]);
+    var extra = players.length > 2 ? '<p class="status" style="margin-bottom:10px">单场只看列表里的前两名。</p>' : "";
+    if (cross()) {
+      var x = Sim.crossEra(a, b), years = Math.abs(+a.month.slice(0, 4) - +b.month.slice(0, 4));
+      var leader = x.gap >= 0 ? a : b, sure = x.gap >= 0 ? x.better : 1 - x.better;
+      return extra + '<div class="duel">' + duelHead(a, b, x.p) +
+        '<dl class="facts">' +
+        '<dt>相对同时代</dt><dd>' + signed(a.rel) + ' ±' + Math.round(a.relSd) + ' 对 ' + signed(b.rel) + ' ±' + Math.round(b.relSd) + '，差 ' + Math.abs(Math.round(x.gap)) + ' 分</dd>' +
+        '<dt>谁更高的把握</dt><dd>' + esc(leader.n) + ' 约 ' + Math.round(sure * 100) + '%' + (sure < 0.75 ? '，分不出高下' : sure < 0.9 ? '，略占上风' : '') + '</dd>' +
+        '<dt>平滑评分</dt><dd>' + Math.round(a.sm) + ' ±' + Math.round(a.smSd) + ' 对 ' + Math.round(b.sm) + ' ±' + Math.round(b.smSd) + '</dd>' +
+        '<dt>时代系数</dt><dd>' + a.factor.toFixed(2) + ' 对 ' + b.factor.toFixed(2) + '</dd>' +
+        '</dl>' +
+        (years >= 3 ? '<p class="status">两人相隔 ' + years + ' 年，比的是各自在自己年代有多强势，不是绝对水平。</p>' : '') +
+        '</div>';
+    }
+    var d = day();
+    var f = S.sim.forecast(a, b, d, homeOf(a, b)), fav = f.rally >= 0.5 ? a : b;
+    return extra + '<div class="duel">' + duelHead(a, b, f.p) +
+      '<dl class="facts">' +
+      '<dt>评分</dt><dd>' + Math.round(f.a.elo) + ' ±' + Math.round(f.a.rd) + ' 对 ' + Math.round(f.b.elo) + ' ±' + Math.round(f.b.rd) + '</dd>' +
+      '<dt>只看评分</dt><dd>' + pct(f.pBase) + ' 对 ' + pct(1 - f.pBase) + '</dd>' +
+      '<dt>交手修正</dt><dd>' + (f.meetings ? "之前交手 " + f.meetings + " 次，回合胜率 " + (f.edge >= 0 ? "+" : "") + (S.data.params[S.disc].h2h_weight * f.edge * 100).toFixed(1) + " 个百分点（对 " + esc(a.n) + "）" : "之前没交过手") + '</dd>' +
+      (S.month < "2006-08"
+        ? '<dt>局分</dt><dd>当时是发球得分制，这里不估局分。</dd>'
+        : '<dt>预测回合胜率</dt><dd>' + esc(a.n) + ' ' + pct(f.rally) + '，常见局分 ' + esc(fav.n) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
+      '</dl></div>';
+  }
+
+  function roundName(remaining) { return remaining === 2 ? "决赛" : remaining === 4 ? "半决赛" : remaining + " 强"; }
+  function koLabels(size) {
+    var out = [];
+    for (var remaining = size; remaining >= 2; remaining /= 2) out.push(roundName(remaining));
+    return out;
+  }
+  // "Reached" labels by depth in Sim.knockout's reach lists: depth 1 = the final.
+  function reachLabel(depth) { return depth === 1 ? "进决赛" : depth === 2 ? "进半决赛" : "进 " + Math.pow(2, depth) + " 强"; }
+
+  // Draw order for a knockout of these players, padded with byes to a power of two.
+  function koSlots(players) {
+    var size = 2; while (size < players.length) size *= 2;
+    var slots = new Array(size).fill(null), seeded = players.slice();
+    if (S.seed === "rating") {
+      seeded.sort(function (x, y) { return value(y) - value(x); });
+      Sim.seedOrder(size).forEach(function (seed, pos) { slots[pos] = seeded[seed - 1] || null; });
+    } else {
+      seeded.forEach(function (p, i) { slots[i] = p; });
+    }
+    return slots;
+  }
+
+  function renderKo(players) {
+    if (players.length < 2) return '<p class="empty">淘汰赛至少需要两名球员。</p>';
+    var slots = koSlots(players), size = slots.length, k = Math.log2(size);
+    var out = Sim.knockout(slots, probFn());
+    S.exact = new Map(); out.title.forEach(function (v, p) { S.exact.set(p.n, v); });
+    var byes = size - players.length;
+    var note = '<p class="status" style="margin-bottom:6px">' + size + ' 签' + (byes ? "，" + byes + " 个轮空" + (S.seed === "rating" ? "给排名最前的几位" : "在签表末尾") : "") +
+      (S.seed === "rating" ? "。按" + (cross() ? "相对同时代" : "评分") + "排种子：1 号和 2 号分在两个半区。" : "。按列表顺序：第 1 对第 2，第 3 对第 4，依此类推。") + '</p>';
+    return note + probRows(players, out.title, function (p) {
+      var r = out.reach.get(p) || [], parts = [valueText(p)];
+      for (var depth = Math.min(k - 1, 3); depth >= 1; depth--) parts.push(reachLabel(depth) + ' <b>' + pct(r[depth] || 0) + '</b>');
+      return parts;
+    });
+  }
+
+  // Players by group letter, for the first S.ng groups.
+  function groupLists(players) {
+    var lists = [];
+    for (var g = 0; g < S.ng; g++) lists.push(players.filter(function (p) { return groupOf(p.n) === LETTERS[g]; }));
+    return lists;
+  }
+  function groupProblem(players) {
+    var lists = groupLists(players), counted = lists.reduce(function (s, l) { return s + l.length; }, 0);
+    if (counted < players.length) return (players.length - counted) + " 名球员不在前 " + S.ng + " 组里。点球员换组，或点\"自动分组\"。";
+    var bad = lists.some(function (l) { return l.length < 2 || l.length > 5; });
+    if (bad) return "每组要 2 到 5 人。现在" + lists.map(function (l, g) { return LETTERS[g] + " 组 " + l.length + " 人"; }).join("，") + "。点球员换组，或在设置里改组数、点\"自动分组\"。";
+    return "";
+  }
+  var groupCache = { sig: null, out: null };
+  function groupResult(players) {
+    var lists = groupLists(players), prob = probFn();
+    var sig = probCache.sig +"|" + S.adv + "|" + lists.map(function (l) { return l.map(function (p) { return p.n; }).join(","); }).join("/");
+    if (groupCache.sig !== sig) groupCache = { sig: sig, out: Sim.groupStage(lists, S.adv, prob, { runs: 20000, rng: Sim.seeded(20261205) }) };
+    return groupCache.out;
+  }
+  function renderGroups(players) {
+    var problem = groupProblem(players);
+    if (problem) return '<p class="empty">' + problem + '</p>';
+    var out = groupResult(players), K = Math.log2(Sim.groupDraw(S.ng, S.adv).length);
+    S.exact = new Map(); out.title.forEach(function (v, p) { S.exact.set(p.n, v); });
+    var note = S.ng + " 个小组，每组前 " + S.adv + " 名出线" + (S.ng * S.adv > 1 ? "，进 " + Math.pow(2, K) + " 签淘汰赛" : "") + "。";
+    if (!out.exact) note += "出线和小组第一是精确算的；之后的轮次是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。";
+    return '<p class="status" style="margin-bottom:6px">' + note + '</p>' + probRows(players, out.title, function (p) {
+      var r = out.reach.get(p) || [], parts = [valueText(p), "小组第一 <b>" + pct(out.first.get(p) || 0) + "</b>"];
+      if (S.adv === 2 || S.ng > 1) parts.push("出线 <b>" + pct(out.through.get(p) || 0) + "</b>");
+      for (var depth = Math.min(K - 1, 2); depth >= 1; depth--) parts.push(reachLabel(depth) + ' <b>' + pct(r[depth] || 0) + '</b>');
+      return parts;
+    }, function (p) { return groupOf(p.n); });
+  }
+
+  function renderMatrix(players) {
+    var show = S.mode !== "duel" && players.length >= 3;
+    $("#matrixPanel").hidden = !show;
+    if (!show) return;
+    var prob = probFn(), big = players.length > 12;
+    $("#matrixWrap").hidden = big;
+    $("#vsWrap").classList.toggle("narrowonly", !big);
+    if (!big) $("#matrix").innerHTML = '<thead><tr><th></th>' + players.map(function (p) { return '<th class="num">' + esc(short(p.n)) + '</th>'; }).join("") + '</tr></thead><tbody>' +
+      players.map(function (a) {
+        return '<tr><td class="nm">' + esc(a.n) + (a.c ? '<span class="cc">' + esc(a.c) + '</span>' : '') + '</td>' + players.map(function (b) { return a === b ? '<td class="self"></td>' : '<td class="num">' + Math.round(prob(a, b) * 100) + '%</td>'; }).join("") + '</tr>';
+      }).join("") + '</tbody>';
+    if (!players.some(function (p) { return p.n === S.vs; })) S.vs = players[0].n;
+    $("#vsPick").innerHTML = players.map(function (p) { return '<option' + (p.n === S.vs ? " selected" : "") + '>' + esc(p.n) + '</option>'; }).join("");
+    var me = players.find(function (p) { return p.n === S.vs; });
+    $("#vsList").innerHTML = '<p class="status">' + esc(me.n) + ' 对每个人的胜率：</p>' + players.filter(function (p) { return p !== me; })
+      .map(function (b) { return [b, prob(me, b)]; }).sort(function (x, y) { return y[1] - x[1]; })
+      .map(function (x) { return '<div class="vrow">' + whoHtml(x[0]) + '<span class="p">' + Math.round(x[1] * 100) + '%</span>' + bar(x[1]) + '</div>'; }).join("");
+  }
+
+  // ---- Simulation ---------------------------------------------------------------------
+  // A run draws every match with the probabilities shown above (Math.random, all in the
+  // browser), then plays out a score for it.
+  var timers = [];
+  function rng() { return Math.random(); }
+
+  // Game scores for a drawn result as [a's points, b's points]; none across eras or before
+  // rally scoring, where the model has no rally probability to play with.
+  function gamesOf(a, b, winner) {
+    if (cross() || S.month < "2006-08") return null;
+    var f = S.sim.forecast(a, b, day(), homeOf(a, b));
+    var r = 0.5 + (f.rally - 0.5) / S.data.params[S.disc].rally_scale;
+    return Sim.scoreGiven(r, winner === a, rng);
+  }
+  function scoreOf(m) {   // winner's points first
+    if (!m.games) return "";
+    return m.games.map(function (g) { return m.winner === m.a ? g[0] + "-" + g[1] : g[1] + "-" + g[0]; }).join(" ");
+  }
+  function scored(rounds) { rounds.forEach(function (ms) { ms.forEach(function (m) { if (m.a && m.b) m.games = gamesOf(m.a, m.b, m.winner); }); }); }
+
+  function runOnce(players) {
+    var prob = probFn();
+    if (S.mode === "duel") {
+      var a = players[0], b = players[1], m = { a: a, b: b, p: prob(a, b) };
+      m.winner = rng() < m.p ? a : b; m.games = gamesOf(a, b, m.winner);
+      return { kind: "duel", champion: m.winner, match: m, rounds: [], slots: [] };
+    }
+    if (S.mode === "ko") {
+      var slots = koSlots(players), rounds = Sim.simulateKnockout(slots, prob, rng);
+      scored(rounds);
+      return { kind: "ko", slots: slots, rounds: rounds, champion: rounds[rounds.length - 1][0].winner };
+    }
+    var lists = groupLists(players), sims = lists.map(function (l) { return Sim.simulateGroup(l, prob, rng); });
+    sims.forEach(function (g) { g.matches.forEach(function (m) { m.games = gamesOf(m.a, m.b, m.winner); }); });
+    var draw = Sim.groupDraw(S.ng, S.adv), gslots = draw.map(function (d) { return d ? sims[d.g].order[d.place] : null; });
+    var ko = Sim.simulateKnockout(gslots, prob, rng);
+    scored(ko);
+    var champion = ko.length ? ko[ko.length - 1][0].winner : sims[0].order[0];
+    return { kind: "group", groups: sims, slots: gslots, rounds: ko, champion: champion };
+  }
+
+  function simReady(players) {
+    if (S.mode !== "group") return players.length >= 2;
+    return !groupProblem(players) && players.length >= 2;
+  }
+
+  // Scoreboard for one match: a row per player, one column per game.
+  function board(m) {
+    if (!m.a || !m.b) {
+      var p = m.a || m.b;
+      return '<div class="sb"><div class="only">' + (p ? nameWithMonth(p) + " 轮空，直接晋级" : "轮空") + '</div></div>';
+    }
+    function row(p, mine) {
+      var cls = m.winner ? (m.winner === p ? " win" : " lose") : "", pp = p === m.a ? m.p : 1 - m.p;
+      var cells = [0, 1, 2].map(function (k) { var g = m.games && m.games[k]; return '<span class="g">' + (g ? g[mine] : "") + '</span>'; }).join("");
+      return '<div class="r' + cls + '"><span class="n">' + nameWithMonth(p) + (pp != null ? '<small>' + Math.round(pp * 100) + '%</small>' : "") + '</span>' + cells + '</div>';
+    }
+    return '<div class="sb">' + row(m.a, 0) + row(m.b, 1) + '</div>';
+  }
+  // One group: final order and its matches, one line each.
+  function groupCard(g, gi, live) {
+    var through = S.adv;
+    return '<div class="gcard"' + (live ? ' data-show="1"' : '') + '><h3>' + LETTERS[gi] + ' 组</h3><ol class="stand">' + g.order.map(function (p, i) {
+      return '<li' + (i < through ? ' class="through"' : '') + '><span>' + (i + 1) + '. ' + nameWithMonth(p) + '</span><span class="w">' + g.wins.get(p) + ' 胜</span></li>';
+    }).join("") + '</ol>' + g.matches.map(function (m) {
+      var l = m.winner === m.a ? m.b : m.a;
+      return '<div class="gl"><span><b>' + esc(short(m.winner.n)) + '</b> 胜 ' + esc(short(l.n)) + '</span><span class="s">' + scoreOf(m) + '</span></div>';
+    }).join("") + '</div>';
+  }
+
+  function sideHtml(p, m, stage, prob) {
+    if (!p) return '<div class="side tbd"><span>' + (m && m.bye ? "轮空" : "?") + '</span></div>';
+    var res = m && m.winner ? (m.winner === p ? "win" : "lose") : "";
+    var pp = prob == null ? "" : '<span class="pp">' + Math.round(prob * 100) + '%</span>';
+    return '<div class="side' + (res ? " " + res : "") + '"' + (res ? ' data-mark="' + stage + '"' : "") + '><span class="nm">' + nameWithMonth(p) + '</span>' + pp + '</div>';
+  }
+  // Bracket columns. rounds: simulated matches, or null to show the draw before a run.
+  // stageBase: stage number of the first round (for the reveal).
+  function bracketHtml(slots, rounds, labels, stageBase) {
+    var prob = probFn(), cols = [], n = slots.length, k = Math.log2(n);
+    for (var r = 0; r < k; r++) {
+      var count = n >> (r + 1), body = [];
+      for (var i = 0; i < count; i++) {
+        var m = rounds ? rounds[r][i] : null, a, b;
+        if (m) { a = m.a; b = m.b; }
+        else if (r === 0) { a = slots[2 * i]; b = slots[2 * i + 1]; m = (!a || !b) ? { bye: true } : null; }
+        var pa = a && b ? prob(a, b) : null, stage = stageBase + r;
+        body.push('<div class="match"' + (rounds && r > 0 ? ' data-show="' + stage + '"' : '') + '>' +
+          sideHtml(a, m, stage + 1, pa) + sideHtml(b, m, stage + 1, pa == null ? null : 1 - pa) +
+          (m && m.games ? '<div class="sc" data-show="' + (stage + 1) + '">' + scoreOf(m) + '</div>' : '') + '</div>');
+      }
+      cols.push('<div class="round"' + (rounds && r > 0 ? ' data-show="' + stage + '"' : '') + '><h4>' + labels[r] + '</h4><div class="body">' + body.join("") + '</div></div>');
+    }
+    return '<div class="bracket">' + cols.join("") + '</div>';
+  }
+
+  // Phones: one round at a time, tabs on top, swipe to change.
+  function pagerHtml(run) {
+    var labels = [], pages = [];
+    if (run.kind === "group") {
+      labels.push("小组赛");
+      pages.push(run.groups.map(function (g, gi) { return groupCard(g, gi, false); }).join(""));
+    }
+    var names = koLabels(run.slots.length);
+    run.rounds.forEach(function (ms, r) {
+      labels.push(names[r]);
+      pages.push(ms.map(board).join(""));
+    });
+    if (run.kind === "duel") { labels.push("单场"); pages.push(board(run.match)); }
+    if (S.page < 0 || S.page >= pages.length) S.page = pages.length - 1;
+    return (labels.length > 1 ? '<div class="tabs" role="tablist" aria-label="轮次">' + labels.map(function (l, i) {
+      return '<button type="button" role="tab" data-page="' + i + '" aria-selected="' + (i === S.page) + '">' + l + '</button>';
+    }).join("") + '</div>' : "") +
+      '<div class="pages">' + pages.map(function (html, i) { return '<div class="page" role="tabpanel"' + (i === S.page ? "" : " hidden") + '>' + html + '</div>'; }).join("") + '</div>' +
+      (labels.length > 1 ? '<p class="hint">左右滑动或点上面切换轮次。</p>' : "");
+  }
+  function showPage(i, dir) {
+    var pages = document.querySelectorAll("#simOut .page"); if (!pages.length) return;
+    i = Math.max(0, Math.min(pages.length - 1, i));
+    if (i === S.page) return;
+    S.page = i;
+    pages.forEach(function (p, k) { p.hidden = k !== i; p.classList.remove("in"); });
+    pages[i].style.setProperty("--from", (dir || 1) * 14 + "px");
+    void pages[i].offsetWidth; pages[i].classList.add("in");
+    document.querySelectorAll("#simOut [data-page]").forEach(function (b) { b.setAttribute("aria-selected", String(+b.dataset.page === i)); });
+    var tab = document.querySelector('#simOut [data-page="' + i + '"]');
+    if (tab) tab.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  // Before any run: the draw (wide) or the first-round pairings (phones).
+  function drawHtml(players) {
+    var prob = probFn();
+    if (S.mode === "duel") return '<p class="status">点"模拟一次"，按上面的胜率打一场。</p>';
+    if (S.mode === "group")
+      return '<p class="status">点"模拟一次"：先打完 ' + S.ng + ' 个小组的循环赛，再打淘汰赛。</p>';
+    var slots = koSlots(players), wide = '<div class="wideonly">' + bracketHtml(slots, null, koLabels(slots.length), 1) + '</div>';
+    var first = [];
+    for (var i = 0; i < slots.length; i += 2) {
+      var a = slots[i], b = slots[i + 1];
+      if (a && b) first.push('<div class="gl"><span>' + esc(short(a.n)) + ' 对 ' + esc(short(b.n)) + '</span><span class="s">' + Math.round(prob(a, b) * 100) + '% : ' + Math.round((1 - prob(a, b)) * 100) + '%</span></div>');
+      else if (a || b) first.push('<div class="gl"><span>' + esc(short((a || b).n)) + ' 轮空</span><span class="s"></span></div>');
+    }
+    return wide + '<div class="narrowonly draw"><p class="status">首轮对阵（' + koLabels(slots.length)[0] + '）：</p>' + first.join("") + '</div>';
+  }
+
+  function renderSimOut(players) {
+    var run = S.run, out = $("#simOut");
+    if (!simReady(players)) { out.innerHTML = ""; return; }
+    if (!run) { out.innerHTML = drawHtml(players); return; }
+    var tree = "";
+    if (run.kind === "ko") tree = bracketHtml(run.slots, run.rounds, koLabels(run.slots.length), 1);
+    else if (run.kind === "group")
+      tree = '<div class="gsim">' + run.groups.map(function (g, gi) { return groupCard(g, gi, true); }).join("") + '</div>' +
+        (run.rounds.length ? '<div data-show="2">' + bracketHtml(run.slots, run.rounds, koLabels(run.slots.length), 2) + '</div>' : "");
+    else tree = board(run.match);
+    out.innerHTML = '<div class="wideonly" id="tree">' + tree + '</div><div class="narrowonly" id="pager">' + pagerHtml(run) + '</div>';
+  }
+
+  function champHtml(run) {
+    var p = run.champion, before = S.exact && S.exact.get(p.n), rank = 1, n = 0;
+    if (S.exact) S.exact.forEach(function (v) { n++; if (v > before) rank++; });
+    var why = run.kind === "duel" ? "赛前胜率 " + pct(before) : "赛前夺冠概率 " + pct(before) + "，" + n + " 人里排第 " + rank + (rank > 3 && before < 0.1 ? "，算冷门" : "");
+    return '<div class="k">' + (run.kind === "duel" ? "这次的胜者" : "这次的冠军") + '</div><div class="who">' + nameWithMonth(p) + '</div><div class="why">' + why + '</div>';
+  }
+
+  // Wide view: reveal the tree stage by stage; phones: show the champion at once.
+  function reveal(run) {
+    timers.forEach(clearTimeout); timers = [];
+    var champ = $("#champ"), stages = run.kind === "duel" ? 0 : run.kind === "ko" ? run.rounds.length : 1 + run.rounds.length;
+    champ.innerHTML = champHtml(run); champ.classList.remove("in"); champ.hidden = true;
+    function showChamp() { champ.hidden = false; void champ.offsetWidth; champ.classList.add("in"); }
+    if (!wideQuery.matches || quickQuery.matches) { showChamp(); return; }
+    var root = $("#tree");
+    root.querySelectorAll("[data-show], [data-mark]").forEach(function (el) { el.classList.add("pending"); });
+    function show(k) { root.querySelectorAll('[data-show="' + k + '"], [data-mark="' + k + '"]').forEach(function (el) { el.classList.remove("pending"); }); }
+    for (var k = 0; k <= stages + 1; k++) {
+      (function (k) { timers.push(setTimeout(function () { show(k); if (k === stages + 1) showChamp(); }, k * 450)); })(k);
+    }
+  }
+
+  function renderSim(players) {
+    var sig = location.search;
+    if (S.simSig !== sig) { S.simSig = sig; S.run = null; $("#champ").hidden = true; timers.forEach(clearTimeout); }
+    var ok = simReady(players);
+    $("#simPanel").hidden = !ok;
+    document.body.classList.toggle("has-dock", ok);
+    if (ok) renderSimOut(players);
+  }
+
+  function simulateOnce() {
+    var players = ready();
+    if (!simReady(players)) return;
+    S.run = runOnce(players); S.page = -1;
+    renderSimOut(players);
+    reveal(S.run);
+    if (phoneQuery.matches) {
+      var panel = $("#simPanel"), top = panel.getBoundingClientRect().top;
+      if (top < 0 || top > window.innerHeight * 0.6) panel.scrollIntoView({ behavior: quickQuery.matches ? "auto" : "smooth", block: "start" });
+    }
+  }
+
+  function renderResult() {
+    var titles = { duel: "单场胜率", ko: "淘汰赛", group: "小组赛 + 淘汰赛" };
+    $("#resultTitle").textContent = (cross() ? "跨年代 · " : "") + titles[S.mode];
+    if (cross() && !S.career) { $("#result").innerHTML = '<p class="status">正在读取生涯数据…</p>'; $("#matrixPanel").hidden = true; $("#simPanel").hidden = true; document.body.classList.remove("has-dock"); return; }
+    var players = ready(), html;
+    if (S.mode === "duel") html = renderDuel(players);
+    else if (S.mode === "ko") html = renderKo(players);
+    else html = renderGroups(players);
+    if (!cross() && S.home && S.disc === "WS") html = '<p class="status">女单模型不加主场优势，主场设置对女单没有影响。</p>' + html;
+    if (cross() && players.some(function (p) { return p.month < "1989-01"; }))
+      html = '<p class="status">有球员选在 1989 年以前：那段大多只有半决赛和决赛的数据，数字误差更大。</p>' + html;
+    $("#result").innerHTML = html;
+    renderMatrix(players);
+  }
+
+  function renderSummary() {
+    var modes = { duel: "单场", ko: "淘汰赛", group: S.ng + " 组 · 每组出线 " + S.adv + " 人" };
+    var bits = [S.disc === "MS" ? "男单" : "女单", cross() ? "跨年代 · " + (S.basis === "r" ? "按回合" : "按胜负") : monthLabel(S.month), modes[S.mode]];
+    if (!cross() && S.home) bits.push(S.home + " 主场");
+    $("#summary").innerHTML = bits.map(function (b) { return '<span class="pill">' + esc(b) + '</span>'; }).join("");
+  }
+
+  function update() {
+    document.querySelectorAll("[data-disc]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.disc === S.disc)); });
+    document.querySelectorAll("[data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)); });
+    document.querySelectorAll("[data-seed]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.seed === S.seed)); });
+    document.querySelectorAll("[data-time]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.time === S.time)); });
+    document.querySelectorAll("[data-basis]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.basis === S.basis)); });
+    document.querySelectorAll("[data-adv]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.adv === S.adv)); });
+    $("#ngOut").textContent = S.ng + " 组";
+    $("#seeding").hidden = S.mode !== "ko";
+    $("#groupOpts").hidden = S.mode !== "group";
+    $("#basis").hidden = !cross();
+    $("#sameOpts").hidden = cross();
+    $("#activeField").hidden = cross();
+    $("#notesSame").hidden = cross();
+    $("#notesCross").hidden = !cross();
+    $("#topLabel").textContent = cross() ? "填入历代巅峰前" : "填入前";
+    if (cross()) loadCareer();
+    monthEl.value = S.month;
+    if (!cross()) renderHome();
+    renderSummary(); renderRoster(); renderResult(); writeUrl();
+    if (!cross() || S.career) renderSim(ready());
+    if ($("#pdlg").open) renderPlayerSheet();
+  }
+
+  // ---- Sheets -----------------------------------------------------------------------
+  var sheet = $("#sheet"), body = $("#settingsBody");
+  function openSettings() { $("#sheetSlot").appendChild(body); sheet.showModal(); }
+  sheet.addEventListener("close", function () { $("#settingsHome").appendChild(body); });
+  phoneQuery.addEventListener("change", function () { if (!phoneQuery.matches && sheet.open) sheet.close(); });
+  [sheet, $("#pdlg")].forEach(function (d) {
+    d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   // tap on the backdrop
+  });
+
+  // ---- Events -----------------------------------------------------------------------
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("button"); if (!t || t.disabled) return;
+    if (t.hasAttribute("data-close")) { t.closest("dialog").close(); }
+    else if (t.id === "openSettings") openSettings();
+    else if (t.dataset.disc) { if (S.disc !== t.dataset.disc) { S.disc = t.dataset.disc; S.list = []; S.groups = {}; S.pm = {}; S.home = ""; } update(); }
+    else if (t.dataset.mode) {
+      S.mode = t.dataset.mode;
+      if (S.mode === "group" && groupProblem(ready())) autoGroup();
+      update();
+    }
+    else if (t.dataset.seed) { S.seed = t.dataset.seed; update(); }
+    else if (t.dataset.time) { S.time = t.dataset.time; update(); }
+    else if (t.dataset.basis) { S.basis = t.dataset.basis; update(); }
+    else if (t.dataset.adv) { S.adv = +t.dataset.adv; update(); }
+    else if (t.dataset.ng) { var ng = Math.max(1, Math.min(16, S.ng + +t.dataset.ng)); if (ng !== S.ng) { S.ng = ng; autoGroup(); update(); } }
+    else if (t.id === "autoGroup") { autoGroup(); update(); }
+    else if (t.dataset.top) {
+      if (cross() && !S.career) return;
+      var n = +t.dataset.top; S.list = candidates().slice(0, n).map(function (c) { return c.n; });
+      S.pm = {}; snake(S.list); S.showAll = false;
+      if (n === 2 && S.mode !== "duel") S.mode = "duel";
+      if (n >= 4 && S.mode === "duel") S.mode = "ko";
+      update();
+    }
+    else if (t.id === "simOnce") simulateOnce();
+    else if (t.id === "showAll") { S.showAll = !S.showAll; renderResult(); }
+    else if (t.id === "clear") { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; update(); }
+    else if (t.dataset.pl !== undefined) openPlayer(S.list[+t.dataset.pl]);
+    else if (t.dataset.page !== undefined) showPage(+t.dataset.page, +t.dataset.page > S.page ? 1 : -1);
+    else if (t.dataset.g) { S.groups[t.dataset.n] = t.dataset.g; update(); }
+    else if (t.dataset.del !== undefined) { var del = S.list.splice(+t.dataset.del, 1)[0]; delete S.groups[del]; delete S.pm[del]; $("#pdlg").close(); update(); }
+    else if (t.dataset.up !== undefined) { var i = +t.dataset.up; if (i > 0) { S.list.splice(i - 1, 0, S.list.splice(i, 1)[0]); update(); } }
+    else if (t.dataset.down !== undefined) { var j = +t.dataset.down; if (j < S.list.length - 1) { S.list.splice(j + 1, 0, S.list.splice(j, 1)[0]); update(); } }
+    else if (t.closest("#sugg")) pickSugg(+t.dataset.i);
+  });
+  document.addEventListener("change", function (e) {
+    if (e.target.dataset && e.target.dataset.pm) { S.pm[e.target.dataset.pm] = e.target.value; update(); }
+    else if (e.target.id === "vsPick") { S.vs = e.target.value; renderMatrix(ready()); }
+  });
+  // Swipe between rounds on phones.
+  var touch = null;
+  document.addEventListener("touchstart", function (e) {
+    if (!e.target.closest("#pager .pages")) { touch = null; return; }
+    touch = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (!touch) return;
+    var dx = e.changedTouches[0].clientX - touch.x, dy = e.changedTouches[0].clientY - touch.y;
+    touch = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) showPage(S.page + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+  }, { passive: true });
+  wideQuery.addEventListener("change", function () { timers.forEach(clearTimeout); if (S.run) { renderSimOut(ready()); $("#champ").hidden = false; } });
+
+  monthEl.addEventListener("change", function () {
+    if (!/^\d{4}-\d{2}$/.test(monthEl.value)) return;
+    S.month = monthEl.value < monthEl.min ? monthEl.min : monthEl.value > monthEl.max ? monthEl.max : monthEl.value;
+    update(); renderSugg();
+  });
+  homeEl.addEventListener("change", function () { S.home = homeEl.value; update(); });
+  $("#activeOnly").addEventListener("change", renderSugg);
+  searchEl.addEventListener("input", renderSugg);
+  searchEl.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown") { e.preventDefault(); moveSugg(1); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); moveSugg(-1); }
+    else if (e.key === "Enter") { e.preventDefault(); pickSugg(suggIndex); }
+    else if (e.key === "Escape") { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); }
+  });
+  document.addEventListener("click", function (e) { if (!e.target.closest(".searchbox")) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); } });
+
+  // ---- Load -------------------------------------------------------------------------
+  fetch("sim-data.json").then(function (r) { return r.json(); }).then(function (data) {
+    S.data = data; S.sim = new Sim(data);
+    monthEl.min = "1980-02"; monthEl.max = nextMonth(data.lastMatch);
+    var fromUrl = readUrl();
+    if (!S.month || S.month > monthEl.max || S.month < monthEl.min) S.month = monthEl.max;
+    if (!fromUrl) {
+      // Example: the 2026 World Tour Finals men's field. The real groups are drawn on
+      // 5 December; this split only keeps the two French players apart.
+      S.disc = "MS"; S.mode = "group"; S.month = "2026-12";
+      S.list = ["Christo POPOV", "Kunlavut VITIDSARN", "Victor LAI", "CHOU Tien Chen",
+                "Anders ANTONSEN", "Alwi FARHAN", "Lakshya SEN", "Alex LANIER"];
+      S.list.forEach(function (n, i) { S.groups[n] = i < 4 ? "A" : "B"; });
+    }
+    $("#foot").textContent = "数据截至 " + data.lastMatch + "，共 " + data.players.length + " 名打过至少 " + data.minMatches + " 场的球员。打开时的示例是 2026 年总决赛男单的 8 名参赛者，分组是假设的，正式分组 12 月 5 日抽签。";
+    update();
+  }).catch(function (err) {
+    $("#result").innerHTML = '<p class="warn">数据没有读到：' + esc(err.message) + '</p>';
+  });
+})();
+</script>
+</body>
+</html>

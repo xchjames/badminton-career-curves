@@ -8,10 +8,14 @@ Experiments kept here on top of the official page:
   doubles.html       the doubles page. Its first <style> block is replaced with the
                      singles page's, so both pages keep one look.
   doubles-data.json  copied from badminton-singles-ratings/reports (doubles-curves.py).
-  index.html         gets a 单打/双打 switch above its tabs, so singles and doubles
-                     sit one level above each one's own pages; doubles.html carries
-                     the same switch (hand-written there). The switch's CSS goes
-                     into the first <style> block, which doubles.html then copies.
+  index.html         gets a 单打生涯 / 双打生涯 / 比赛模拟 switch above its tabs, so
+                     the three pages sit one level above each one's own tabs;
+                     doubles.html carries the same switch (hand-written there). The
+                     switch's CSS goes into the first <style> block, which
+                     doubles.html then copies.
+  simulate.html,     the match simulator, with sim-engine.js and sim-data.json,
+  sim-engine.js,     copied from badminton-singles-ratings/site (sim-data.json is
+  sim-data.json      built there by build-sim-data.py). It carries the same switch.
 
     python sync-from-official.py [path-to-official-clone]
 """
@@ -25,6 +29,7 @@ HERE = Path(__file__).resolve().parent
 OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
+SIMULATOR = ["simulate.html", "sim-engine.js", "sim-data.json"]
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
     (">badminton-analysis.github.io</text>", ">xchjames.github.io</text>"),
@@ -35,20 +40,22 @@ PAGE_EDITS = [
 OPTIONAL_EDITS = [
     ("Made by badminton-analysis · ", "Experimental · "),
 ]
-# Singles / doubles switch, first thing in the header. The Chinese-only page gets plain labels.
+# Site switch, first thing in the header. The Chinese-only page gets plain labels.
 DISCS = {
-    True: '<nav class="discs" aria-label="单打或双打"><a href="index.html" aria-current="page">'
-          '<span lang="zh-CN">单打</span><span lang="en">Singles</span></a><a href="doubles.html">'
-          '<span lang="zh-CN">双打（实验）</span><span lang="en">Doubles (beta)</span></a></nav>',
-    False: '<nav class="discs" aria-label="单打或双打"><a href="index.html" aria-current="page">单打</a>'
-           '<a href="doubles.html">双打（实验）</a></nav>',
+    True: '<nav class="discs" aria-label="页面" data-en-aria="Pages"><a href="index.html" aria-current="page">'
+          '<span lang="zh-CN">单打生涯</span><span lang="en">Singles careers</span></a><a href="doubles.html">'
+          '<span lang="zh-CN">双打生涯</span><span lang="en">Doubles careers</span></a><a href="simulate.html">'
+          '<span lang="zh-CN">比赛模拟</span><span lang="en">Match simulator</span></a></nav>',
+    False: '<nav class="discs" aria-label="页面"><a href="index.html" aria-current="page">单打生涯</a>'
+           '<a href="doubles.html">双打生涯</a><a href="simulate.html">比赛模拟</a></nav>',
 }
-DISCS_CSS = """/* Singles or doubles: the top level of the site, above each one's own tabs. */
+DISCS_CSS = """/* Singles careers, doubles careers, the simulator: the top level of the site, above each page's own tabs. */
 .discs { display: flex; width: max-content; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
 .discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; }
 .discs a:hover { color: var(--fg); }
 .discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
 .discs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 560px) { .discs { width: 100%; } .discs a { flex: 1; padding: 8px 4px; text-align: center; } }
 """
 
 
@@ -86,4 +93,9 @@ if "badminton-analysis" in doubles:
     sys.exit("doubles.html names badminton-analysis somewhere")
 (HERE / "doubles.html").write_text(doubles, encoding="utf-8", newline="")
 shutil.copyfile(RATINGS / "reports" / "doubles-data.json", HERE / "doubles-data.json")
-print("synced", ", ".join(COPIED + ["index.html", "doubles.html", "doubles-data.json"]))
+for name in SIMULATOR:
+    text = (RATINGS / "site" / name).read_bytes()
+    if b"badminton-analysis" in text:
+        sys.exit(f"{name} names badminton-analysis somewhere")
+    (HERE / name).write_bytes(text)
+print("synced", ", ".join(COPIED + ["index.html", "doubles.html", "doubles-data.json"] + SIMULATOR))
