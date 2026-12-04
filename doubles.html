@@ -182,9 +182,22 @@ a { color: var(--accent); text-underline-offset: 2px; }
     var(--panel);
 }
 #view-basis .board tbody tr:last-child td, #view-method .board tbody tr:last-child td { border-bottom: 0; }
+/* Basis tables switch to short headers when their own box is narrow, like the leaderboard. */
+#view-basis .tablewrap { container-type: inline-size; }
 #view-basis .formula, #binbox { max-width: 46rem; }
 #view-basis .formula { white-space: normal; }
 #view-method .prose h2:not(:first-child) { margin-top: 26px; }
+/* Method tab: key points, callouts, small tables, and limits whose bold lead reads as a line of its own. */
+#view-method .callout { max-width: 46rem; }
+.keys .kh { font-family: var(--display); font-weight: 700; margin: 0 0 4px; }
+.keys ul { margin: 0; padding-left: 1.2em; }
+.keys li { margin: 0 0 4px; color: var(--fg); }
+.keys li:last-child { margin-bottom: 0; }
+#bwf td { white-space: normal; }
+#bwf td:first-child { color: var(--muted); }
+#view-method .limits > li { margin-bottom: 12px; }
+#view-method .limits > li > b:first-child { display: block; }
+#view-method .limits .more { display: block; margin-top: 6px; }
 .notes h2 { color: var(--fg); }
 .notes h2 + p, .notes .cap + h2 { margin-top: 0; }
 .notes .cap + h2 { padding-top: 14px; }
@@ -200,6 +213,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
   .seg button { padding: 7px 11px; }
   .board { font-size: 0.84rem; }
   .board.plain { min-width: 34rem; }
+  #view-basis .board.plain, #view-method .board.plain { min-width: 0; }
+  #examples td:first-child, #view-basis .board.plain td:first-child { white-space: normal; }
   .board .lbl { display: block; }
   .board td.num, .board th.num { white-space: nowrap; }
   #view-basis .tablewrap, #view-method .tablewrap { padding: 2px 8px; }
@@ -302,9 +317,9 @@ img { max-width: 100%; }
       <h2>读图说明</h2>
       <p><b>组合</b>曲线取两人评分的平均，只画两人一起打的月份。它减去当月在役前 20 对组合的平均（这些组合一起打过至少 5 场），再按时代校正。组合强不强，比分直接说明，这条线最靠得住。</p>
       <p><b>个人</b>：选"相对同时代前 20"时，个人的数字减了一半，表示他配一位同期前 20 平均水平的搭档，这对组合比前 20 平均组合高多少。这样个人和组合用同一把尺子。鼠标停在图上，可以看到他当月的搭档。</p>
-      <p>个人评分能不能信，要看两人拆不拆得开。一对组合要是几乎只和对方打，比分只说明两人加起来多强，各占多少分不出来。Ahmad/Natsir 组合里，Ahmad 的个人评分比 Natsir 高约 100 分，这是模型的分法，不说明他更强。固定搭档请看组合曲线。</p>
+      <p>个人评分能不能信，要看两人拆不拆得开。一对组合要是几乎只和对方打，比分只说明两人加起来多强，各占多少分不出来。Ahmad/Natsir 组合里，Ahmad 的个人评分比 Natsir 高约 170 分，这是模型的分法，不说明他更强。固定搭档请看组合曲线。</p>
       <p>混双的个人榜男女分开排。比赛只定得出两人评分的和，男选手和女选手的评分不在一个刻度上，纵轴选"评分"时不能互比。</p>
-      <p><b>胜率</b>指对同期前 20 平均组合的胜率。实线、虚线、阴影和浅色底的含义同<a href="index.html">单打页</a>。时代校正系数：男双发球制 0.90、回合制 1.17；女双 0.97 和 1.24；混双 0.94 和 1.24。</p>
+      <p><b>胜率</b>指对同期前 20 平均组合的胜率。实线、虚线、阴影和浅色底的含义同<a href="index.html">单打页</a>。时代校正系数：男双发球制 0.90、回合制 1.17；女双 0.98 和 1.24；混双 0.93 和 1.24。</p>
     </section>
   </div>
 
