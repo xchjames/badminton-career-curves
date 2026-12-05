@@ -59,6 +59,13 @@
     this.data = data;
     this.epoch = Date.UTC.apply(null, data.epoch.split("-").map(function (x, i) { return +x - (i === 1 ? 1 : 0); }));
     this.byKey = {};
+    // Age curves: discipline -> {age: mean yearly rating change}, with the age range.
+    this.ages = {};
+    var curves = data.ageCurves || {};
+    Object.keys(curves).forEach(function (d) {
+      var keys = Object.keys(curves[d]).map(Number);
+      this.ages[d] = { curve: curves[d], lo: Math.min.apply(null, keys), hi: Math.max.apply(null, keys) };
+    }, this);
     for (var i = 0; i < data.players.length; i++) {
       var p = data.players[i];
       p.i = i;
@@ -88,6 +95,15 @@
     var phi2 = Math.pow(last[2] / SCALE, 2) + last[3] * last[3] * periods;
     var rd = Math.min(Math.sqrt(phi2) * SCALE, params.initial_rd);
     return { elo: last[1], rd: rd, last: last[0], idle: day - last[0] };
+  };
+
+  // Age on `day` in whole years (rounded) and the mean yearly rating change at that age,
+  // as Engine.age_drift; null without a birth day or an age curve.
+  Sim.prototype.age = function (player, day) {
+    var ages = this.ages[player.d];
+    if (player.b === undefined || !ages) return null;
+    var years = Math.round((day - player.b) / 365.25);
+    return { years: years, drift: ages.curve[Math.min(Math.max(years, ages.lo), ages.hi)] || 0 };
   };
 
   Sim.prototype.h2h = function (a, b, day) {
@@ -138,8 +154,19 @@
       p = Math.min(Math.max(p, 1e-9), 1 - 1e-9);
       p = 1 / (1 + Math.pow((1 - p) / p, params.calibration_slope));
     }
-    return { p: p, pBase: pBase, rally: rally, rallyBase: rallyBase, edge: h.edge,
-             meetings: h.meetings, a: sa, b: sb };
+    // Age (men's singles): the logit moves by age_weight x (yearly change at a's age -
+    // at b's) / 100. Ratings trail players still improving and lead those in decline.
+    var pNoAge = p, ageA = null, ageB = null;
+    if (params.age_weight) {
+      ageA = this.age(a, dayA); ageB = this.age(b, dayB);
+      var drift = (ageA ? ageA.drift : 0) - (ageB ? ageB.drift : 0);
+      if (drift) {
+        p = Math.min(Math.max(p, 1e-9), 1 - 1e-9);
+        p = 1 / (1 + (1 - p) / p * Math.exp(-params.age_weight * drift / 100));
+      }
+    }
+    return { p: p, pBase: pBase, pNoAge: pNoAge, ageA: ageA, ageB: ageB, rally: rally,
+             rallyBase: rallyBase, edge: h.edge, meetings: h.meetings, a: sa, b: sb };
   };
 
   // Cross-era: each side is {rel, relSd}, the smoothed rating's lead over the top 20

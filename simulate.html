@@ -371,6 +371,7 @@ details.notes .lede { color: var(--fg); }
       <p>只用所选月份 1 号以前打完的比赛，模型和赛事预测相同（按回合，Glicko-2）。离上一场越久，评分越不确定（± 越大），胜率也越接近 50%。所有人用同一个月份的评分；想让不同年代的球员交手，切到"跨年代"。</p>
       <h3>两人之间的修正</h3>
       <p>交过手的两人，看以往交手比评分预期多赢还是少赢了回合，据此微调，单场里的"H2H 修正"就是这一项。男单给主场一方加一点回合胜率；女单回测里主场没起作用，不加。</p>
+      <p>男单还看年龄。评分来自过去的比赛，还在进步的年轻球员，实际水平往往比评分高；过了巅峰的老将正好相反。我们按 1995–2015 年男单的平均情况，算出每个年龄评分一年平均涨跌多少，两人差得越多，胜率调得越多。比如评分相同的 21 岁和 31 岁球员，21 岁的一方胜率约 57%。女单回测里年龄没有明显作用，不加。出生日期来自维基数据，查不到的球员按没有涨跌算。</p>
       <div id="notesGroup">
         <h3>小组赛</h3>
         <p>每组打单循环。三人同胜场时，真实规则先比局数、再比分数，这里当作三人机会均等。</p>
@@ -391,7 +392,7 @@ details.notes .lede { color: var(--fg); }
       <h3>胜率</h3>
       <p>胜率就用两人这个值的差来算。两人的数字都有误差，误差越大，胜率越往 50% 收。"谁更高的把握"是另一回事：它说的是前一个人的值真比后一个人高的可能性有多大。</p>
       <h3>限制</h3>
-      <p>平滑评分用到了那个月之后的比赛，适合回看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。不做交手修正，不算主场，也不估比分。只收打过至少 30 场的球员。</p>
+      <p>平滑评分用到了那个月之后的比赛，适合回看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。不做交手修正和年龄修正，不算主场，也不估比分。只收打过至少 30 场的球员。</p>
     </div>
   </details>
 
@@ -515,6 +516,17 @@ details.notes .lede { color: var(--fg); }
     var y = S.data.params[S.disc].h2h_weight * f.edge * 100, who = esc(short(a.n));
     if (Math.abs(y) < 0.05) return f.meetings + " 次回合制交手里，" + who + " 赢的回合和评分预期差不多，基本不调。";
     return f.meetings + " 次回合制交手里，" + who + " 赢的回合比评分预期" + (y > 0 ? "多" : "少") + "，据此把 " + who + " 的回合胜率调" + (y > 0 ? "高 " : "低 ") + Math.abs(y).toFixed(1) + " 个百分点。";
+  }
+  // Age term (men's singles): each player's age and the mean yearly rating change there.
+  function ageFix(a, b, f) {
+    if (!f.ageA && !f.ageB) return "两人都没有出生日期，不做年龄修正。";
+    function part(p, g) {
+      return g ? esc(short(p.n)) + " " + g.years + " 岁（这个年纪评分平均每年" + (g.drift >= 0 ? "涨 " : "跌 ") + Math.abs(Math.round(g.drift)) + " 分）"
+               : "没有 " + esc(short(p.n)) + " 的出生日期，按 0 算";
+    }
+    var text = part(a, f.ageA) + "，" + part(b, f.ageB) + "。";
+    if (Math.abs(f.p - f.pNoAge) < 0.0005) return text + "两人差不多，基本不调。";
+    return text + "据此把 " + esc(short(a.n)) + " 的胜率从 " + pct(f.pNoAge) + " 调到 " + pct(f.p) + "。";
   }
   function careerOf(name) { return S.career && S.career.get(S.disc + "|" + name); }
   function peakMonth(e) { return e[S.basis].peakRelAt; }
@@ -772,6 +784,7 @@ details.notes .lede { color: var(--fg); }
       '<dt>只看评分</dt><dd>' + pct(f.pBase) + ' 对 ' + pct(1 - f.pBase) + '</dd>' +
       '<dt>H2H</dt><dd>' + h2hLine(a, b, d) + '</dd>' +
       '<dt>H2H 修正</dt><dd>' + h2hFix(a, f) + '</dd>' +
+      (S.data.params[S.disc].age_weight ? '<dt>年龄修正</dt><dd>' + ageFix(a, b, f) + '</dd>' : '') +
       (S.month < "2006-08"
         ? '<dt>局分</dt><dd>当时是发球得分制，这里不估局分。</dd>'
         : '<dt>预测回合胜率</dt><dd>' + esc(a.n) + ' ' + pct(f.rally) + '，常见局分 ' + esc(fav.n) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
