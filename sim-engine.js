@@ -351,7 +351,7 @@
   };
 
   // Several round-robin groups, then a knockout of the top `adv` of each (draw as in
-  // groupDraw). Returns {first, through, reach, title, exact}: reach as in Sim.knockout.
+  // groupDraw, or opts.draw when one goes through from each group). Returns {first, through, reach, title, exact}: reach as in Sim.knockout.
   // Exact when one goes through from each group (the knockout slots are then
   // independent) and for one or two groups with two through; otherwise the knockout is
   // estimated from opts.runs random runs with opts.rng, since a group's winner and
@@ -369,7 +369,8 @@
       });
     });
     if (adv === 1) {
-      var slots = Sim.groupDraw(G, 1).map(function (d) {
+      // opts.draw: a real knockout draw after the groups (slots of {g, place: 0}).
+      var slots = ((opts && opts.draw) || Sim.groupDraw(G, 1)).map(function (d) {
         if (!d) return null;
         var m = new Map(); groups[d.g].forEach(function (p) { if (first.get(p)) m.set(p, first.get(p)); });
         return m;

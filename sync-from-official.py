@@ -13,10 +13,11 @@ Experiments kept here on top of the official page:
                      doubles.html carries the same switch (hand-written there). The
                      switch's CSS goes into the first <style> block, which
                      doubles.html then copies.
-  simulate.html,     the match simulator, with sim-engine.js, sim-data.json and
-  sim-engine.js,     sim-meet.json, copied from badminton-singles-ratings/site (the
-  sim-data.json,     two JSON files are built there by build-sim-data.py). It
-  sim-meet.json      carries the same switch.
+  simulate.html,     the match simulator, with sim-engine.js, sim-data.json,
+  sim-engine.js,     sim-meet.json and sim-draws.json, copied from
+  sim-data.json,     badminton-singles-ratings/site (sim-draws.json is built there
+  sim-meet.json,     by build-sim-draws.py, the other two by build-sim-data.py).
+  sim-draws.json     It carries the same switch.
 
     python sync-from-official.py [path-to-official-clone]
 """
@@ -30,7 +31,7 @@ HERE = Path(__file__).resolve().parent
 OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
-SIMULATOR = ["simulate.html", "sim-engine.js", "sim-data.json", "sim-meet.json"]
+SIMULATOR = ["simulate.html", "sim-engine.js", "sim-data.json", "sim-meet.json", "sim-draws.json"]
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
     (">badminton-analysis.github.io</text>", ">xchjames.github.io</text>"),

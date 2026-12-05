@@ -279,6 +279,7 @@ details.notes .lede { color: var(--fg); }
               <button type="button" data-disc="MS" aria-pressed="true">男单</button>
               <button type="button" data-disc="WS" aria-pressed="false">女单</button>
             </div></div>
+          <label class="opt" id="eventOpt"><span class="lab">真实赛事</span><select id="event"><option value="">不用，自己选球员</option></select></label>
           <div class="opt"><span class="lab">时间</span>
             <div class="seg" role="group" aria-label="时间">
               <button type="button" data-time="same" aria-pressed="true">同一月份</button>
@@ -319,6 +320,7 @@ details.notes .lede { color: var(--fg); }
 
       <section class="panel" aria-label="球员">
         <div class="phead"><h2 id="pcount">球员</h2><button type="button" class="btn small" id="clear">清空</button></div>
+        <p class="status" id="eventNote" hidden></p>
         <div class="searchbox">
           <input type="search" id="search" placeholder="搜索球员（英文名）" autocomplete="off" enterkeyhint="search"
                  role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
@@ -331,9 +333,6 @@ details.notes .lede { color: var(--fg); }
           <button type="button" class="btn" data-top="8">8</button>
           <button type="button" class="btn" data-top="16">16</button>
           <button type="button" class="btn" data-top="32">32</button><span>名</span></div>
-        <div class="fill"><span>真实签表</span>
-          <button type="button" class="btn" data-preset="MS">2026 总决赛男单</button>
-          <button type="button" class="btn" data-preset="WS">2026 总决赛女单</button></div>
         <div id="roster"></div>
         <p class="hint" id="rosterHint">点球员可以换组、调顺序或移除。</p>
       </section>
@@ -375,6 +374,9 @@ details.notes .lede { color: var(--fg); }
       <h3>两人之间的修正</h3>
       <p>交过手的两人，看以往交手比评分预期多赢还是少赢了回合，据此微调，单场里的"H2H 修正"就是这一项。男单给主场一方加一点回合胜率；女单回测里主场没起作用，不加。</p>
       <p>男单还看年龄。评分来自过去的比赛，还在进步的年轻球员，实际水平往往比评分高；过了巅峰的老将正好相反。我们按 1995–2015 年男单的平均情况，算出每个年龄评分一年平均涨跌多少，两人差得越多，胜率调得越多。比如评分相同的 21 岁和 31 岁球员，21 岁的一方胜率约 57%。女单回测里年龄没有明显作用，不加。出生日期来自维基数据，查不到的球员按没有涨跌算。</p>
+      <h3>真实赛事</h3>
+      <p>设置里的"真实赛事"能载入奥运会、世锦赛、全英赛和总决赛的真实签表，男单、女单各一份，切换项目时自动换。签表是从赛果库倒推出来的：从决赛往前，看每人上一轮赢了谁。资格赛不算；缺两场以上的届次不收，缺一两场的（多半是弃权）当轮空。奥运会小组赛之后的淘汰赛位置、总决赛的 A 组第一对 B 组第二，都按真实签表排。</p>
+      <p>评分只用开赛前一天为止的比赛，所以是赛前的预测，可以拿来和球员列表上方写的实际冠军对照。改了球员、分组、赛制或月份，就不再按这份签表算。</p>
       <div id="notesGroup">
         <h3>小组赛</h3>
         <p>每组打单循环。三人同胜场时，真实规则先比局数、再比分数，这里当作三人机会均等。</p>
@@ -437,7 +439,7 @@ details.notes .lede { color: var(--fg); }
   }
   function signed(x) { var r = Math.round(x); return (r > 0 ? "+" : r < 0 ? "−" : "") + Math.abs(r); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
-  function day() { return S.sim.dayOf(S.month); }
+  function day() { return eventOn() ? S.ev.day : S.sim.dayOf(S.month); }
   function nextMonth(iso) {
     var y = +iso.slice(0, 4), m = +iso.slice(5, 7) + 1;
     if (m > 12) { m = 1; y++; }
@@ -464,6 +466,7 @@ details.notes .lede { color: var(--fg); }
     var ng = +q.get("ng"); if (ng >= 1 && ng <= 16) S.ng = ng;
     if (q.get("adv") === "1") S.adv = 1;
     S.home = q.get("home") || "";
+    S.evId = q.get("ev") || "";
     if (q.get("p")) S.list = q.get("p").split("|").filter(Boolean);
     if (q.get("g")) q.get("g").split("").forEach(function (g, i) { if (S.list[i] && LETTERS.indexOf(g) >= 0) S.groups[S.list[i]] = g; });
     if (q.get("pm")) q.get("pm").split("|").forEach(function (m, i) { if (S.list[i] && /^\d{4}-\d{2}$/.test(m)) S.pm[S.list[i]] = m; });
@@ -475,6 +478,7 @@ details.notes .lede { color: var(--fg); }
     if (cross()) { q.set("t", "x"); if (S.basis === "w") q.set("b", "w"); }
     else { q.set("m", S.month); if (S.home) q.set("home", S.home); }
     if (S.seed !== "rating") q.set("seed", S.seed);
+    if (eventOn()) q.set("ev", S.ev.e.id);
     if (S.list.length) q.set("p", S.list.join("|"));
     if (cross() && S.list.length) q.set("pm", S.list.map(function (n) { return S.pm[n] || ""; }).join("|"));
     if (S.mode === "group") {
@@ -706,16 +710,16 @@ details.notes .lede { color: var(--fg); }
   // Entrants that can play: sim-data players (same month) or cross-era entrants.
   function ready() {
     if (cross()) return S.list.map(crossPlayer).filter(Boolean);
-    var d = day();
+    var d = day(), real = eventOn();   // a real draw keeps players back from a long break
     return S.list.map(function (n) { return S.sim.player(S.disc, n); })
-      .filter(function (p) { var st = p && S.sim.state(p, d); return st && st.idle <= 365; });
+      .filter(function (p) { var st = p && S.sim.state(p, d); return st && (real || st.idle <= 365); });
   }
   function value(p) { return cross() ? p.rel : S.sim.state(p, day()).elo; }
   function valueText(p) { return cross() ? "相对同时代 " + signed(p.rel) : "评分 " + Math.round(value(p)); }
   function homeOf(a, b) { return (S.home && a.c === S.home ? 1 : 0) - (S.home && b.c === S.home ? 1 : 0); }
   var probCache = { sig: null, fn: null };
   function probFn() {
-    var sig = [S.disc, S.time, S.basis, S.month, S.home].join("|") + (cross() ? "|" + S.list.map(monthOf).join(",") : "");
+    var sig = [S.disc, S.time, S.basis, S.month, S.home, cross() ? "" : day()].join("|") + (cross() ? "|" + S.list.map(monthOf).join(",") : "");
     if (probCache.sig === sig) return probCache.fn;
     var cache = new Map(), fn;
     if (cross()) fn = function (a, b) {
@@ -805,6 +809,10 @@ details.notes .lede { color: var(--fg); }
 
   // Draw order for a knockout of these players, padded with byes to a power of two.
   function koSlots(players) {
+    if (eventOn() && S.ev.slots) {
+      var by = new Map(players.map(function (p) { return [p.n, p]; }));
+      return S.ev.slots.map(function (n) { return (n && by.get(n)) || null; });
+    }
     var size = 2; while (size < players.length) size *= 2;
     var slots = new Array(size).fill(null), seeded = players.slice();
     if (S.seed === "rating") {
@@ -822,8 +830,9 @@ details.notes .lede { color: var(--fg); }
     var out = Sim.knockout(slots, probFn());
     S.exact = new Map(); out.title.forEach(function (v, p) { S.exact.set(p.n, v); });
     var byes = size - players.length;
-    var note = '<p class="status" style="margin-bottom:6px">' + size + ' 签' + (byes ? "，" + byes + " 个轮空" + (S.seed === "rating" ? "给排名最前的几位" : "在签表末尾") : "") +
+    var note = eventOn() ? '<p class="status" style="margin-bottom:6px">按真实签表：' + size + ' 签' + (byes ? "，" + byes + " 个轮空" : "") + '。</p>' : '<p class="status" style="margin-bottom:6px">' + size + ' 签' + (byes ? "，" + byes + " 个轮空" + (S.seed === "rating" ? "给排名最前的几位" : "在签表末尾") : "") +
       (S.seed === "rating" ? "。按" + (cross() ? "相对同时代" : "评分") + "排种子：1 号和 2 号分在两个半区。" : "。按列表顺序：第 1 对第 2，第 3 对第 4，依此类推。") + '</p>';
+    if (eventOn()) note = note.slice(0, note.indexOf("</p>") + 4);
     return note + probRows(players, out.title, function (p) {
       var r = out.reach.get(p) || [], parts = [valueText(p)];
       for (var depth = Math.min(k - 1, 3); depth >= 1; depth--) parts.push(reachLabel(depth) + ' <b>' + pct(r[depth] || 0) + '</b>');
@@ -848,13 +857,14 @@ details.notes .lede { color: var(--fg); }
   function groupResult(players) {
     var lists = groupLists(players), prob = probFn();
     var sig = probCache.sig +"|" + S.adv + "|" + lists.map(function (l) { return l.map(function (p) { return p.n; }).join(","); }).join("/");
-    if (groupCache.sig !== sig) groupCache = { sig: sig, out: Sim.groupStage(lists, S.adv, prob, { runs: 20000, rng: Sim.seeded(20261205) }) };
+    var draw = evDraw(); if (draw) sig += "|ev";
+    if (groupCache.sig !== sig) groupCache = { sig: sig, out: Sim.groupStage(lists, S.adv, prob, { runs: 20000, rng: Sim.seeded(20261205), draw: draw }) };
     return groupCache.out;
   }
   function renderGroups(players) {
     var problem = groupProblem(players);
     if (problem) return '<p class="empty">' + problem + '</p>';
-    var out = groupResult(players), K = Math.log2(Sim.groupDraw(S.ng, S.adv).length);
+    var out = groupResult(players), K = Math.log2((evDraw() || Sim.groupDraw(S.ng, S.adv)).length);
     S.exact = new Map(); out.title.forEach(function (v, p) { S.exact.set(p.n, v); });
     var note = S.ng + " 个小组，每组前 " + S.adv + " 名出线" + (S.ng * S.adv > 1 ? "，进 " + Math.pow(2, K) + " 签淘汰赛" : "") + "。";
     if (!out.exact) note += "小组第一和出线是精确值，之后各轮是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。";
@@ -919,7 +929,7 @@ details.notes .lede { color: var(--fg); }
     }
     var lists = groupLists(players), sims = lists.map(function (l) { return Sim.simulateGroup(l, prob, rng); });
     sims.forEach(function (g) { g.matches.forEach(function (m) { m.games = gamesOf(m.a, m.b, m.winner); }); });
-    var draw = Sim.groupDraw(S.ng, S.adv), gslots = draw.map(function (d) { return d ? sims[d.g].order[d.place] : null; });
+    var draw = evDraw() || Sim.groupDraw(S.ng, S.adv), gslots = draw.map(function (d) { return d ? sims[d.g].order[d.place] : null; });
     var ko = Sim.simulateKnockout(gslots, prob, rng);
     scored(ko);
     var champion = ko.length ? ko[ko.length - 1][0].winner : sims[0].order[0];
@@ -1105,10 +1115,13 @@ details.notes .lede { color: var(--fg); }
     var modes = { duel: "单场", ko: "淘汰赛", group: S.ng + " 组 · 每组出线 " + S.adv + " 人" };
     var bits = [S.disc === "MS" ? "男单" : "女单", cross() ? "跨年代 · " + (S.basis === "r" ? "按回合" : "按胜负") : monthLabel(S.month), modes[S.mode]];
     if (!cross() && S.home) bits.push(S.home + " 主场");
+    if (eventOn()) bits.unshift(eventName(S.ev.e));
     $("#summary").innerHTML = bits.map(function (b) { return '<span class="pill">' + esc(b) + '</span>'; }).join("");
   }
 
   function update() {
+    if (S.ev && !eventOn()) S.ev = null;
+    renderEvents();
     document.querySelectorAll("[data-disc]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.disc === S.disc)); });
     document.querySelectorAll("[data-mode]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.mode === S.mode)); });
     document.querySelectorAll("[data-seed]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.seed === S.seed)); });
@@ -1116,7 +1129,7 @@ details.notes .lede { color: var(--fg); }
     document.querySelectorAll("[data-basis]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.basis === S.basis)); });
     document.querySelectorAll("[data-adv]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.adv === S.adv)); });
     $("#ngOut").textContent = S.ng + " 组";
-    $("#seeding").hidden = S.mode !== "ko";
+    $("#seeding").hidden = S.mode !== "ko" || eventOn();   // a real draw fixes the slots
     $("#groupOpts").hidden = S.mode !== "group";
     $("#basis").hidden = !cross();
     $("#sameOpts").hidden = cross();
@@ -1142,36 +1155,75 @@ details.notes .lede { color: var(--fg); }
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   // tap on the backdrop
   });
 
-  // ---- Saved draws ------------------------------------------------------------------
-  // 2026 World Tour Finals (Hangzhou, 9-13 December), groups from the official draw as
-  // English Wikipedia lists them. Each group's top two go to the semi-finals, A1 v B2 and
-  // B1 v A2, as the page's own rule. Forecasts use ratings from before 1 December.
-  var PRESETS = {
-    MS: { A: ["Christo POPOV", "Alwi FARHAN", "Victor LAI", "CHOU Tien Chen"],
-          B: ["Anders ANTONSEN", "Kunlavut VITIDSARN", "Lakshya SEN", "Alex LANIER"] },
-    WS: { A: ["Akane YAMAGUCHI", "CHEN Yu Fei", "PUSARLA V. Sindhu", "Pornpawee CHOCHUWONG"],
-          B: ["AN Se Young", "WANG Zhi Yi", "Tomoka MIYAZAKI", "Ratchanok INTANON"] }
-  };
-  function loadPreset(disc) {
-    var draw = PRESETS[disc];
-    S.disc = disc; S.mode = "group"; S.time = "same"; S.month = "2026-12";
-    S.ng = 2; S.adv = 2; S.home = ""; S.pm = {}; S.groups = {};
-    S.list = draw.A.concat(draw.B);
-    S.list.forEach(function (n) { S.groups[n] = draw.A.indexOf(n) >= 0 ? "A" : "B"; });
-    S.preset = true;
+  // ---- Real draws (sim-draws.json, from build-sim-draws.py) --------------------------
+  // S.ev: the loaded event for this discipline. It holds while the list, groups, mode and
+  // month are as loaded; ratings are then taken on the event's first day.
+  function eventById(id) { return S.draws && S.draws.events.find(function (e) { return e.id === id; }); }
+  function eventName(e) {
+    var kind = S.draws.kinds.find(function (k) { return k[0] === e.kind; });
+    return e.year + " " + (kind ? kind[1] : e.kind);
   }
+  function eventSig() { return [S.disc, S.mode, S.list.join("|"), S.mode === "group" ? S.list.map(groupOf).join("") : ""].join("/"); }
+  function eventOn() { return !!S.ev && !cross() && S.ev.disc === S.disc && S.month === S.ev.month && eventSig() === S.ev.sig; }
+  function evDraw() {
+    if (!eventOn() || !S.ev.draw) return null;
+    return S.ev.draw.map(function (g) { return g === null ? null : { g: g, place: 0 }; });
+  }
+  function loadEvent(id) {
+    var e = eventById(id), d = e && e[S.disc];
+    if (!d) return false;
+    S.time = "same"; S.month = e.start.slice(0, 7); S.pm = {}; S.groups = {};
+    if (d.type === "ko") { S.mode = "ko"; S.list = d.slots.filter(Boolean); }
+    else {
+      S.mode = "group"; S.ng = d.groups.length; S.adv = d.adv; S.list = [];
+      d.groups.forEach(function (g, i) { g.forEach(function (n) { S.list.push(n); S.groups[n] = LETTERS[i]; }); });
+    }
+    S.home = e.host && S.list.some(function (n) { return nationOf(n) === e.host; }) ? e.host : "";
+    S.ev = { e: e, d: d, disc: S.disc, month: S.month, day: S.sim.dayOf(e.start), slots: d.slots || null, draw: d.draw || null };
+    S.ev.sig = eventSig();
+    return true;
+  }
+  function renderEvents() {
+    var sel = $("#event");
+    $("#eventOpt").hidden = !S.draws || cross();
+    if (S.draws) {
+      var html = '<option value="">不用，自己选球员</option>';
+      S.draws.kinds.forEach(function (k) {
+        var list = S.draws.events.filter(function (e) { return e.kind === k[0]; });
+        if (!list.length) return;
+        html += '<optgroup label="' + esc(k[1]) + '">' + list.map(function (e) {
+          var has = !!e[S.disc];
+          return '<option value="' + esc(e.id) + '"' + (has ? "" : " disabled") + '>' + esc(eventName(e)) + (has ? "" : "（没有" + (S.disc === "MS" ? "男单" : "女单") + "签表）") + '</option>';
+        }).join("") + '</optgroup>';
+      });
+      if (sel.dataset.disc !== S.disc) { sel.innerHTML = html; sel.dataset.disc = S.disc; }
+      sel.value = S.ev ? S.ev.e.id : "";
+    }
+    var note = $("#eventNote");
+    note.hidden = !eventOn();
+    if (eventOn()) {
+      var e = S.ev.e, d = S.ev.d, eve = S.sim.dateOf(S.ev.day - 1);
+      note.innerHTML = "按 " + esc(eventName(e)) + (S.disc === "MS" ? "男单" : "女单") + "的真实签表，评分用 " + eve + " 以前的比赛。" +
+        (d.champion ? "实际冠军：" + esc(d.champion) + "。" : "比赛还没打。") +
+        (d.missing ? "签表里缺 " + d.missing + " 场（多半是弃权），当轮空。" : "") + "换赛事或改回自选球员，在设置里改。";
+    }
+  }
+  $("#event").addEventListener("change", function () {
+    if (!this.value || !loadEvent(this.value)) S.ev = null;
+    update();
+  });
 
   // ---- Events -----------------------------------------------------------------------
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return;
     if (t.hasAttribute("data-close")) { t.closest("dialog").close(); }
     else if (t.id === "openSettings") openSettings();
-    else if (t.dataset.preset) { loadPreset(t.dataset.preset); update(); }
     else if (t.dataset.disc) {
       if (S.disc !== t.dataset.disc) {
-        // Switching from a saved draw opens the other event's draw.
-        if (S.preset && PRESETS[t.dataset.disc]) loadPreset(t.dataset.disc);
-        else { S.disc = t.dataset.disc; S.list = []; S.groups = {}; S.pm = {}; S.home = ""; }
+        // With a real event loaded, switching discipline opens that event's other draw.
+        var id = eventOn() ? S.ev.e.id : null;
+        S.disc = t.dataset.disc; S.ev = null;
+        if (!id || !loadEvent(id)) { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; }
       }
       update();
     }
@@ -1196,7 +1248,7 @@ details.notes .lede { color: var(--fg); }
     }
     else if (t.id === "simOnce") simulateOnce();
     else if (t.id === "showAll") { S.showAll = !S.showAll; renderResult(); }
-    else if (t.id === "clear") { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; S.preset = false; update(); }
+    else if (t.id === "clear") { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; S.ev = null; update(); }
     else if (t.dataset.pl !== undefined) openPlayer(S.list[+t.dataset.pl]);
     else if (t.dataset.page !== undefined) showPage(+t.dataset.page, +t.dataset.page > S.page ? 1 : -1);
     else if (t.dataset.g) { S.groups[t.dataset.n] = t.dataset.g; update(); }
@@ -1240,14 +1292,18 @@ details.notes .lede { color: var(--fg); }
   document.addEventListener("click", function (e) { if (!e.target.closest(".searchbox")) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); } });
 
   // ---- Load -------------------------------------------------------------------------
+  var drawsLoad = fetch("sim-draws.json").then(function (r) { return r.json(); }).catch(function () { return null; });
   fetch("sim-data.json").then(function (r) { return r.json(); }).then(function (data) {
+    return drawsLoad.then(function (draws) { S.draws = draws; return data; });
+  }).then(function (data) {
     S.data = data; S.sim = new Sim(data);
     monthEl.min = "1980-02"; monthEl.max = nextMonth(data.lastMatch);
     var fromUrl = readUrl();
     if (!S.month || S.month > monthEl.max || S.month < monthEl.min) S.month = monthEl.max;
-    // Opens on the 2026 World Tour Finals men's draw; the women's is a button away.
-    if (!fromUrl) loadPreset("MS");
-    $("#foot").textContent = "数据截至 " + data.lastMatch + "，共 " + data.players.length + " 名打过至少 " + data.minMatches + " 场的球员。打开时显示 2026 年总决赛（杭州，12 月 9–13 日）男单的正式分组，“真实签表”里可以换成女单。";
+    // Opens on the 2026 World Tour Finals men's draw; other events are in the settings.
+    if (fromUrl && S.evId) loadEvent(S.evId);
+    if (!fromUrl) { S.disc = "MS"; loadEvent("wtf-2026"); }
+    $("#foot").textContent = "数据截至 " + data.lastMatch + "，共 " + data.players.length + " 名打过至少 " + data.minMatches + " 场的球员。打开时显示 2026 年总决赛（杭州，12 月 9–13 日）男单的正式分组；其他赛事在设置的“真实赛事”里选。";
     update();
   }).catch(function (err) {
     $("#result").innerHTML = '<p class="warn">数据没有读到：' + esc(err.message) + '</p>';
