@@ -172,10 +172,31 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .gcard + .gcard { margin-top: 14px; }
 .gsim .gcard + .gcard { margin-top: 0; }
 .stand { margin: 0 0 6px; padding: 0; list-style: none; font-size: 0.9rem; }
-.stand li { display: flex; justify-content: space-between; gap: 8px; padding: 3px 0; }
-.stand li.through { font-weight: 600; }
-.stand li.through::after { content: "出线"; font: 500 0.72rem var(--body); color: var(--accent); align-self: center; }
-.stand li .w { font: 0.78rem var(--mono); color: var(--muted); margin-left: auto; }
+.stand li { display: grid; grid-template-columns: 1.2em minmax(0, 1fr) auto 2.6em; gap: 8px; align-items: center; padding: 5px 8px; border-radius: 6px; }
+.stand li.through { font-weight: 600; background: var(--tint); }
+.stand li.out { color: var(--muted); }
+.stand li.cut { position: relative; margin-bottom: 9px; }
+.stand li.cut::after { content: ""; position: absolute; left: 0; right: 0; bottom: -5px; border-top: 1px dashed var(--accent); }
+.stand .pos, .stand .w { font: 0.78rem var(--mono); color: var(--muted); }
+.stand .q { font: 500 0.72rem var(--body); text-align: right; }
+.stand li.through .q { color: var(--accent); }
+/* Group mode results: who gets out of each group, before the title odds. */
+.subhead { margin: 16px 0 8px; }
+.godds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.ocard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 6px; }
+.ocard h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.ocard h3 small { font: 400 0.74rem var(--body); color: var(--muted); }
+.ohead, .orow { display: grid; grid-template-columns: minmax(0, 1fr) 4.4em 4.4em; gap: 4px 8px; align-items: baseline; }
+.godds.one .ohead, .godds.one .orow { grid-template-columns: minmax(0, 1fr) 4.4em; }
+.ohead { font-size: 0.72rem; color: var(--muted); padding-bottom: 4px; }
+.ohead span, .orow .big, .orow .f { text-align: right; }
+.orow { padding: 6px 0; border-top: 1px solid var(--grid); }
+.orow .who { overflow-wrap: anywhere; font-size: 0.9rem; }
+.orow .big { font: 600 0.95rem var(--mono); }
+.orow .f { font: 0.8rem var(--mono); color: var(--muted); }
+.orow .bar { grid-column: 1 / -1; height: 4px; }
+.orow.cut { border-bottom: 1px dashed var(--accent); }
+.orow.cut + .orow { border-top: 0; }
 .gl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-top: 1px solid var(--grid); font-size: 0.85rem; }
 .gl .s { font: 0.76rem var(--mono); color: var(--muted); white-space: nowrap; }
 .draw .gl b { font-weight: 500; }
@@ -366,13 +387,14 @@ details.notes .lede { color: var(--fg); }
       <section class="panel" id="matrixPanel" hidden>
         <h2>两两胜率</h2>
         <div id="matrixWrap" class="wideonly">
-          <p class="status">行上的球员打赢列上球员的概率。</p>
+          <p class="status" id="matrixNote">行上的球员打赢列上球员的概率。</p>
           <div class="tablewrap"><table id="matrix"></table></div>
         </div>
         <div id="vsWrap" class="narrowonly vs">
           <select id="vsPick" aria-label="选一名球员"></select>
           <div id="vsList"></div>
         </div>
+        <div id="matrixMore"></div>
       </section>
     </div>
   </div>
@@ -380,24 +402,26 @@ details.notes .lede { color: var(--fg); }
   <details class="notes" id="notesSame">
     <summary>怎么算的</summary>
     <div class="body">
-      <p class="lede">胜率来自评分模型：先算每两人对打的胜率，再按赛制推出每人能走多远。这一步是精确计算，只有部分小组赛改用随机模拟，结果区会写明。</p>
+      <p class="lede">先算任意两人对打的胜率，再按赛制推算每个人能打到哪一轮。这一步是直接算出来的，不靠反复模拟；只有一部分小组赛算起来太繁，改用随机模拟，结果区会注明。</p>
       <h3>评分</h3>
-      <p>只用所选月份 1 号以前打完的比赛，模型和赛事预测相同（按回合，Glicko-2）。离上一场越久，评分越不确定（± 越大），胜率也越接近 50%。所有人用同一个月份的评分；想让不同年代的球员交手，切到"跨年代"。</p>
+      <p>评分只算到所选月份 1 号以前打完的比赛，用的是生涯曲线那套模型（按回合算的 Glicko-2）。一个人越久没比赛，评分越没准（± 越大），算出的胜率也越靠近五五开。所有人都用同一个月的评分。想让不同年代的人交手，切到"跨年代"。</p>
       <h3>两人之间的修正</h3>
-      <p>交过手的两人，看以往交手比评分预期多赢还是少赢了回合，据此微调，单场里的"H2H 修正"就是这一项。男单给主场一方加一点回合胜率；女单回测里主场没起作用，不加。</p>
-      <p>男单还看年龄。评分来自过去的比赛，还在进步的年轻球员，实际水平往往比评分高；过了巅峰的老将正好相反。我们按 1995–2015 年男单的平均情况，算出每个年龄评分一年平均涨跌多少，两人差得越多，胜率调得越多。比如评分相同的 21 岁和 31 岁球员，21 岁的一方胜率约 57%。女单回测里年龄没有明显作用，不加。出生日期来自维基数据，查不到的球员按没有涨跌算。</p>
+      <p>两人以前交过手，就看那几场里谁比评分预期多拿了回合，再把胜率往他那边挪一点。单场里的"H2H 修正"说的就是这个。男单在主场打的一方，每一分的胜率加一点；女单回测时看不出主场有用，所以不加。</p>
+      <p>男单还看年龄。评分是拿过去的比赛算的，正在上升的年轻人往往比评分更强，过了巅峰的老将正好相反。我们用 1995–2015 年的男单数据，算出每个年龄一年里评分平均涨多少、跌多少。两人这个数差得越多，胜率调得越多。比如评分一样的 21 岁和 31 岁，21 岁那位胜率约 57%。女单回测里年龄没起什么作用，所以不加。出生日期取自维基数据，查不到的按不涨不跌算。</p>
       <h3>真实赛事</h3>
-      <p>设置里的"真实赛事"能载入奥运会、世锦赛、全英赛和总决赛的真实签表，男单、女单各一份，切换项目时自动换。签表是从赛果库倒推出来的：从决赛往前，看每人上一轮赢了谁。资格赛不算；缺一两场的（多半是弃权）当轮空。轮次名对不上的，按每人比赛的先后重排；前面轮次实在不全的，只从 32 强或 16 强打起。1980 年的赛事在数据起点，多数人还没有评分，胜率都接近五五开。奥运会小组赛之后的淘汰赛位置、总决赛的 A 组第一对 B 组第二，都按真实签表排。</p>
-      <p>评分只用开赛前一天为止的比赛，所以是赛前的预测，可以拿来和球员列表上方写的实际冠军对照。改了球员、分组、赛制或月份，就不再按这份签表算。</p>
+      <p>在设置里选"真实赛事"，可以载入奥运会、世锦赛、全英赛和总决赛当年的签表，男单女单各一份，换项目时跟着换。签表是从赛果倒推的：从决赛往前，一轮一轮看每个人上一场赢了谁。资格赛不算。缺一两场的，多半是弃权，当轮空处理。轮次名字对不上的，按每人比赛的先后重新排。前面几轮缺得太多的，就只从 32 强或 16 强开始。1980 年是数据的起点，那年多数人还没有评分，胜率差不多都是五五开。奥运会小组赛后的淘汰赛位置、总决赛 A 组第一对 B 组第二这类安排，都照真实签表。</p>
+      <p>评分只用到开赛前一天的比赛，所以这是一份赛前预测，可以和球员列表上方写的实际冠军对一对。只要改了球员、分组、赛制或月份，就不再按这份签表算。</p>
       <div id="notesGroup">
         <h3>小组赛</h3>
-        <p>每组打单循环。三人同胜场时，真实规则先比局数、再比分数，这里当作三人机会均等。</p>
-        <p>出线后，各组第一按组的顺序当 1 号、2 号……种子，有轮空先给前面的组。各组第二放到和本组第一相反的半区，两人到决赛才可能碰上。两个小组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。奥运会这些真实赛事的抽签规则各有不同，这里只用这个简化办法。</p>
+        <p>每组打单循环。三人胜场相同时，真实规则先比净胜局、再比净胜分，这里简单当作三人机会均等。</p>
+        <p>出线以后，各组第一按 A、B、C 的顺序当 1 号、2 号、3 号种子，有轮空先给靠前的组。各组第二放到本组第一的另一个半区，同组两人要到决赛才可能再碰。只有两个组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。真实赛事的抽签规则各不相同，自己分组时一律用这个简化办法，载入真实赛事时照真实签表。</p>
       </div>
       <h3>"模拟一次"的比分</h3>
-      <p>先按上面的胜率抽出谁赢，再一分一分打出比分。每分的胜率来自模型预测的回合胜率，每场、每局再随机加一点状态起伏。打出来的胜者和抽中的不一致，就重打。比分只是这样两个人可能打出的一种结果，不是比分预测。</p>
+      <p>先按上面的胜率抽签定谁赢，再一分一分把比分打出来。每一分谁拿，看模型算的回合胜率，每场、每局再随机加一点状态起伏。打出来的胜者要是和抽中的不一样，就重打。所以比分只是这两个人可能打出的一种结果，不是比分预测。</p>
       <h3>模型看不到的</h3>
-      <p>伤病、退赛、临场状态。</p>
+      <p>伤病、退赛、临场状态，模型都不知道。</p>
+      <h3>准不准</h3>
+      <p>这些都是概率，不是预言。我们用 2024 年 1 月到 2026 年 11 月的比赛检验过，这段比赛没参与调参。每场都猜赛前胜率过半的一方赢：男单 5,690 场猜对 70.5%，女单 4,874 场猜对 77.1%。换句话说，男单大约每 10 场有 3 场爆冷，女单大约 2 场。夺冠概率 30% 的热门，十次里有七次拿不到冠军。结果只供参考。</p>
     </div>
   </details>
 
@@ -405,11 +429,11 @@ details.notes .lede { color: var(--fg); }
     <summary>跨年代怎么算</summary>
     <div class="body">
       <h3>比的是什么</h3>
-      <p>不同年代的球员没交过手，评分的绝对值没法直接比。所以这里用生涯曲线上的"相对同时代"：那个月的平滑评分，比当时在役前 20 名的平均高出多少，再乘上那个年代的时代系数。比的是各自在自己年代有多强势，不是绝对水平。后来整体水平是不是更高，评分看不出来。</p>
+      <p>不同年代的人没交过手，评分的绝对值不能直接比。这里用的是生涯曲线上的"相对同时代"：那个月的平滑评分比当时在役前 20 名的平均高多少，再乘上那个年代的时代系数。所以比的是两人在各自年代有多强势，不是绝对水平。后来的整体水平是不是更高，评分看不出来。</p>
       <h3>胜率</h3>
-      <p>胜率就用两人这个值的差来算。两人的数字都有误差，误差越大，胜率越往 50% 收。"谁更高的把握"是另一回事：它说的是前一个人的值真比后一个人高的可能性有多大。</p>
+      <p>胜率按两人这个值的差来算。两人的数字都有误差，误差越大，胜率越靠近五五开。"谁更高的把握"是另一件事：前一个人的这个值真比后一个人高，可能性有多大。</p>
       <h3>限制</h3>
-      <p>平滑评分用到了那个月之后的比赛，适合回看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。不做交手修正和年龄修正，不算主场，也不估比分。只收打过至少 30 场的球员。</p>
+      <p>平滑评分用到了那个月之后的比赛，适合回头看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。这里不做交手和年龄修正，不算主场，也不给比分。只收打过至少 30 场的球员。不同年代的人从没真打过，这些胜率没有比赛能检验，只供参考。</p>
     </div>
   </details>
 
@@ -434,7 +458,7 @@ details.notes .lede { color: var(--fg); }
   var LETTERS = "ABCDEFGHIJKLMNOP";
   var S = { disc: "MS", mode: "ko", seed: "rating", time: "same", basis: "r", month: "", home: "",
             ng: 2, adv: 2, list: [], groups: {}, pm: {}, data: null, sim: null, career: null,
-            careerLoading: false, meet: null, meetLoading: false, showAll: false, vs: "", run: null, page: 0, dlgName: null };
+            careerLoading: false, meet: null, meetLoading: false, showAll: false, matrixAll: false, vs: "", run: null, page: 0, dlgName: null };
   var $ = function (sel) { return document.querySelector(sel); };
   var monthEl = $("#month"), homeEl = $("#home"), searchEl = $("#search"), suggEl = $("#sugg");
   var suggIndex = -1, suggItems = [];
@@ -880,32 +904,67 @@ details.notes .lede { color: var(--fg); }
     S.exact = new Map(); out.title.forEach(function (v, p) { S.exact.set(p.n, v); });
     var note = S.ng + " 个小组，每组前 " + S.adv + " 名出线" + (S.ng * S.adv > 1 ? "，进 " + Math.pow(2, K) + " 签淘汰赛" : "") + "。";
     if (!out.exact) note += "小组第一和出线是精确值，之后各轮是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。";
-    return '<p class="status" style="margin-bottom:6px">' + note + '</p>' + probRows(players, out.title, function (p) {
-      var r = out.reach.get(p) || [], parts = [valueText(p), "小组第一 <b>" + pct(out.first.get(p) || 0) + "</b>"];
-      if (S.adv === 2 || S.ng > 1) parts.push("出线 <b>" + pct(out.through.get(p) || 0) + "</b>");
+    var odds = S.ng * S.adv > 1 ? '<h3 class="subhead">出线概率</h3>' + groupOdds(players, out) + '<h3 class="subhead">夺冠概率</h3>' : "";
+    return '<p class="status" style="margin-bottom:6px">' + note + '</p>' + odds + probRows(players, out.title, function (p) {
+      var r = out.reach.get(p) || [], parts = [valueText(p)];
       for (var depth = Math.min(K - 1, 2); depth >= 1; depth--) parts.push(reachLabel(depth) + ' <b>' + pct(r[depth] || 0) + '</b>');
       return parts;
     }, function (p) { return groupOf(p.n); });
   }
 
+  // One card per group, most likely to get through first; the dashed line sits under
+  // the last place that goes through. With one place per group, through = first.
+  function groupOdds(players, out) {
+    var two = S.adv > 1;
+    return '<div class="godds' + (two ? '' : ' one') + '">' + groupLists(players).map(function (l, g) {
+      var rows = l.slice().sort(function (x, y) {
+        return (out.through.get(y) || 0) - (out.through.get(x) || 0) || (out.first.get(y) || 0) - (out.first.get(x) || 0);
+      });
+      return '<div class="ocard"><h3>' + LETTERS[g] + ' 组<small>前 ' + S.adv + ' 名出线</small></h3>' +
+        '<div class="ohead"><span></span><span>出线</span>' + (two ? '<span>小组第一</span>' : '') + '</div>' +
+        rows.map(function (p, i) {
+          var t = out.through.get(p) || 0;
+          return '<div class="orow' + (i === S.adv - 1 && i < rows.length - 1 ? ' cut' : '') + '">' + whoHtml(p) +
+            '<span class="big">' + pct(t) + '</span>' + (two ? '<span class="f">' + pct(out.first.get(p) || 0) + '</span>' : '') + bar(t) + '</div>';
+        }).join("") + '</div>';
+    }).join("") + '</div>';
+  }
+
+  // Strongest first: each player's average chance of beating the rest of the field.
+  function byStrength(players, prob) {
+    var avg = new Map(players.map(function (a) {
+      var t = 0; players.forEach(function (b) { if (a !== b) t += prob(a, b); });
+      return [a, t];
+    }));
+    return players.slice().sort(function (x, y) { return avg.get(y) - avg.get(x); });
+  }
+
+  var MATRIX_TOP = 10;
   function renderMatrix(players) {
     var show = S.mode !== "duel" && players.length >= 3;
     $("#matrixPanel").hidden = !show;
     if (!show) return;
-    var prob = probFn(), big = players.length > 12;
+    var prob = probFn(), order = byStrength(players, prob), capped = !S.matrixAll && order.length > MATRIX_TOP;
+    var shown = capped ? order.slice(0, MATRIX_TOP) : order, big = shown.length > 12;
     $("#matrixWrap").hidden = big;
     $("#vsWrap").classList.toggle("narrowonly", !big);
-    if (!big) $("#matrix").innerHTML = '<thead><tr><th></th>' + players.map(function (p) { return '<th class="num">' + esc(short(p.n)) + '</th>'; }).join("") + '</tr></thead><tbody>' +
-      players.map(function (a) {
-        return '<tr><td class="nm">' + esc(a.n) + (a.c ? '<span class="cc">' + esc(a.c) + '</span>' : '') + '</td>' + players.map(function (b) { return a === b ? '<td class="self"></td>' : '<td class="num">' + Math.round(prob(a, b) * 100) + '%</td>'; }).join("") + '</tr>';
-      }).join("") + '</tbody>';
-    if (!players.some(function (p) { return p.n === S.vs; })) S.vs = players[0].n;
-    $("#vsPick").innerHTML = players.map(function (p) { return '<option' + (p.n === S.vs ? " selected" : "") + '>' + esc(p.n) + '</option>'; }).join("");
+    if (!big) {
+      $("#matrixNote").textContent = "行上的球员打赢列上球员的概率。按实力从强到弱排，越往左越难打" + (capped ? "；这里只列最强的 " + MATRIX_TOP + " 人。" : "。");
+      $("#matrix").innerHTML = '<thead><tr><th></th>' + shown.map(function (p) { return '<th class="num">' + esc(short(p.n)) + '</th>'; }).join("") + '</tr></thead><tbody>' +
+        shown.map(function (a) {
+          return '<tr><td class="nm">' + esc(a.n) + (a.c ? '<span class="cc">' + esc(a.c) + '</span>' : '') + '</td>' + shown.map(function (b) { return a === b ? '<td class="self"></td>' : '<td class="num">' + Math.round(prob(a, b) * 100) + '%</td>'; }).join("") + '</tr>';
+        }).join("") + '</tbody>';
+    }
+    if (!players.some(function (p) { return p.n === S.vs; })) S.vs = order[0].n;
+    $("#vsPick").innerHTML = order.map(function (p) { return '<option' + (p.n === S.vs ? " selected" : "") + '>' + esc(p.n) + '</option>'; }).join("");
     var me = players.find(function (p) { return p.n === S.vs; });
-    $("#vsList").innerHTML = '<p class="status">' + esc(me.n) + ' 对每个人的胜率，从势均力敌排到差距最大：</p>' + players.filter(function (p) { return p !== me; })
-      .map(function (b) { return [b, prob(me, b)]; })
-      .sort(function (x, y) { return Math.abs(x[1] - 0.5) - Math.abs(y[1] - 0.5) || y[1] - x[1]; })
+    var rivals = order.filter(function (p) { return p !== me; }).map(function (b) { return [b, prob(me, b)]; })
+      .sort(function (x, y) { return x[1] - y[1]; });
+    var vcap = !S.matrixAll && rivals.length > MATRIX_TOP;
+    $("#vsList").innerHTML = '<p class="status">' + esc(me.n) + ' 对' + (vcap ? "最难打的 " + MATRIX_TOP + " 人" : "每个人") + '的胜率，从最难打排到最好打：</p>' +
+      (vcap ? rivals.slice(0, MATRIX_TOP) : rivals)
       .map(function (x) { return '<div class="vrow">' + whoHtml(x[0]) + '<span class="p">' + Math.round(x[1] * 100) + '%</span>' + bar(x[1]) + '</div>'; }).join("");
+    $("#matrixMore").innerHTML = order.length > MATRIX_TOP ? '<button type="button" class="btn more" id="matrixAll">' + (S.matrixAll ? "只看前 " + MATRIX_TOP + " 名" : "显示全部 " + order.length + " 人") + '</button>' : "";
   }
 
   // ---- Simulation ---------------------------------------------------------------------
@@ -971,7 +1030,8 @@ details.notes .lede { color: var(--fg); }
   function groupCard(g, gi, live) {
     var through = S.adv;
     return '<div class="gcard"' + (live ? ' data-show="1"' : '') + '><h3>' + LETTERS[gi] + ' 组</h3><ol class="stand">' + g.order.map(function (p, i) {
-      return '<li' + (i < through ? ' class="through"' : '') + '><span>' + (i + 1) + '. ' + nameWithMonth(p) + '</span><span class="w">' + g.wins.get(p) + ' 胜</span></li>';
+      var go = i < through, cut = i === through - 1 && i < g.order.length - 1;
+      return '<li class="' + (go ? "through" : "out") + (cut ? " cut" : "") + '"><span class="pos">' + (i + 1) + '</span><span>' + nameWithMonth(p) + '</span><span class="w">' + g.wins.get(p) + ' 胜</span><span class="q">' + (go ? "出线" : "淘汰") + '</span></li>';
     }).join("") + '</ol>' + g.matches.map(function (m) {
       var l = m.winner === m.a ? m.b : m.a;
       return '<div class="gl"><span><b>' + esc(short(m.winner.n)) + '</b> 胜 ' + esc(short(l.n)) + '</span><span class="s">' + scoreOf(m) + '</span></div>';
@@ -1306,13 +1366,14 @@ details.notes .lede { color: var(--fg); }
     else if (t.dataset.top) {
       if (cross() && !S.career) return;
       var n = +t.dataset.top; S.list = candidates().slice(0, n).map(function (c) { return c.n; });
-      S.pm = {}; snake(S.list); S.showAll = false;
+      S.pm = {}; snake(S.list); S.showAll = false; S.matrixAll = false;
       if (n === 2 && S.mode !== "duel") S.mode = "duel";
       if (n >= 4 && S.mode === "duel") S.mode = "ko";
       update();
     }
     else if (t.id === "simOnce") simulateOnce();
     else if (t.id === "showAll") { S.showAll = !S.showAll; renderResult(); }
+    else if (t.id === "matrixAll") { S.matrixAll = !S.matrixAll; renderMatrix(ready()); }
     else if (t.id === "clear") { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; S.ev = null; update(); }
     else if (t.dataset.pl !== undefined) openPlayer(S.list[+t.dataset.pl]);
     else if (t.dataset.page !== undefined) showPage(+t.dataset.page, +t.dataset.page > S.page ? 1 : -1);
