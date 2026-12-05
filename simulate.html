@@ -331,6 +331,9 @@ details.notes .lede { color: var(--fg); }
           <button type="button" class="btn" data-top="8">8</button>
           <button type="button" class="btn" data-top="16">16</button>
           <button type="button" class="btn" data-top="32">32</button><span>名</span></div>
+        <div class="fill"><span>真实签表</span>
+          <button type="button" class="btn" data-preset="MS">2026 总决赛男单</button>
+          <button type="button" class="btn" data-preset="WS">2026 总决赛女单</button></div>
         <div id="roster"></div>
         <p class="hint" id="rosterHint">点球员可以换组、调顺序或移除。</p>
       </section>
@@ -1139,12 +1142,39 @@ details.notes .lede { color: var(--fg); }
     d.addEventListener("click", function (e) { if (e.target === d) d.close(); });   // tap on the backdrop
   });
 
+  // ---- Saved draws ------------------------------------------------------------------
+  // 2026 World Tour Finals (Hangzhou, 9-13 December), groups from the official draw as
+  // English Wikipedia lists them. Each group's top two go to the semi-finals, A1 v B2 and
+  // B1 v A2, as the page's own rule. Forecasts use ratings from before 1 December.
+  var PRESETS = {
+    MS: { A: ["Christo POPOV", "Alwi FARHAN", "Victor LAI", "CHOU Tien Chen"],
+          B: ["Anders ANTONSEN", "Kunlavut VITIDSARN", "Lakshya SEN", "Alex LANIER"] },
+    WS: { A: ["Akane YAMAGUCHI", "CHEN Yu Fei", "PUSARLA V. Sindhu", "Pornpawee CHOCHUWONG"],
+          B: ["AN Se Young", "WANG Zhi Yi", "Tomoka MIYAZAKI", "Ratchanok INTANON"] }
+  };
+  function loadPreset(disc) {
+    var draw = PRESETS[disc];
+    S.disc = disc; S.mode = "group"; S.time = "same"; S.month = "2026-12";
+    S.ng = 2; S.adv = 2; S.home = ""; S.pm = {}; S.groups = {};
+    S.list = draw.A.concat(draw.B);
+    S.list.forEach(function (n) { S.groups[n] = draw.A.indexOf(n) >= 0 ? "A" : "B"; });
+    S.preset = true;
+  }
+
   // ---- Events -----------------------------------------------------------------------
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return;
     if (t.hasAttribute("data-close")) { t.closest("dialog").close(); }
     else if (t.id === "openSettings") openSettings();
-    else if (t.dataset.disc) { if (S.disc !== t.dataset.disc) { S.disc = t.dataset.disc; S.list = []; S.groups = {}; S.pm = {}; S.home = ""; } update(); }
+    else if (t.dataset.preset) { loadPreset(t.dataset.preset); update(); }
+    else if (t.dataset.disc) {
+      if (S.disc !== t.dataset.disc) {
+        // Switching from a saved draw opens the other event's draw.
+        if (S.preset && PRESETS[t.dataset.disc]) loadPreset(t.dataset.disc);
+        else { S.disc = t.dataset.disc; S.list = []; S.groups = {}; S.pm = {}; S.home = ""; }
+      }
+      update();
+    }
     else if (t.dataset.mode) {
       S.mode = t.dataset.mode;
       if (S.mode === "group" && groupProblem(ready())) autoGroup();
@@ -1166,7 +1196,7 @@ details.notes .lede { color: var(--fg); }
     }
     else if (t.id === "simOnce") simulateOnce();
     else if (t.id === "showAll") { S.showAll = !S.showAll; renderResult(); }
-    else if (t.id === "clear") { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; update(); }
+    else if (t.id === "clear") { S.list = []; S.groups = {}; S.pm = {}; S.home = ""; S.preset = false; update(); }
     else if (t.dataset.pl !== undefined) openPlayer(S.list[+t.dataset.pl]);
     else if (t.dataset.page !== undefined) showPage(+t.dataset.page, +t.dataset.page > S.page ? 1 : -1);
     else if (t.dataset.g) { S.groups[t.dataset.n] = t.dataset.g; update(); }
@@ -1215,15 +1245,9 @@ details.notes .lede { color: var(--fg); }
     monthEl.min = "1980-02"; monthEl.max = nextMonth(data.lastMatch);
     var fromUrl = readUrl();
     if (!S.month || S.month > monthEl.max || S.month < monthEl.min) S.month = monthEl.max;
-    if (!fromUrl) {
-      // Example: the 2026 World Tour Finals men's field. The real groups are drawn on
-      // 5 December; this split only keeps the two French players apart.
-      S.disc = "MS"; S.mode = "group"; S.month = "2026-12";
-      S.list = ["Christo POPOV", "Kunlavut VITIDSARN", "Victor LAI", "CHOU Tien Chen",
-                "Anders ANTONSEN", "Alwi FARHAN", "Lakshya SEN", "Alex LANIER"];
-      S.list.forEach(function (n, i) { S.groups[n] = i < 4 ? "A" : "B"; });
-    }
-    $("#foot").textContent = "数据截至 " + data.lastMatch + "，共 " + data.players.length + " 名打过至少 " + data.minMatches + " 场的球员。打开时的示例是 2026 年总决赛男单的 8 名参赛者，分组是假设的，正式分组 12 月 5 日抽签。";
+    // Opens on the 2026 World Tour Finals men's draw; the women's is a button away.
+    if (!fromUrl) loadPreset("MS");
+    $("#foot").textContent = "数据截至 " + data.lastMatch + "，共 " + data.players.length + " 名打过至少 " + data.minMatches + " 场的球员。打开时显示 2026 年总决赛（杭州，12 月 9–13 日）男单的正式分组，“真实签表”里可以换成女单。";
     update();
   }).catch(function (err) {
     $("#result").innerHTML = '<p class="warn">数据没有读到：' + esc(err.message) + '</p>';
