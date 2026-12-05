@@ -64,6 +64,15 @@ h3 { font-family: var(--display); font-size: 0.98rem; margin: 0 0 6px; }
 .settings { display: grid; gap: 14px; }
 .opt { display: grid; gap: 6px; }
 .opt > .lab { font-size: 0.8rem; color: var(--muted); }
+.pick2 { display: flex; gap: 8px; }
+.pick2 select { flex: 1; min-width: 0; }
+.evchips:empty, .evhint:empty { display: none; }
+.evchips .chip { padding: 6px 12px; font-variant-numeric: tabular-nums; }
+.evchips .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
+.evchips .chip.more { color: var(--accent); border-style: dashed; }
+.evchips .chip:disabled { color: var(--muted); border-style: dashed; cursor: default; }
+.evhint { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.evhint button { padding: 0; border: 0; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .seg { display: flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); }
 .seg button { flex: 1; min-height: 40px; padding: 8px 10px; border: 0; background: transparent; color: var(--muted); font-weight: 500; font-size: 0.92rem; cursor: pointer; white-space: nowrap; }
 .seg button + button { border-left: 1px solid var(--line); }
@@ -280,8 +289,9 @@ details.notes .lede { color: var(--fg); }
               <button type="button" data-disc="WS" aria-pressed="false">女单</button>
             </div></div>
           <div class="opt" id="eventOpt"><span class="lab" id="eventLab">真实赛事</span>
-            <div class="seg" role="group" aria-labelledby="eventLab" id="eventKinds"><button type="button" data-evkind="" aria-pressed="true">自选球员</button></div>
-            <select id="event" aria-label="哪一届" hidden></select></div>
+            <div class="pick2"><select id="eventKind" aria-label="赛事"></select><select id="eventYear" aria-label="年份"></select></div>
+            <div class="chips evchips" id="evChips" role="group" aria-labelledby="eventLab"></div>
+            <p class="evhint" id="evHint"></p></div>
           <div class="opt"><span class="lab">时间</span>
             <div class="seg" role="group" aria-label="时间">
               <button type="button" data-time="same" aria-pressed="true">同一月份</button>
@@ -1182,34 +1192,60 @@ details.notes .lede { color: var(--fg); }
       d.groups.forEach(function (g, i) { g.forEach(function (n) { S.list.push(n); S.groups[n] = LETTERS[i]; }); });
     }
     S.home = e.host && S.list.some(function (n) { return nationOf(n) === e.host; }) ? e.host : "";
-    S.evKind = e.kind;
+    if (S.evBy !== "year") S.evBy = "kind";
+    S.evKind = e.kind; S.evYear = String(e.year);
     S.ev = { e: e, d: d, disc: S.disc, month: S.month, day: S.sim.dayOf(e.start), slots: d.slots || null, draw: d.draw || null };
     S.ev.sig = eventSig();
     return true;
   }
-  // Two steps: a row of event kinds, then, in the same place, the editions of that kind.
-  // S.evKind is the kind shown; picking an edition loads it.
+  // Two filters, either one first: pick an event and its years show as chips below, or a
+  // year and that year's events do. S.evBy is the one picked first; it lists everything,
+  // the other only what fits it. Both set is one edition, which loads.
+  function evKindName(k) { var f = S.draws.kinds.find(function (x) { return x[0] === k; }); return f ? f[1] : k; }
+  function evFind(kind, year) { return S.draws.events.find(function (e) { return e.kind === kind && String(e.year) === year; }); }
+  function evNoDraw(e) { return e[S.disc] ? "" : "没有" + (S.disc === "MS" ? "男单" : "女单") + "签表"; }
   function renderEvents() {
-    var sel = $("#event"), kinds = $("#eventKinds");
+    var kindSel = $("#eventKind"), yearSel = $("#eventYear"), chips = $("#evChips"), hint = $("#evHint");
     $("#eventOpt").hidden = !S.draws || cross();
     if (S.draws) {
-      if (!kinds.dataset.built) {
-        kinds.innerHTML = '<button type="button" data-evkind="">自选球员</button>' + S.draws.kinds.filter(function (k) {
-          return S.draws.events.some(function (e) { return e.kind === k[0]; });
-        }).map(function (k) { return '<button type="button" data-evkind="' + esc(k[0]) + '">' + esc(k[1]) + '</button>'; }).join("");
-        kinds.dataset.built = "1";
-      }
-      kinds.querySelectorAll("[data-evkind]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.evkind === (S.evKind || ""))); });
-      sel.hidden = !S.evKind;
-      var key = S.disc + "/" + (S.evKind || "");
-      if (S.evKind && sel.dataset.key !== key) {
-        sel.innerHTML = '<option value="">选一届</option>' + S.draws.events.filter(function (e) { return e.kind === S.evKind; }).map(function (e) {
-          var has = !!e[S.disc];
-          return '<option value="' + esc(e.id) + '"' + (has ? "" : " disabled") + '>' + esc(eventName(e)) + (has ? "" : "（没有" + (S.disc === "MS" ? "男单" : "女单") + "签表）") + '</option>';
-        }).join("");
-        sel.dataset.key = key;
-      }
-      sel.value = S.ev && S.ev.e.kind === S.evKind ? S.ev.e.id : "";
+      var all = S.draws.events, by = S.evBy || "";
+      // Kinds in the draws' order; a third field, when there is one, groups them (by tier).
+      var kinds = S.draws.kinds.filter(function (k) {
+        return all.some(function (e) { return e.kind === k[0] && (by !== "year" || !S.evYear || String(e.year) === S.evYear); });
+      });
+      var html = '<option value="">全部赛事</option>', group = null;
+      kinds.forEach(function (k) {
+        if ((k[2] || null) !== group) { if (group) html += '</optgroup>'; group = k[2] || null; if (group) html += '<optgroup label="' + esc(group) + '">'; }
+        var e = by === "year" && S.evYear ? evFind(k[0], S.evYear) : null, no = e ? evNoDraw(e) : "";
+        html += '<option value="' + esc(k[0]) + '"' + (no ? " disabled" : "") + '>' + esc(k[1]) + (no ? "（" + no + "）" : "") + '</option>';
+      });
+      if (group) html += '</optgroup>';
+      kindSel.innerHTML = html; kindSel.value = S.evKind || "";
+      var years = [];
+      all.forEach(function (e) {
+        var y = String(e.year);
+        if ((by !== "kind" || !S.evKind || e.kind === S.evKind) && years.indexOf(y) < 0) years.push(y);
+      });
+      years.sort().reverse();
+      yearSel.innerHTML = '<option value="">全部年份</option>' + years.map(function (y) {
+        var e = by === "kind" && S.evKind ? evFind(S.evKind, y) : null, no = e ? evNoDraw(e) : "";
+        return '<option value="' + y + '"' + (no ? " disabled" : "") + '>' + y + (no ? "（" + no + "）" : "") + '</option>';
+      }).join("");
+      yearSel.value = S.evYear || "";
+      // Chips: the other half of whichever filter came first.
+      var list = by === "kind" && S.evKind ? all.filter(function (e) { return e.kind === S.evKind; })
+        : by === "year" && S.evYear ? all.filter(function (e) { return String(e.year) === S.evYear; }) : [];
+      // Long runs (the All England goes back to 1980) show the latest ten until asked; the
+      // loaded edition always shows.
+      var CHIPS = 10, total = list.length, more = total > CHIPS && !S.evAll;
+      if (more) list = list.filter(function (e, i) { return i < CHIPS || (S.ev && S.ev.e.id === e.id); });
+      chips.innerHTML = list.map(function (e) {
+        var no = evNoDraw(e), on = !!S.ev && S.ev.e.id === e.id;
+        return '<button type="button" class="chip" data-evid="' + esc(e.id) + '" aria-pressed="' + on + '"' + (no ? ' disabled title="' + no + '"' : "") + '>' +
+          esc(by === "kind" ? String(e.year) : evKindName(e.kind)) + '</button>';
+      }).join("") + (more ? '<button type="button" class="chip more" id="evMore">全部 ' + total + (by === "kind" ? " 届" : " 项") + '</button>' : "");
+      hint.innerHTML = by ? (S.ev ? '<button type="button" id="evOff">不用真实赛事，自己选球员</button>' : "")
+        : "先选赛事或年份都行。";
     }
     var note = $("#eventNote");
     note.hidden = !eventOn();
@@ -1221,22 +1257,31 @@ details.notes .lede { color: var(--fg); }
         (d.missing ? "签表里缺 " + d.missing + " 场（多半是弃权），当轮空。" : "") + "换赛事或改回自选球员，在设置里改。";
     }
   }
-  $("#event").addEventListener("change", function () {
-    if (!this.value || !loadEvent(this.value)) S.ev = null;
+  // A filter set with the other empty becomes the first one. Clearing the first one hands
+  // the lead to the other, or ends the event when both are empty.
+  function evFilter(dim, value) {
+    var other = dim === "kind" ? "year" : "kind";
+    if (dim === "kind") S.evKind = value; else S.evYear = value;
+    S.evAll = false;
+    var otherVal = other === "kind" ? S.evKind : S.evYear;
+    if (!value) S.evBy = otherVal ? other : "";
+    else if (!S.evBy || (S.evBy === other && !otherVal)) S.evBy = dim;
+    // A new first filter starts the second one over, so the chips show the whole choice.
+    if (S.evBy === dim && value) { if (dim === "kind") S.evYear = ""; else S.evKind = ""; }
+    if (!S.evKind && !S.evYear) S.ev = null;
+    else if (S.evKind && S.evYear) { var e = evFind(S.evKind, S.evYear); if (e) loadEvent(e.id); }
     update();
-  });
+  }
+  $("#eventKind").addEventListener("change", function () { evFilter("kind", this.value); });
+  $("#eventYear").addEventListener("change", function () { evFilter("year", this.value); });
 
   // ---- Events -----------------------------------------------------------------------
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return;
     if (t.hasAttribute("data-close")) { t.closest("dialog").close(); }
-    else if (t.dataset.evkind !== undefined) {
-      // A kind only opens its list; going back to 自选球员 drops the loaded event.
-      S.evKind = t.dataset.evkind;
-      if (!S.evKind) S.ev = null;
-      update();
-      if (S.evKind) $("#event").focus();
-    }
+    else if (t.dataset.evid) { if (loadEvent(t.dataset.evid)) update(); }
+    else if (t.id === "evMore") { S.evAll = true; renderEvents(); }
+    else if (t.id === "evOff") { S.ev = null; S.evKind = S.evYear = S.evBy = ""; update(); }
     else if (t.id === "openSettings") openSettings();
     else if (t.dataset.disc) {
       if (S.disc !== t.dataset.disc) {
