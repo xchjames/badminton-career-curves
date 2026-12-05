@@ -279,7 +279,9 @@ details.notes .lede { color: var(--fg); }
               <button type="button" data-disc="MS" aria-pressed="true">男单</button>
               <button type="button" data-disc="WS" aria-pressed="false">女单</button>
             </div></div>
-          <label class="opt" id="eventOpt"><span class="lab">真实赛事</span><select id="event"><option value="">不用，自己选球员</option></select></label>
+          <div class="opt" id="eventOpt"><span class="lab" id="eventLab">真实赛事</span>
+            <div class="seg" role="group" aria-labelledby="eventLab" id="eventKinds"><button type="button" data-evkind="" aria-pressed="true">自选球员</button></div>
+            <select id="event" aria-label="哪一届" hidden></select></div>
           <div class="opt"><span class="lab">时间</span>
             <div class="seg" role="group" aria-label="时间">
               <button type="button" data-time="same" aria-pressed="true">同一月份</button>
@@ -1180,25 +1182,34 @@ details.notes .lede { color: var(--fg); }
       d.groups.forEach(function (g, i) { g.forEach(function (n) { S.list.push(n); S.groups[n] = LETTERS[i]; }); });
     }
     S.home = e.host && S.list.some(function (n) { return nationOf(n) === e.host; }) ? e.host : "";
+    S.evKind = e.kind;
     S.ev = { e: e, d: d, disc: S.disc, month: S.month, day: S.sim.dayOf(e.start), slots: d.slots || null, draw: d.draw || null };
     S.ev.sig = eventSig();
     return true;
   }
+  // Two steps: a row of event kinds, then, in the same place, the editions of that kind.
+  // S.evKind is the kind shown; picking an edition loads it.
   function renderEvents() {
-    var sel = $("#event");
+    var sel = $("#event"), kinds = $("#eventKinds");
     $("#eventOpt").hidden = !S.draws || cross();
     if (S.draws) {
-      var html = '<option value="">不用，自己选球员</option>';
-      S.draws.kinds.forEach(function (k) {
-        var list = S.draws.events.filter(function (e) { return e.kind === k[0]; });
-        if (!list.length) return;
-        html += '<optgroup label="' + esc(k[1]) + '">' + list.map(function (e) {
+      if (!kinds.dataset.built) {
+        kinds.innerHTML = '<button type="button" data-evkind="">自选球员</button>' + S.draws.kinds.filter(function (k) {
+          return S.draws.events.some(function (e) { return e.kind === k[0]; });
+        }).map(function (k) { return '<button type="button" data-evkind="' + esc(k[0]) + '">' + esc(k[1]) + '</button>'; }).join("");
+        kinds.dataset.built = "1";
+      }
+      kinds.querySelectorAll("[data-evkind]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.evkind === (S.evKind || ""))); });
+      sel.hidden = !S.evKind;
+      var key = S.disc + "/" + (S.evKind || "");
+      if (S.evKind && sel.dataset.key !== key) {
+        sel.innerHTML = '<option value="">选一届</option>' + S.draws.events.filter(function (e) { return e.kind === S.evKind; }).map(function (e) {
           var has = !!e[S.disc];
           return '<option value="' + esc(e.id) + '"' + (has ? "" : " disabled") + '>' + esc(eventName(e)) + (has ? "" : "（没有" + (S.disc === "MS" ? "男单" : "女单") + "签表）") + '</option>';
-        }).join("") + '</optgroup>';
-      });
-      if (sel.dataset.disc !== S.disc) { sel.innerHTML = html; sel.dataset.disc = S.disc; }
-      sel.value = S.ev ? S.ev.e.id : "";
+        }).join("");
+        sel.dataset.key = key;
+      }
+      sel.value = S.ev && S.ev.e.kind === S.evKind ? S.ev.e.id : "";
     }
     var note = $("#eventNote");
     note.hidden = !eventOn();
@@ -1219,6 +1230,13 @@ details.notes .lede { color: var(--fg); }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return;
     if (t.hasAttribute("data-close")) { t.closest("dialog").close(); }
+    else if (t.dataset.evkind !== undefined) {
+      // A kind only opens its list; going back to 自选球员 drops the loaded event.
+      S.evKind = t.dataset.evkind;
+      if (!S.evKind) S.ev = null;
+      update();
+      if (S.evKind) $("#event").focus();
+    }
     else if (t.id === "openSettings") openSettings();
     else if (t.dataset.disc) {
       if (S.disc !== t.dataset.disc) {
