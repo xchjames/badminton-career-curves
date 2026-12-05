@@ -226,8 +226,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
    languages carries lang="zh-CN" or lang="en", and only the root's language shows. */
 html[lang="en"] body [lang="zh-CN"], html[lang="zh-CN"] body [lang="en"] { display: none !important; }
 .head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.langbtn { flex: none; font: 500 0.85rem var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; margin-top: 4px; }
-.langbtn:hover { border-color: var(--muted); }
+.langbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.langbtn:hover { color: var(--fg); background: var(--grid); }
 .langbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Page base (the artifact host supplied these). */

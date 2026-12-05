@@ -238,8 +238,8 @@ a { color: var(--accent); text-underline-offset: 2px; }
    languages carries lang="zh-CN" or lang="en", and only the root's language shows. */
 html[lang="en"] body [lang="zh-CN"], html[lang="zh-CN"] body [lang="en"] { display: none !important; }
 .head-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
-.langbtn { flex: none; font: 500 0.85rem var(--body); color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; white-space: nowrap; margin-top: 4px; }
-.langbtn:hover { border-color: var(--muted); }
+.langbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; padding: 0; color: var(--muted); background: none; border: 0; border-radius: 50%; cursor: pointer; }
+.langbtn:hover { color: var(--fg); background: var(--grid); }
 .langbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Page base (the artifact host supplied these). */
@@ -262,7 +262,7 @@ img { max-width: 100%; }
     <nav class="discs" aria-label="页面" data-en-aria="Pages"><a href="index.html" aria-current="page"><span lang="zh-CN">单打生涯</span><span lang="en">Singles careers</span></a><a href="doubles.html"><span lang="zh-CN">双打生涯</span><span lang="en">Doubles careers</span></a><a href="simulate.html"><span lang="zh-CN">比赛模拟</span><span lang="en">Match simulator</span></a></nav>
     <div class="head-row">
       <h1><span lang="zh-CN">羽毛球单打生涯曲线</span><span lang="en">Badminton singles career curves</span></h1>
-      <button class="langbtn" id="lang" type="button">English</button>
+      <button class="langbtn" id="lang" type="button" aria-label="Switch to English" title="Switch to English"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
     </div>
     <p class="lede" lang="zh-CN">1980 年 3 月至 2026 年 11 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。</p>
     <p class="lede" lang="en">Every singles player with at least 30 main-draw matches, March 1980 to November 2026, one point per month (results before 2007 added from Wikipedia). By default each player is shown against the era's top 20: their rating minus the average of that month's active top 20, corrected for era, so players from different decades can share one chart.</p>
@@ -724,7 +724,7 @@ img { max-width: 100%; }
       if (!zhAttr.has(el)) zhAttr.set(el, Object.fromEntries(ATTRS.map(([, a]) => [a, el.getAttribute(a)])));
       for (const [k, a] of ATTRS) if (k in el.dataset) el.setAttribute(a, EN ? el.dataset[k] : zhAttr.get(el)[a]);
     });
-    $("lang").textContent = EN ? "中文" : "English";
+    $("lang").title = EN ? "切换到中文" : "Switch to English";
     $("lang").setAttribute("aria-label", EN ? "切换到中文" : "Switch to English");
   }
   const svg = $("chart"), tip = $("tip");

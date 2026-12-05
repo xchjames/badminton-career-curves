@@ -165,8 +165,9 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .sb .r + .r { border-top: 1px solid var(--grid); }
 .sb .r.win { font-weight: 600; background: var(--tint); }
 .sb .r.lose { color: var(--muted); }
-.sb .n { overflow-wrap: anywhere; }
-.sb .n small { font: 400 0.74rem var(--mono); color: var(--muted); margin-left: 6px; }
+.sb .n { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; min-width: 0; }
+.sb .nn { overflow-wrap: break-word; min-width: 0; }
+.sb .n small { font: 400 0.74rem var(--mono); color: var(--muted); }
 .sb .g { font-family: var(--mono); text-align: right; }
 .sb .only { padding: 8px 10px; color: var(--muted); font-size: 0.88rem; }
 .gcard + .gcard { margin-top: 14px; }
@@ -182,19 +183,21 @@ label.check input { width: 18px; height: 18px; accent-color: var(--accent); }
 .stand li.through .q { color: var(--accent); }
 /* Group mode results: who gets out of each group, before the title odds. */
 .subhead { margin: 16px 0 8px; }
-.godds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.godds { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 12px; }
 .ocard { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px 6px; }
 .ocard h3 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .ocard h3 small { font: 400 0.74rem var(--body); color: var(--muted); }
 .ohead, .orow { display: grid; grid-template-columns: minmax(0, 1fr) 4.4em 4.4em; gap: 4px 8px; align-items: baseline; }
+.orow { align-items: center; }
 .godds.one .ohead, .godds.one .orow { grid-template-columns: minmax(0, 1fr) 4.4em; }
 .ohead { font-size: 0.72rem; color: var(--muted); padding-bottom: 4px; }
 .ohead span, .orow .big, .orow .f { text-align: right; }
-.orow { padding: 6px 0; border-top: 1px solid var(--grid); }
-.orow .who { overflow-wrap: anywhere; font-size: 0.9rem; }
+.orow { padding: 7px 0; border-top: 1px solid var(--grid); row-gap: 2px; }
+.orow .who { overflow-wrap: break-word; font-size: 0.9rem; }
 .orow .big { font: 600 0.95rem var(--mono); }
 .orow .f { font: 0.8rem var(--mono); color: var(--muted); }
-.orow .bar { grid-column: 1 / -1; height: 4px; }
+.orow .who { grid-column: 1 / -1; }
+.orow .bar { height: 4px; align-self: center; }
 .orow.cut { border-bottom: 1px dashed var(--accent); }
 .orow.cut + .orow { border-top: 0; }
 .gl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-top: 1px solid var(--grid); font-size: 0.85rem; }
@@ -924,8 +927,8 @@ details.notes .lede { color: var(--fg); }
         '<div class="ohead"><span></span><span>出线</span>' + (two ? '<span>小组第一</span>' : '') + '</div>' +
         rows.map(function (p, i) {
           var t = out.through.get(p) || 0;
-          return '<div class="orow' + (i === S.adv - 1 && i < rows.length - 1 ? ' cut' : '') + '">' + whoHtml(p) +
-            '<span class="big">' + pct(t) + '</span>' + (two ? '<span class="f">' + pct(out.first.get(p) || 0) + '</span>' : '') + bar(t) + '</div>';
+          return '<div class="orow' + (i === S.adv - 1 && i < rows.length - 1 ? ' cut' : '') + '">' + whoHtml(p) + bar(t) +
+            '<span class="big">' + pct(t) + '</span>' + (two ? '<span class="f">' + pct(out.first.get(p) || 0) + '</span>' : '') + '</div>';
         }).join("") + '</div>';
     }).join("") + '</div>';
   }
@@ -1022,7 +1025,7 @@ details.notes .lede { color: var(--fg); }
     function row(p, mine) {
       var cls = m.winner ? (m.winner === p ? " win" : " lose") : "", pp = p === m.a ? m.p : 1 - m.p;
       var cells = [0, 1, 2].map(function (k) { var g = m.games && m.games[k]; return '<span class="g">' + (g ? g[mine] : "") + '</span>'; }).join("");
-      return '<div class="r' + cls + '"><span class="n">' + nameWithMonth(p) + (pp != null ? '<small>' + Math.round(pp * 100) + '%</small>' : "") + '</span>' + cells + '</div>';
+      return '<div class="r' + cls + '"><span class="n"><span class="nn">' + nameWithMonth(p) + '</span>' + (pp != null ? '<small>' + Math.round(pp * 100) + '%</small>' : "") + '</span>' + cells + '</div>';
     }
     return '<div class="sb">' + row(m.a, 0) + row(m.b, 1) + '</div>';
   }
