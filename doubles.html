@@ -255,7 +255,15 @@ a { color: var(--accent); text-underline-offset: 2px; }
 .pd-anchors button { padding: 6px 12px; font-size: 0.86rem; }
 .pd-anchors button:disabled { cursor: default; }
 .pd-injury { margin: 0; padding: 8px 12px; border-left: 3px solid var(--s8); background: color-mix(in srgb, var(--s8) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
-.pd-say { margin: 0; font-size: 0.95rem; max-width: 70ch; }
+.pd-say, .pd-target { display: grid; gap: 6px; max-width: 70ch; }
+.pd-lead { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.pd-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 0.95rem; }
+.pd-facts dt { color: var(--muted); font-size: 0.84rem; padding-top: 2px; }
+.pd-facts dd { margin: 0; }
+.pd-facts b, .pd-table b.mv { font: 500 1rem var(--mono); }
+.rk { color: var(--muted); font-size: 0.84rem; white-space: nowrap; }
+.sep { color: var(--muted); }
+.pd-note { margin: 0; color: var(--muted); font-size: 0.84rem; }
 .pd-target { margin: 0; padding: 8px 12px; border-left: 3px solid var(--s2); background: color-mix(in srgb, var(--s2) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.92rem; max-width: 70ch; }
 .pd-table { min-width: 30rem; }
 .pd-table th, .pd-table td { white-space: nowrap; }
@@ -272,6 +280,19 @@ a { color: var(--accent); text-underline-offset: 2px; }
   .pd-head { margin: 0 calc(-1 * max(14px, env(safe-area-inset-left, 0px))); padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px; }
   .pd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* How-to dialog: the player page's dialog style, opened from the header. */
+.head-btns { flex: none; display: flex; align-items: center; gap: 4px; }
+.helpbtn { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.helpbtn:hover { color: var(--fg); border-color: var(--muted); }
+.helpbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.helplink { margin-left: 6px; white-space: nowrap; }
+.hp-sec { display: grid; gap: 6px; }
+.hp-sec h3 { margin: 4px 0 0; font-family: var(--display); font-size: 1rem; }
+.hp-sec ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 70ch; }
+.hp-sec p { margin: 0; max-width: 70ch; }
+.hp-sec b { font-weight: 600; }
+.hp-lead { margin: 0; color: var(--muted); max-width: 70ch; }
 
 /* Two languages in one page: every piece of text inside the body that exists in both
    languages carries lang="zh-CN" or lang="en", and only the root's language shows. */

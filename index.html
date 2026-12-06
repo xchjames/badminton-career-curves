@@ -267,7 +267,15 @@ a { color: var(--accent); text-underline-offset: 2px; }
 .pd-anchors button { padding: 6px 12px; font-size: 0.86rem; }
 .pd-anchors button:disabled { cursor: default; }
 .pd-injury { margin: 0; padding: 8px 12px; border-left: 3px solid var(--s8); background: color-mix(in srgb, var(--s8) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.9rem; }
-.pd-say { margin: 0; font-size: 0.95rem; max-width: 70ch; }
+.pd-say, .pd-target { display: grid; gap: 6px; max-width: 70ch; }
+.pd-lead { margin: 0; color: var(--muted); font-size: 0.86rem; }
+.pd-facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 5px 14px; margin: 0; font-size: 0.95rem; }
+.pd-facts dt { color: var(--muted); font-size: 0.84rem; padding-top: 2px; }
+.pd-facts dd { margin: 0; }
+.pd-facts b, .pd-table b.mv { font: 500 1rem var(--mono); }
+.rk { color: var(--muted); font-size: 0.84rem; white-space: nowrap; }
+.sep { color: var(--muted); }
+.pd-note { margin: 0; color: var(--muted); font-size: 0.84rem; }
 .pd-target { margin: 0; padding: 8px 12px; border-left: 3px solid var(--s2); background: color-mix(in srgb, var(--s2) 8%, transparent); border-radius: 0 8px 8px 0; font-size: 0.92rem; max-width: 70ch; }
 .pd-table { min-width: 30rem; }
 .pd-table th, .pd-table td { white-space: nowrap; }
@@ -284,6 +292,19 @@ a { color: var(--accent); text-underline-offset: 2px; }
   .pd-head { margin: 0 calc(-1 * max(14px, env(safe-area-inset-left, 0px))); padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 10px; }
   .pd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* How-to dialog: the player page's dialog style, opened from the header. */
+.head-btns { flex: none; display: flex; align-items: center; gap: 4px; }
+.helpbtn { height: 30px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); color: var(--muted); font: inherit; font-size: 0.86rem; cursor: pointer; }
+.helpbtn:hover { color: var(--fg); border-color: var(--muted); }
+.helpbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.helplink { margin-left: 6px; white-space: nowrap; }
+.hp-sec { display: grid; gap: 6px; }
+.hp-sec h3 { margin: 4px 0 0; font-family: var(--display); font-size: 1rem; }
+.hp-sec ul { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; max-width: 70ch; }
+.hp-sec p { margin: 0; max-width: 70ch; }
+.hp-sec b { font-weight: 600; }
+.hp-lead { margin: 0; color: var(--muted); max-width: 70ch; }
 
 /* Two languages in one page: every piece of text inside the body that exists in both
    languages carries lang="zh-CN" or lang="en", and only the root's language shows. */
@@ -313,10 +334,13 @@ img { max-width: 100%; }
     <nav class="discs" aria-label="页面" data-en-aria="Pages"><a href="index.html" aria-current="page"><span lang="zh-CN">单打生涯</span><span lang="en">Singles careers</span></a><a href="doubles.html"><span lang="zh-CN">双打生涯</span><span lang="en">Doubles careers</span></a><a href="simulate.html"><span lang="zh-CN">比赛模拟</span><span lang="en">Match simulator</span></a></nav>
     <div class="head-row">
       <h1><span lang="zh-CN">羽毛球单打生涯曲线</span><span lang="en">Badminton singles career curves</span></h1>
+      <div class="head-btns">
+      <button class="helpbtn" id="helpBtn" type="button" aria-haspopup="dialog"><span lang="zh-CN">怎么用</span><span lang="en">How to use</span></button>
       <button class="langbtn" id="lang" type="button" aria-label="Switch to English" title="Switch to English"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg></button>
+      </div>
     </div>
-    <p class="lede" lang="zh-CN">1980 年 3 月至 2026 年 11 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。</p>
-    <p class="lede" lang="en">Every singles player with at least 30 main-draw matches, March 1980 to November 2026, one point per month (results before 2007 added from Wikipedia). By default each player is shown against the era's top 20: their rating minus the average of that month's active top 20, corrected for era, so players from different decades can share one chart.</p>
+    <p class="lede" lang="zh-CN">1980 年 3 月至 2026 年 11 月，生涯至少 30 场正赛的单打球员，每月一个点（2007 年以前的赛果从维基百科补录）。默认看"相对同时代前 20 名"：减去当月在役前 20 名的平均评分，再按时代校正，不同年代的球员可以放在一起比。<a href="#help" class="helplink">第一次来？看看怎么用</a></p>
+    <p class="lede" lang="en">Every singles player with at least 30 main-draw matches, March 1980 to November 2026, one point per month (results before 2007 added from Wikipedia). By default each player is shown against the era's top 20: their rating minus the average of that month's active top 20, corrected for era, so players from different decades can share one chart. <a href="#help" class="helplink">New here? See how to use it</a></p>
     <nav class="tabs" aria-label="页面" data-en-aria="Pages">
       <a href="#curves" id="t-curves" aria-current="page"><span lang="zh-CN">生涯曲线</span><span lang="en">Career curves</span></a>
       <a href="#method" id="t-method"><span lang="zh-CN">评分方法</span><span lang="en">How ratings work</span></a>
@@ -750,6 +774,104 @@ img { max-width: 100%; }
   <footer class="foot"><span lang="zh-CN">实验版 · 赛果来自 BWF 和维基百科（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" rel="license">CC BY-SA 4.0</a>） · 转载请注明出处</span><span lang="en">Experimental · Results from BWF and Wikipedia (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a>) · Please credit the source when sharing</span></footer>
 </div>
 
+<dialog class="pdlg" id="helpdlg" aria-labelledby="hpTitle">
+  <div class="pd">
+    <div class="pd-head">
+      <div><h2 id="hpTitle"><span lang="zh-CN">怎么用</span><span lang="en">How to use this site</span></h2></div>
+      <button type="button" class="pd-close" data-close aria-label="关闭" data-en-aria="Close">×</button>
+    </div>
+    <p class="hp-lead" lang="zh-CN">这里把 1980 年以来单打球员的实力画成曲线。下面按页面从上到下，说哪里能点、点了看什么。</p>
+    <p class="hp-lead" lang="en">This site draws singles players' strength since 1980 as curves. Below, from the top of the page down: what you can click and what it shows.</p>
+    <section class="hp-sec">
+      <h3><span lang="zh-CN">上面那排开关</span><span lang="en">The switches at the top</span></h3>
+      <ul lang="zh-CN">
+        <li><b>男单 / 女单</b>：换项目。</li>
+        <li><b>按回合 / 按胜负</b>：两种算分口径。按回合看每一分打得怎样，按胜负只看输赢。差在哪，见“按回合与按胜负”那页。</li>
+        <li><b>相对同时代前 20 / 评分</b>：默认看比当时前 20 名的平均高多少，不同年代能放在一起比。“评分”是原始分数。</li>
+        <li><b>按年份 / 按年龄</b>：横轴换成年龄，就能比谁在同样年纪更强。</li>
+        <li><b>不确定范围</b>：曲线外面那层阴影。比赛少的时候会变宽。</li>
+        <li><b>实时评分</b>：虚线，每个月只用到当时为止的比赛。实线是平滑过的，会参考前后的比赛。</li>
+      </ul>
+      <ul lang="en">
+        <li><b>Men / Women</b>: switch the event.</li>
+        <li><b>By rallies / By results</b>: two ways of scoring. By rallies looks at how each point went; by results looks only at wins and losses. The "Rallies vs. results" tab explains the difference.</li>
+        <li><b>vs. era top 20 / Rating</b>: by default a player is shown against the average of that time's top 20, so decades can share one chart. "Rating" is the raw score.</li>
+        <li><b>By year / By age</b>: put age on the horizontal axis to compare players at the same age.</li>
+        <li><b>Uncertainty</b>: the shading around each curve. It widens when there are few matches.</li>
+        <li><b>Live rating</b>: the dashed line, using only matches up to each month. The solid line is smoothed using matches before and after.</li>
+      </ul>
+    </section>
+    <section class="hp-sec">
+      <h3><span lang="zh-CN">曲线里放谁</span><span lang="en">Who is on the chart</span></h3>
+      <ul lang="zh-CN">
+        <li>在搜索框输入英文名加人，最多 8 个。</li>
+        <li>名字后面的 × 把人拿掉。</li>
+        <li>鼠标放在曲线上，能看到那个月每个人的分数。手机上用手指按住拖。</li>
+        <li>点曲线上方带虚线的名字，打开这名球员的详情。</li>
+      </ul>
+      <ul lang="en">
+        <li>Type a name in the search box to add a player, up to 8.</li>
+        <li>The × after a name takes the player off.</li>
+        <li>Hover over the chart to see everyone's score that month. On a phone, press and drag.</li>
+        <li>Click a dotted name above the chart to open that player's page.</li>
+      </ul>
+    </section>
+    <section class="hp-sec">
+      <h3><span lang="zh-CN">球员详情</span><span lang="en">A player's page</span></h3>
+      <ul lang="zh-CN">
+        <li>上面几格：巅峰、最好两年平均、年底前十次数、转化能力、本时代名次。</li>
+        <li>曲线：蓝色是实际成绩。橙色是同年龄、同水平的人一般怎么走，深色里有一半人，浅色里有八成人。</li>
+        <li><b>从哪一点算</b>：可以从伤病之前、巅峰、现在算，也可以在曲线上点任意一个月。</li>
+        <li>还在打的球员，点曲线右边还没到的年龄，能看到那时大概在哪、约排第几、有多大机会到前 20 的水平。</li>
+        <li>每个球员的详情有自己的地址，可以直接把链接发给别人。</li>
+      </ul>
+      <ul lang="en">
+        <li>The boxes at the top: peak, best two years, year-end top-10 finishes, conversion, rank in era.</li>
+        <li>The chart: blue is what actually happened. Orange is how players of the same age and level usually went on; half of them stay inside the dark band, eight in ten inside the light one.</li>
+        <li><b>Start from</b>: before an injury, the peak, now, or any month you click on the curve.</li>
+        <li>For a player still playing, click an age still ahead on the right to see where they are likely to be, about which rank, and the chance of top-20 level.</li>
+        <li>Each player's page has its own address, so you can send the link.</li>
+      </ul>
+    </section>
+    <section class="hp-sec">
+      <h3><span lang="zh-CN">下面两张表</span><span lang="en">The two tables below</span></h3>
+      <ul lang="zh-CN">
+        <li><b>相对同时代的巅峰</b>：按巅峰排的前 20 名，可以只看发球制或回合制时代。点名字加到曲线上，点“详情”打开详情。</li>
+        <li><b>分差对照</b>：差多少分对应多少胜率，这个分数一般排第几。</li>
+      </ul>
+      <ul lang="en">
+        <li><b>Peaks against their era</b>: the top 20 by peak, for all years or one scoring era. Click a name to add it to the chart, or "Details" to open the player's page.</li>
+        <li><b>What a gap means</b>: the win rate for a gap in points, and the rank a score usually holds.</li>
+      </ul>
+    </section>
+    <section class="hp-sec">
+      <h3><span lang="zh-CN">数字怎么读</span><span lang="en">Reading the numbers</span></h3>
+      <ul lang="zh-CN">
+        <li>0 就是当时前 20 名的平均水平。</li>
+        <li>差 100 分约 64% 胜率，差 400 分约 91%。</li>
+        <li>男单：+300 左右约第 1–3 名，0 分约第 8–9 名，−200 约第 28–34 名。完整的对照见下面的“分差对照”表。</li>
+      </ul>
+      <ul lang="en">
+        <li>0 is the average of that time's top 20.</li>
+        <li>100 points is about a 64% win rate, 400 points about 91%.</li>
+        <li>Men's singles: around +300 is about 1st to 3rd, 0 about 8th to 9th, −200 about 28th to 34th. The "What a gap means" table below has the full list.</li>
+      </ul>
+    </section>
+    <section class="hp-sec">
+      <h3><span lang="zh-CN">其他几页</span><span lang="en">The other pages</span></h3>
+      <ul lang="zh-CN">
+        <li><b>评分方法</b>：分数是怎么算出来的。</li>
+        <li><b>按回合与按胜负</b>：两种口径差在哪，哪个预测更准。</li>
+        <li class="hp-site"><b>最上面一排</b>：单打生涯就是这一页；双打生涯是同样的曲线，换成双打组合；比赛模拟可以选球员、选赛事，模拟一场比赛或一届比赛。</li>
+      </ul>
+      <ul lang="en">
+        <li><b>How ratings work</b>: how the score is computed.</li>
+        <li><b>Rallies vs. results</b>: how the two ways of scoring differ and which predicts better.</li>
+        <li class="hp-site"><b>The top bar</b>: Singles careers is this page; Doubles careers has the same curves for pairs; the match simulator lets you pick players or an event and play out a match or a whole tournament.</li>
+      </ul>
+    </section>
+  </div>
+</dialog>
 <dialog class="pdlg" id="pdlg" aria-labelledby="pdName">
   <div class="pd">
     <div class="pd-head">
@@ -766,14 +888,26 @@ img { max-width: 100%; }
       <div class="seg pd-anchors" id="pdAnchors" role="group" aria-label="起点" data-en-aria="Starting point"></div>
       <p class="cap"><span lang="zh-CN">也可以在曲线上点任意一个月，从那里算。还在打的球员，可以点右边还没到的年龄，看到那时大概在哪。</span><span lang="en">Or click any month on the curve to start there. For a player still playing, click an age still ahead on the right to see where they are likely to be by then.</span></p>
       <p class="pd-injury" id="pdInjury" hidden></p>
-      <p class="pd-say" id="pdSay"></p>
-      <p class="pd-target" id="pdTarget" hidden></p>
+      <div class="pd-say" id="pdSay"></div>
+      <div class="pd-target" id="pdTarget" hidden></div>
       <div class="tablewrap"><table class="board plain pd-table" id="pdTable"></table></div>
       <div class="pd-notes">
-        <p lang="zh-CN"><b>一般走势怎么来的。</b>1980 年以来每个有出生日期的球员，每年 1 月和 7 月各看一次：当时多大、水平多少、过去半年涨跌了多少，一到十年后水平变了多少。按这三样拟合出平均变化：水平越高，后面越容易往回落一些；最近在涨的人，后面几年往往还会再涨一点。深色和浅色是同水平的人实际偏离多少：一半人在深色里，八成人在浅色里。“到前 20 水平的机会”是到那个年龄，同样情况的人里有多少水平不低于当时前 20 名的平均。</p>
-        <p lang="en"><b>Where the typical path comes from.</b> Every player since 1980 with a birth date, looked at each January and July: age, level, the change over the past half year, and how the level had changed one to ten years later. The average change is fitted on those three: higher players tend to fall back a little more, and players who were rising tend to rise a bit further. The shaded ranges show how far players at that level actually strayed: half inside the dark one, eight in ten inside the light one. "At top-20 level" is the share of such players who, by that age, were at or above the average of the era's top 20.</p>
-        <p lang="zh-CN"><b>要注意。</b>只有后来还在比赛的人才留下数据。很多人是因为打不上去或者下滑了才不打的，所以这里的走势偏乐观，年纪越大、推得越远越明显，“机会”也是在还在打的人里算的。拿 2012 年以前的数据拟合、2012 年以后检验：男单八年以内范围基本准，九到十年浅色范围只装下七成多；女单四年以后浅色范围常常只装下七成左右，偏窄。发球制和回合制没有分开算：分开试过，没有更准。伤病名单是手工整理的，来源是维基百科，点“来源”能看到原文。</p>
-        <p lang="en"><b>Caveats.</b> Only players who kept playing leave data. Many stop because they did not move up or were declining, so the path here is on the hopeful side, more so for older players and further out, and the "chance" counts only players still playing. Fitted before 2012 and checked after: for men the ranges hold up to eight years, and at nine to ten years the light range holds a little over seven in ten; for women four or more years on, the light range often holds only about seven in ten. Side-out and rally eras are fitted together: fitting them apart was tried and was not more accurate. The injury list is compiled by hand from Wikipedia; "source" links to the page.</p>
+        <p lang="zh-CN"><b>一般走势怎么来的。</b>1980 年以来，每个有出生日期的球员，每年 1 月和 7 月各记一次：多大、水平多少、过去半年涨了还是跌了，以及一到十年后水平变了多少。拿这三样拟合出平均变化。</p>
+        <p lang="zh-CN">水平越高，后面越容易往回落一些。最近在涨的人，后面几年往往还会再涨一点。</p>
+        <p lang="zh-CN">深色和浅色是同水平的人实际偏离的范围：一半人在深色里，八成人在浅色里。</p>
+        <p lang="en"><b>Where the typical path comes from.</b> Every player since 1980 with a birth date, noted each January and July: age, level, whether they rose or fell over the past half year, and how the level had changed one to ten years later. The average change is fitted on those three.</p>
+        <p lang="en">Higher players tend to fall back a little more. Players who were rising tend to rise a bit further.</p>
+        <p lang="en">The shaded ranges show how far players at that level actually strayed: half inside the dark one, eight in ten inside the light one.</p>
+        <p lang="zh-CN"><b>“约第几名”和“机会”。</b>排名和“分差对照”表用同一个算法：2008 年 9 月以来每个月，把前后一年内打过比赛的人按这里的评分排一遍，看这个分数排第几。每个月前面的人强弱不一样，所以给的是一半月份落在其中的范围。只显示到第 50 名，也不是世界羽联的官方排名。</p>
+        <p lang="zh-CN">“到前 20 水平的机会”：到那个年龄，同样情况的人里，有多少人水平不低于当时前 20 名的平均。</p>
+        <p lang="en"><b>"About rank" and "chance".</b> The rank is worked out the same way as in the "What a gap means" table: every month since September 2008, everyone who played within a year either side is ordered by the rating here, and we see where this score falls. The players at the top are stronger in some months than in others, so it is the range that half of the months fall in. It is shown down to 50th only, and it is not the BWF world ranking.</p>
+        <p lang="en">"At top-20 level": by that age, how many such players were at or above the average of the era's top 20.</p>
+        <p lang="zh-CN"><b>要注意。</b>只有后来还在比赛的人才留下数据。很多人是因为打不上去或者下滑了才不打的，所以这里的走势偏乐观，年纪越大、推得越远越明显。“机会”也只在还在打的人里算。</p>
+        <p lang="zh-CN">拿 2012 年以前的数据拟合，用 2012 年以后检验：男单八年以内范围基本准，九到十年浅色范围只装下七成多；女单四年以后，浅色范围常常只装下七成左右，偏窄。</p>
+        <p lang="zh-CN">发球制和回合制放在一起算。分开试过，没有更准。伤病名单是手工整理的，来源是维基百科，点“来源”能看原文。</p>
+        <p lang="en"><b>Caveats.</b> Only players who kept playing leave data. Many stop because they did not move up or were declining, so the path here is on the hopeful side, more so for older players and further out. The "chance" also counts only players still playing.</p>
+        <p lang="en">Fitted on data before 2012 and checked on data after: for men the ranges hold up to eight years, and at nine to ten years the light range holds a little over seven in ten; for women four or more years on, the light range often holds only about seven in ten, so it is too narrow.</p>
+        <p lang="en">Side-out and rally eras are fitted together; fitting them apart was not more accurate. The injury list is compiled by hand from Wikipedia; "source" links to the page.</p>
       </div>
     </section>
   </div>
@@ -1214,38 +1348,49 @@ img { max-width: 100%; }
   $("a-ms").onclick = () => { A.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); if (A.data) renderBasisDisc(); };
   $("a-ws").onclick = () => { A.d = "WS"; press(["a-ms", "a-ws"], "a-ws"); if (A.data) renderBasisDisc(); };
 
+  // The rank a score would hold (the odds table and the player page share this). For every
+  // month from 2008-09 (after the era-factor transition), active players (a match within a
+  // year either side; value carried forward at most 12 months) are ranked by era-corrected
+  // score; a score's rank is the middle half (25th-75th percentile) of the months' ranks.
+  const rankCache = {};
+  function rankMonths(d, basis) {
+    const key = d + basis;
+    if (rankCache[key]) return rankCache[key];
+    const from = mIndex["2008-09"], to = months.length - 1, out = [];
+    const ps = Object.values(data[d] || {}).map((p) => p[basis].c.filter((r) => r[0] in mIndex).map((r) => [mIndex[r[0]], r[5]]));
+    for (let mi = from; mi <= to; mi++) {
+      const vals = [];
+      for (const rows of ps) {
+        let v = null, near = false;
+        for (const [i, x] of rows) {
+          if (i > mi + 12) break;
+          if (i >= mi - 12) near = true;
+          if (i <= mi && mi - i <= 12) v = x;
+        }
+        if (near && v !== null) vals.push(v);
+      }
+      if (vals.length >= 30) out.push(vals.sort((a, b) => a - b));
+    }
+    return (rankCache[key] = out);
+  }
+  function rankSpan(d, basis, score) {
+    const pct = (a, p) => a[Math.round(p * (a.length - 1))];
+    const h = rankMonths(d, basis).map((vals) => {
+      let lo = 0, hi = vals.length;   // first value above the score
+      while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] > score) hi = m; else lo = m + 1; }
+      return 1 + vals.length - lo;
+    }).sort((a, b) => a - b);
+    return h.length ? [pct(h, 0.25), pct(h, 0.75)] : null;
+  }
+
   // "评分方法" table: each score against the top-20 average, its win rate (Elo scale),
-  // and the rank it would hold. For every month from 2008-09 (after the era-factor
-  // transition), active players (a match within a year either side; value carried forward
-  // at most 12 months) are ranked by era-corrected rally-basis score; the cell is the
-  // middle half (25th-75th percentile) of the months' ranks.
+  // and the rank it would hold (rally basis).
   const ODDS = [600, 500, 400, 300, 200, 150, 100, 50, 0, -50, -100, -150, -200, -300];
   function oddsTable() {
-    const from = mIndex["2008-09"], to = months.length - 1;
-    const pct = (a, p) => a[Math.round(p * (a.length - 1))];
-    const ranks = ["MS", "WS"].map((d) => {
-      const ps = Object.values(data[d] || {}).map((p) => p.r.c.filter((r) => r[0] in mIndex).map((r) => [mIndex[r[0]], r[5]]));
-      const hits = ODDS.map(() => []);
-      for (let mi = from; mi <= to; mi++) {
-        const vals = [];
-        for (const rows of ps) {
-          let v = null, near = false;
-          for (const [i, x] of rows) {
-            if (i > mi + 12) break;
-            if (i >= mi - 12) near = true;
-            if (i <= mi && mi - i <= 12) v = x;
-          }
-          if (near && v !== null) vals.push(v);
-        }
-        if (vals.length < 30) continue;
-        ODDS.forEach((s, k) => hits[k].push(1 + vals.filter((v) => v > s).length));
-      }
-      return hits.map((h) => {
-        h.sort((a, b) => a - b);
-        const lo = pct(h, 0.25), hi = pct(h, 0.75);
-        return lo === hi ? `${lo}` : `${lo}–${hi}`;
-      });
-    });
+    const ranks = ["MS", "WS"].map((d) => ODDS.map((s) => {
+      const r = rankSpan(d, "r", s);
+      return !r ? "—" : r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`;
+    }));
     $("odds").querySelector("tbody").innerHTML = ODDS.map((s, k) =>
       `<tr><td>${s > 0 ? "+" : s < 0 ? "−" : ""}${Math.abs(s)}</td><td class="num">${Math.round(100 / (1 + 10 ** (-s / 400)))}%</td><td class="num">${ranks[0][k]}</td><td class="num">${ranks[1][k]}</td></tr>`).join("");
   }
@@ -1323,9 +1468,9 @@ img { max-width: 100%; }
   pdlg.addEventListener("close", () => {
     pdTip.hidden = true;
     if (!hashPlayer()) return;
+    // Going back fires hashchange, which sees wasPlayer and leaves the page behind alone.
     if (P.pushed) { P.pushed = false; history.back(); }
-    else history.replaceState(null, "", location.pathname + location.search);
-    wasPlayer = false;
+    else { history.replaceState(null, "", location.pathname + location.search); wasPlayer = false; }
   });
   pdlg.addEventListener("click", (e) => { if (e.target === pdlg || e.target.closest("[data-close]")) pdlg.close(); });
 
@@ -1479,8 +1624,8 @@ img { max-width: 100%; }
       if (!tg) P.target = null;
       $("pdTarget").innerHTML = tg ? sayTarget(p, tg) : "";
       $("pdTarget").hidden = !tg;
-      $("pdTable").innerHTML = pr && pr.rows.length ? `<thead><tr><th class="num">${T("几年后", "Years on")}</th><th class="num">${T("年龄", "Age")}</th><th class="num">${T("一般走势", "Typical")}</th><th class="num">${T("一半人在", "Middle half")}</th><th class="num">${T("八成人在", "Middle 80%")}</th><th class="num">${T("到前 20 水平的机会", "At top-20 level")}</th><th class="num">${T("实际", "Actual")}</th></tr></thead><tbody>` +
-        pr.rows.map((r) => `<tr><td class="num">${r.k}</td><td class="num">${Math.floor(r.a)}</td><td class="num">${pn(r.mean)}</td><td class="num">${pn(r.q[1])} ~ ${pn(r.q[3])}</td><td class="num">${pn(r.q[0])} ~ ${pn(r.q[4])}</td><td class="num">${chanceText(r.chance)}</td><td class="num">${r.act !== null ? `<b class="${r.act < r.q[0] ? "down" : r.act > r.q[4] ? "up" : ""}">${pn(r.act)}</b>` : r.future ? T("还没到", "not yet") : r.gone ? T("已不再比赛", "stopped") : T("这段没比赛", "no matches")}</td></tr>`).join("") + "</tbody>" : "";
+      $("pdTable").innerHTML = pr && pr.rows.length ? `<thead><tr><th class="num">${T("几年后", "Years on")}</th><th class="num">${T("年龄", "Age")}</th><th class="num">${T("一般走势（约排第几）", "Typical (about rank)")}</th><th class="num">${T("一半人在", "Middle half")}</th><th class="num">${T("八成人在", "Middle 80%")}</th><th class="num">${T("到前 20 水平的机会", "At top-20 level")}</th><th class="num">${T("实际", "Actual")}</th></tr></thead><tbody>` +
+        pr.rows.map((r) => `<tr><td class="num">${r.k}</td><td class="num">${Math.floor(r.a)}</td><td class="num">${pn(r.mean)}${rankRange(r.mean) ? `<span class="rk">（${rankRange(r.mean)}）</span>` : ""}</td><td class="num">${pn(r.q[1])} ~ ${pn(r.q[3])}</td><td class="num">${pn(r.q[0])} ~ ${pn(r.q[4])}</td><td class="num">${chanceText(r.chance)}</td><td class="num">${r.act !== null ? `<b class="${r.act < r.q[0] ? "down" : r.act > r.q[4] ? "up" : ""}">${pn(r.act)}</b>` : r.future ? T("还没到", "not yet") : r.gone ? T("已不再比赛", "stopped") : T("这段没比赛", "no matches")}</td></tr>`).join("") + "</tbody>" : "";
     }
     drawPlayer(p, pts, pr);
   }
@@ -1508,44 +1653,64 @@ img { max-width: 100%; }
     return gone + fell + T(`，之后没有回到伤前水平（伤后最好 ${pn(best)}）。`, `, and never got back to it (best after the injury ${pn(best)}).`);
   }
 
-  // One line on the projection: the horizon with an actual value (up to three years), or
-  // the third year when there is none yet.
+  // Level -> rank, the same way as the odds table (rankSpan). The data covers top-level
+  // events, so past 50th the rank is not shown.
+  const RANK_SHOWN = 50;
+  function rankRange(v) {
+    const r = rankSpan(P.d, state.basis, v);
+    if (!r) return null;
+    const [best, worst] = r;
+    if (best > RANK_SHOWN) return T(`${RANK_SHOWN} 名以外`, `outside top ${RANK_SHOWN}`);
+    if (worst > RANK_SHOWN) return T(`约第 ${best} 名以后`, `about #${best} or lower`);
+    return best === worst ? T(`约第 ${best} 名`, `about #${best}`) : T(`约第 ${best}–${worst} 名`, `about #${best}–${worst}`);
+  }
+  const lvRank = (v) => { const r = rankRange(v); return `<b>${pn(v)}</b>${r ? `<span class="rk">（${r}）</span>` : ""}`; };
+  const sep = '<span class="sep"> · </span>';
+  const facts = (rows) => `<dl class="pd-facts">${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+
+  // The projection in a few labelled lines: the start, the horizon with an actual value (up
+  // to three years) or the third year, what really happened, and what is still ahead.
   function sayProjection(pr) {
-    if (!pr) return T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.");
-    const tr = pr.trend === null ? "" : T(`，过去半年 ${pn(pr.trend)}`, `, ${pn(pr.trend)} over the past half year`);
-    const start = T(`从 ${Math.floor(pr.a0)} 岁（${months[pr.t]}，水平 ${pn(pr.L)}${tr}）算起`, `From age ${Math.floor(pr.a0)} (${months[pr.t]}, level ${pn(pr.L)}${tr})`);
-    if (pr.low) return start + T(`：比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `: more than ${-PROJ.minLevel} below the era's top 20; too few players that low leave data to fit a typical path.`);
-    if (pr.old || !pr.rows.length) return start + T("：这个年龄还在打的人太少，算不出一般走势。", ": too few players were still playing at this age to fit a typical path.");
+    if (!pr) return `<p class="pd-lead">${T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.")}</p>`;
+    const startRow = [T("起点", "Start"), T(`${Math.floor(pr.a0)} 岁（${months[pr.t]}）`, `Age ${Math.floor(pr.a0)} (${months[pr.t]})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
+      (pr.trend === null ? "" : sep + T(`过去半年 ${pn(pr.trend)}`, `${pn(pr.trend)} over the past half year`))];
+    if (pr.low) return facts([startRow]) + `<p class="pd-note">${T(`比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `More than ${-PROJ.minLevel} below the era's top 20: too few players that low leave data to fit a typical path.`)}</p>`;
+    if (pr.old || !pr.rows.length) return facts([startRow]) + `<p class="pd-note">${T("这个年龄还在打的人太少，算不出一般走势。", "Too few players were still playing at this age to fit a typical path.")}</p>`;
     const rows = pr.rows;
     const r = [...rows].reverse().find((x) => x.k <= 3 && x.act !== null) || rows[Math.min(2, rows.length - 1)];
-    let s = start + T(`，同年龄、同水平、后来还在打的球员，${r.k} 年后（${Math.floor(r.a)} 岁）一般在 ${pn(r.mean)} 左右，一半人在 ${pn(r.q[1])} 到 ${pn(r.q[3])} 之间。`,
-      `, players of the same age and level who kept playing were typically at ${pn(r.mean)} ${r.k} year${r.k > 1 ? "s" : ""} later (age ${Math.floor(r.a)}); the middle half between ${pn(r.q[1])} and ${pn(r.q[3])}.`);
+    const out = [startRow, [T(`${r.k} 年后`, `${r.k} year${r.k > 1 ? "s" : ""} on`),
+      T(`${Math.floor(r.a)} 岁`, `age ${Math.floor(r.a)}`) + sep + T("一般 ", "typically ") + lvRank(r.mean) + sep + T(`一半人在 ${pn(r.q[1])} ~ ${pn(r.q[3])}`, `middle half ${pn(r.q[1])} to ${pn(r.q[3])}`)]];
     if (r.act !== null) {
       const where = r.act < r.q[0] ? T("比九成的人都低", "lower than nine in ten of them")
         : r.act < r.q[1] ? T("比四分之三的人低", "lower than three in four")
         : r.act > r.q[4] ? T("比九成的人都高", "higher than nine in ten")
         : r.act > r.q[3] ? T("比四分之三的人高", "higher than three in four") : T("在中间那一半里", "inside the middle half");
-      s += T(`实际是 ${pn(r.act)}，${where}。`, ` Actual: ${pn(r.act)}, ${where}.`);
+      out.push([T("实际", "Actual"), lvRank(r.act) + sep + where]);
     }
     // Still ahead: where the typical path is highest, and the chance at its best.
     const ahead = pr.ahead ? rows.filter((x) => x.future) : [];
     if (ahead.length >= 2) {
       const top = ahead.reduce((b, x) => (x.mean > b.mean ? x : b), ahead[0]);
       const best = ahead.reduce((b, x) => (x.chance > b.chance ? x : b), ahead[0]);
-      s += top.mean > pr.L + 5
-        ? T(`照一般走势，最高在 ${Math.floor(top.a)} 岁左右，约 ${pn(top.mean)}。`, ` On the typical path the high point is around age ${Math.floor(top.a)}, about ${pn(top.mean)}.`)
-        : T("照一般走势，以后大致持平或往下走。", " On the typical path it holds or goes down from here.");
-      s += T(`在同期前 20 水平的机会，最大是 ${Math.floor(best.a)} 岁时的${chanceText(best.chance)}。`, ` The best chance of being at the era top 20's level is at age ${Math.floor(best.a)}: ${chanceText(best.chance)}.`);
+      out.push([T("往后", "Ahead"), (top.mean > pr.L + 5
+        ? T(`最高在 ${Math.floor(top.a)} 岁左右，约 `, `high point around age ${Math.floor(top.a)}, about `) + lvRank(top.mean)
+        : T("大致持平或往下走", "holds or goes down from here")) + sep +
+        (best.chance < 0.05 ? T("到前 20 水平的机会不到 5%", "chance of top-20 level under 5%")
+          : T(`到前 20 水平的机会最大是 ${chanceText(best.chance)}（${Math.floor(best.a)} 岁）`, `best chance of top-20 level: ${chanceText(best.chance)} (age ${Math.floor(best.a)})`))]);
     }
-    if (pr.pooled) s += T("这个年龄的样本少，和相邻年龄合在一起算。", " Few players at this age, so it is pooled with the nearest age.");
-    if (pr.early) s += T("这名球员出道还不到两年，评分还在稳定，拟合时也没用出道头两年的数据，这条走势只能参考。", " Less than two years into the career: the rating is still settling, and the fit leaves out the first two years, so take this path loosely.");
-    if (pr.capped) s += T("这个水平比数据里几乎所有人都高，往后几年按数据里最高的那批人算，可能偏乐观。", " This level is above almost everyone in the data, so further out it is treated like the highest players there; that may be on the hopeful side.");
-    return s;
+    const notes = [];
+    if (pr.pooled) notes.push(T("这个年龄的样本少，和相邻年龄合在一起算。", "Few players at this age, so it is pooled with the nearest age."));
+    if (pr.early) notes.push(T("出道还不到两年，评分还在稳定，拟合也没用出道头两年的数据，只能参考。", "Less than two years into the career: the rating is still settling and the fit leaves out the first two years, so take this loosely."));
+    if (pr.capped) notes.push(T("水平比数据里几乎所有人都高，往后按数据里最高的那批人算，可能偏乐观。", "Above almost everyone in the data, so further out it is treated like the highest players there; may be on the hopeful side."));
+    return `<p class="pd-lead">${T("同年龄、同水平、后来还在打的球员一般这样走：", "Players of the same age and level who kept playing typically went like this:")}</p>` +
+      facts(out) + (notes.length ? `<p class="pd-note">${notes.join(T("", " "))}</p>` : "");
   }
   function sayTarget(p, tg) {
     const when = yearMonth(Math.round(birthIndex(p) + tg.a * 12));
-    return T(`到 ${Math.floor(tg.a)} 岁（约 ${when}）：一般在 ${pn(tg.mean)}，一半人在 ${pn(tg.q[1])} 到 ${pn(tg.q[2])}，八成人在 ${pn(tg.q[0])} 到 ${pn(tg.q[3])}；在同期前 20 水平的机会${chanceText(tg.chance)}。`,
-      `At age ${Math.floor(tg.a)} (about ${when}): typically ${pn(tg.mean)}; middle half ${pn(tg.q[1])} to ${pn(tg.q[2])}, middle 80% ${pn(tg.q[0])} to ${pn(tg.q[3])}; chance of being at the era top 20's level: ${chanceText(tg.chance)}.`);
+    return `<p class="pd-lead">${T(`点选的年龄：${Math.floor(tg.a)} 岁（约 ${when}）`, `Picked age: ${Math.floor(tg.a)} (about ${when})`)}</p>` + facts([
+      [T("一般", "Typical"), lvRank(tg.mean)],
+      [T("范围", "Range"), T(`一半人在 ${pn(tg.q[1])} ~ ${pn(tg.q[2])}`, `middle half ${pn(tg.q[1])} to ${pn(tg.q[2])}`) + sep + T(`八成人在 ${pn(tg.q[0])} ~ ${pn(tg.q[3])}`, `middle 80% ${pn(tg.q[0])} to ${pn(tg.q[3])}`)],
+      [T("机会", "Chance"), T(`到前 20 水平${chanceText(tg.chance)}`, `top-20 level: ${chanceText(tg.chance)}`)]]);
   }
 
   function drawPlayer(p, pts, pr) {
@@ -1699,6 +1864,28 @@ img { max-width: 100%; }
     renderPlayer();
   });
 
+  // How-to dialog. Opened from the header button or the lede's link; #help in the address
+  // opens it on arrival, and closing drops #help without leaving the current view.
+  const helpdlg = $("helpdlg");
+  function showHelp() {
+    helpdlg.querySelectorAll(".hp-site").forEach((li) => { li.hidden = !document.querySelector("nav.discs"); });
+    if (helpdlg.open) return;
+    // Closing a dialog returns focus to its opener, and the browser scrolls to it; the
+    // header button is at the top, so focus goes back by hand, without scrolling.
+    helpdlg._back = document.activeElement;
+    if (helpdlg._back && helpdlg._back.blur) helpdlg._back.blur();
+    helpdlg.showModal(); helpdlg.querySelector(".pd").scrollTop = 0;
+  }
+  $("helpBtn").addEventListener("click", showHelp);
+  document.querySelectorAll(".helplink").forEach((a) => a.addEventListener("click", (e) => { e.preventDefault(); showHelp(); }));
+  helpdlg.addEventListener("click", (e) => { if (e.target === helpdlg || e.target.closest("[data-close]")) helpdlg.close(); });
+  helpdlg.addEventListener("close", () => {
+    if (location.hash === "#help") history.replaceState(null, "", location.pathname + location.search);
+    const back = helpdlg._back; helpdlg._back = null;
+    if (back && back !== document.body && back.focus) back.focus({ preventScroll: true });
+  });
+  if (location.hash === "#help") showHelp();
+
   function route(scroll) {
     const page = ["#basis", "#method"].includes(location.hash) ? location.hash.slice(1) : "curves";
     const basis = page === "basis";
@@ -1715,8 +1902,19 @@ img { max-width: 100%; }
     else if (pdlg.open) { P.pushed = false; pdlg.close(); }
     wasPlayer = !!hashPlayer();
   }
-  // Opening or closing the player page keeps the curves where they were.
-  window.addEventListener("hashchange", () => route(!(wasPlayer || hashPlayer())));
+  // Opening, switching or closing the player page touches only the dialog: the curves
+  // behind it are not redrawn and the page does not scroll.
+  window.addEventListener("hashchange", () => {
+    if (location.hash === "#help") { showHelp(); return; }
+    const isPlayer = !!hashPlayer(), toOther = ["#basis", "#method"].includes(location.hash);
+    if ((wasPlayer || isPlayer) && !toOther && !$("view-curves").hidden) {
+      if (isPlayer) showPlayer();
+      else if (pdlg.open) { P.pushed = false; pdlg.close(); }
+      wasPlayer = isPlayer;
+      return;
+    }
+    route(true);
+  });
   let resizeTimer = 0;
   window.addEventListener("resize", () => {
     clearTimeout(resizeTimer);
