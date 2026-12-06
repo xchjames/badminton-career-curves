@@ -892,10 +892,10 @@ img { max-width: 100%; }
       <div class="pd-target" id="pdTarget" hidden></div>
       <div class="tablewrap"><table class="board plain pd-table" id="pdTable"></table></div>
       <div class="pd-notes">
-        <p lang="zh-CN"><b>一般走势怎么来的。</b>1980 年以来，每个有出生日期的球员，每年 1 月和 7 月各记一次：多大、近半年的平均水平、比再往前半年涨了还是跌了，以及一到十年后水平变了多少。拿这三样拟合出平均变化。起点的水平用近半年平均，所以会和曲线上那个月的值差一些。</p>
+        <p lang="zh-CN"><b>一般走势怎么来的。</b>1980 年以来，每个有出生日期的球员，每年 1 月和 7 月各记一次：多大、水平多少、比半年到一年前涨了还是跌了，以及一到十年后水平变了多少。拿这三样拟合出平均变化。</p>
         <p lang="zh-CN">水平越高，后面越容易往回落一些。最近在涨的人，后面几年往往还会再涨一点。</p>
         <p lang="zh-CN">深色和浅色是同水平的人实际偏离的范围：一半人在深色里，八成人在浅色里。</p>
-        <p lang="en"><b>Where the typical path comes from.</b> Every player since 1980 with a birth date, noted each January and July: age, average level over the past six months, whether that was up or down on the six months before, and how the level had changed one to ten years later. The average change is fitted on those three. The starting level is the six-month average, so it can differ a little from the curve in that month.</p>
+        <p lang="en"><b>Where the typical path comes from.</b> Every player since 1980 with a birth date, noted each January and July: age, level, whether that was up or down on six to twelve months before, and how the level had changed one to ten years later. The average change is fitted on those three.</p>
         <p lang="en">Higher players tend to fall back a little more. Players who were rising tend to rise a bit further.</p>
         <p lang="en">The shaded ranges show how far players at that level actually strayed: half inside the dark one, eight in ten inside the light one.</p>
         <p lang="zh-CN"><b>“约第几名”和“机会”。</b>排名和“分差对照”表用同一个算法：2008 年 9 月以来每个月，把前后一年内打过比赛的人按这里的评分排一遍，看这个分数排第几。每个月前面的人强弱不一样，所以给的是一半月份落在其中的范围。只显示到第 50 名，也不是世界羽联的官方排名。</p>
@@ -903,10 +903,10 @@ img { max-width: 100%; }
         <p lang="en"><b>"About rank" and "chance".</b> The rank is worked out the same way as in the "What a gap means" table: every month since September 2008, everyone who played within a year either side is ordered by the rating here, and we see where this score falls. The players at the top are stronger in some months than in others, so it is the range that half of the months fall in. It is shown down to 50th only, and it is not the BWF world ranking.</p>
         <p lang="en">"At top-20 level": by that age, how many such players were at or above the average of the era's top 20.</p>
         <p lang="zh-CN"><b>要注意。</b>只有后来还在比赛的人才留下数据。很多人是因为打不上去或者下滑了才不打的，所以这里的走势偏乐观，年纪越大、推得越远越明显。“机会”也只在还在打的人里算。</p>
-        <p lang="zh-CN">拿 2012 年以前的数据拟合，用 2012 年以后检验：男单八年以内范围基本准，九到十年浅色范围只装下七成多；女单四到七年，浅色范围只装下七成多，偏窄。</p>
+        <p lang="zh-CN">拿 2012 年以前的数据拟合，用 2012 年以后检验：男单八年以内范围基本准，九到十年浅色范围只装下七成多；女单四到七年，浅色范围只装下七成左右，偏窄。</p>
         <p lang="zh-CN">发球制和回合制放在一起算。分开试过，没有更准。伤病名单是手工整理的，来源多是维基百科，也有新闻报道，点“来源”能看原文。</p>
         <p lang="en"><b>Caveats.</b> Only players who kept playing leave data. Many stop because they did not move up or were declining, so the path here is on the hopeful side, more so for older players and further out. The "chance" also counts only players still playing.</p>
-        <p lang="en">Fitted on data before 2012 and checked on data after: for men the ranges hold up to eight years, and at nine to ten years the light range holds a little over seven in ten; for women at four to seven years, the light range holds only a little over seven in ten, so it is too narrow.</p>
+        <p lang="en">Fitted on data before 2012 and checked on data after: for men the ranges hold up to eight years, and at nine to ten years the light range holds a little over seven in ten; for women at four to seven years, the light range holds only about seven in ten, so it is too narrow.</p>
         <p lang="en">Side-out and rally eras are fitted together; fitting them apart was not more accurate. The injury list is compiled by hand, mostly from Wikipedia and some from news reports; "source" links to the page.</p>
       </div>
     </section>
@@ -1504,13 +1504,11 @@ img { max-width: 100%; }
   const chanceText = (c) => (c >= 0.95 ? T("95% 以上", "over 95%") : c < 0.05 ? T("不到 5%", "under 5%") : `${T("约 ", "about ")}${Math.round(c * 20) * 5}%`);
   function projection(p, pts, t) {
     if (!PROJ || !PROJ[p.d] || birthIndex(p) === null) return null;
-    let win = pts.filter((r) => r.i >= t - 6 && r.i <= t);
-    if (!win.length) {
-      const prev = pts.filter((r) => r.i <= t).pop();
-      if (!prev || t - prev.i > 12) return null;
-      t = prev.i; win = pts.filter((r) => r.i >= t - 6 && r.i <= t);
-    }
-    const L = win.reduce((s, r) => s + r.y, 0) / win.length, a0 = ageAt(p, t);
+    // Start on the curve: the month's own point, or the last one before it.
+    const prev = pts.filter((r) => r.i <= t).pop();
+    if (!prev || t - prev.i > 12) return null;
+    t = prev.i;
+    const L = prev.y, a0 = ageAt(p, t);
     const before = pts.filter((r) => r.i >= t - 12 && r.i <= t - 6);
     const cap = PROJ.trendCap || 200;
     const trend = before.length ? Math.max(-cap, Math.min(cap, L - before.reduce((s, r) => s + r.y, 0) / before.length)) : null;
@@ -1672,8 +1670,8 @@ img { max-width: 100%; }
   // to three years) or the third year, what really happened, and what is still ahead.
   function sayProjection(pr) {
     if (!pr) return `<p class="pd-lead">${T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.")}</p>`;
-    const startRow = [T("起点", "Start"), T(`${Math.floor(pr.a0)} 岁（${months[pr.t]}）`, `Age ${Math.floor(pr.a0)} (${months[pr.t]})`) + sep + T("近半年平均 ", "six-month average ") + lvRank(pr.L) +
-      (pr.trend === null ? "" : sep + T(`比再往前半年 ${pn(pr.trend)}`, `${pn(pr.trend)} on the half year before`))];
+    const startRow = [T("起点", "Start"), T(`${Math.floor(pr.a0)} 岁（${months[pr.t]}）`, `Age ${Math.floor(pr.a0)} (${months[pr.t]})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
+      (pr.trend === null ? "" : sep + T(`比半年到一年前 ${pn(pr.trend)}`, `${pn(pr.trend)} on six to twelve months before`))];
     if (pr.low) return facts([startRow]) + `<p class="pd-note">${T(`比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `More than ${-PROJ.minLevel} below the era's top 20: too few players that low leave data to fit a typical path.`)}</p>`;
     if (pr.old || !pr.rows.length) return facts([startRow]) + `<p class="pd-note">${T("这个年龄还在打的人太少，算不出一般走势。", "Too few players were still playing at this age to fit a typical path.")}</p>`;
     const rows = pr.rows;
