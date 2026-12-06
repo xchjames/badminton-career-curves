@@ -62,6 +62,7 @@ h1 { font-family: var(--display); font-weight: 700; font-size: clamp(1.6rem, 3.6
 .seg button:focus-visible, .chip button:focus-visible, input:focus-visible, .board button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 label.check { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 0.92rem; cursor: pointer; }
 .picker { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.cap.pickhint { margin: -4px 0 10px; }
 .chip { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 4px 6px 4px 10px; font-size: 0.9rem; }
 .chip i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
 .chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0 4px; }
@@ -345,6 +346,7 @@ img { max-width: 100%; }
     <input id="search" list="names" placeholder="输入英文名添加球员，最多 8 人" data-en-ph="Add a player by name (up to 8)" autocomplete="off">
     <datalist id="names"></datalist>
   </div>
+  <p class="cap pickhint"><span lang="zh-CN">搜到的球员也一样：点上面带虚线的名字，就能看这名球员的生涯详情，和照年龄推的以后几年大致走势（在役球员从现在往后推）。</span><span lang="en">Searched players work the same way: click a dotted name above for the player's page and the typical path by age for the next few years (for active players, from now on).</span></p>
 
   <div class="panel chartbox" id="chartbox">
     <p class="status" id="status"><span lang="zh-CN">正在读取曲线数据…</span><span lang="en">Loading the curves…</span></p>
@@ -1463,7 +1465,7 @@ img { max-width: 100%; }
   function sayProjection(pr) {
     if (!pr) return T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.");
     const start = T(`从 ${Math.floor(pr.a0)} 岁（${months[pr.t]}，水平 ${pn(pr.L)}）算起`, `From age ${Math.floor(pr.a0)} (${months[pr.t]}, level ${pn(pr.L)})`);
-    if (pr.low) return start + T("：水平太低，不在拟合范围内。", ": the level is below the range the fit covers.");
+    if (pr.low) return start + T(`：比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `: more than ${-PROJ.minLevel} below the era's top 20; too few players that low leave data to fit a typical path.`);
     if (pr.old || !pr.rows.length) return start + T("：这个年龄还在打的人太少，算不出一般走势。", ": too few players were still playing at this age to fit a typical path.");
     const rows = pr.rows;
     const r = [...rows].reverse().find((x) => x.k <= 3 && x.act !== null) || rows[Math.min(2, rows.length - 1)];
