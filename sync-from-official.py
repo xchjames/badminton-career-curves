@@ -13,6 +13,9 @@ Experiments kept here on top of the official page:
                      doubles.html carries the same switch (hand-written there). The
                      switch's CSS goes into the first <style> block, which
                      doubles.html then copies.
+  career-projection.json  the player page's typical path by age and the injury list,
+                     from badminton-singles-ratings/site (fit-career-projection.py);
+                     copied when the source has it, since the official clone does not.
   simulate.html,     the match simulator, with sim-engine.js, sim-data.json,
   sim-engine.js,     sim-meet.json and sim-draws.json, copied from
   sim-data.json,     badminton-singles-ratings/site (sim-draws.json is built there
@@ -31,6 +34,7 @@ HERE = Path(__file__).resolve().parent
 OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
+COPIED_IF_THERE = ["career-projection.json"]
 SIMULATOR = ["simulate.html", "sim-engine.js", "sim-data.json", "sim-meet.json", "sim-draws.json"]
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
@@ -67,6 +71,10 @@ def read(path):
 
 for name in COPIED:
     shutil.copyfile(OFFICIAL / name, HERE / name)
+for name in COPIED_IF_THERE:
+    if (OFFICIAL / name).exists():
+        shutil.copyfile(OFFICIAL / name, HERE / name)
+        COPIED.append(name)
 page = read(OFFICIAL / "index.html")
 nl = "\r\n" if "\r\n" in page else "\n"
 for old, new in PAGE_EDITS:
