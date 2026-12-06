@@ -256,6 +256,9 @@ a { color: var(--accent); text-underline-offset: 2px; }
 .pd-inj { fill: var(--s8); }
 .pd-legend { margin: -6px 0 0; }
 .legend .ln.dash { background: repeating-linear-gradient(90deg, var(--s2) 0 6px, transparent 6px 9px); }
+.legend .ln.live { background: repeating-linear-gradient(90deg, var(--s1) 0 5px, transparent 5px 8px); }
+.pd-livebox { font-size: inherit; }
+.pd-livenote { margin: -8px 0 0; }
 .legend .ln.inj { background: repeating-linear-gradient(90deg, var(--s8) 0 4px, transparent 4px 7px); }
 #pdProj { display: grid; gap: 8px; }
 #pdProj h3 { margin: 4px 0 0; font-family: var(--display); font-size: 1rem; }
@@ -755,7 +758,8 @@ img { max-width: 100%; }
     </div>
     <div class="pd-stats" id="pdStats"></div>
     <div class="pd-chart"><svg id="pdChart" viewBox="0 0 800 360" role="img" aria-label="这名球员的生涯曲线和一般走势" data-en-aria="This player's career curve and typical path"></svg><div class="tip" id="pdTip" hidden></div></div>
-    <p class="legend pd-legend"><span><i class="ln" style="background:var(--s1)"></i><span lang="zh-CN">实际（高出同期前 20 的分数）</span><span lang="en">Actual (score above the era's top 20)</span></span><span><i class="ln dash"></i><span lang="zh-CN">一般走势：深色一半人，浅色八成人</span><span lang="en">Typical path; dark: middle half, light: middle 80%</span></span><span><i class="ln inj"></i><span lang="zh-CN">伤病</span><span lang="en">Injury or illness</span></span></p>
+    <p class="legend pd-legend"><span><i class="ln" style="background:var(--s1)"></i><span lang="zh-CN">实际（高出同期前 20 的分数）</span><span lang="en">Actual (score above the era's top 20)</span></span><span><i class="ln dash"></i><span lang="zh-CN">一般走势：深色一半人，浅色八成人</span><span lang="en">Typical path; dark: middle half, light: middle 80%</span></span><span><i class="ln inj"></i><span lang="zh-CN">伤病</span><span lang="en">Injury or illness</span></span><label class="check pd-livebox"><input type="checkbox" id="pdLive" checked> <i class="ln live"></i><span lang="zh-CN">实时评分（只用到当时为止的比赛）</span><span lang="en">Live rating (matches up to then only)</span></label></p>
+    <p class="cap pd-livenote"><span lang="zh-CN">实线是平滑过的，会参考前后的比赛，所以一段大起大落会被往前摊开；虚线每个月只用到当时为止的比赛，能看出变化真正从什么时候开始。</span><span lang="en">The solid line is smoothed using matches before and after, so a sharp rise or fall is spread out ahead of time; the dashed line uses only matches up to each month and shows when a change really began.</span></p>
     <p class="cap" id="pdNoBirth" hidden><span lang="zh-CN">没有出生日期，横轴按年份，算不了按年龄的一般走势。</span><span lang="en">No birth date: the axis is by year and there is no typical path by age.</span></p>
     <section id="pdProj" hidden>
       <h3><span lang="zh-CN">从哪一点算</span><span lang="en">Start from</span></h3>
@@ -1301,7 +1305,7 @@ img { max-width: 100%; }
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pn = (v) => (Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "−" : "") + Math.abs(Math.round(v));
   const pdlg = $("pdlg"), pdTip = $("pdTip");
-  const P = { d: null, n: null, anchor: null, target: null, pushed: false, pts: [], pr: null };
+  const P = { d: null, n: null, anchor: null, target: null, live: true, pushed: false, pts: [], pr: null };
   let wasPlayer = false;
   const playerHash = (d, n) => "#player=" + encodeURIComponent(d + ":" + n);
   function hashPlayer() {
@@ -1326,11 +1330,12 @@ img { max-width: 100%; }
   pdlg.addEventListener("click", (e) => { if (e.target === pdlg || e.target.closest("[data-close]")) pdlg.close(); });
 
   // The player's curve points: month index, level against the era's top 20 and its band,
-  // and age in years (null without a birth date).
+  // the live rating on the same scale (as the main chart's dashed line), and age in years
+  // (null without a birth date).
   function playerPoints(p) {
     const born = birthIndex(p);
     return view(p).c.filter((r) => r[0] in mIndex).map(([m, s, sd, lv, lsd, rel, f = 1]) =>
-      ({ m, i: mIndex[m], y: rel, lo: rel - sd * f, hi: rel + sd * f, a: born === null ? null : (mIndex[m] - born) / 12 }));
+      ({ m, i: mIndex[m], y: rel, lo: rel - sd * f, hi: rel + sd * f, lv: lv === null || lv === undefined ? null : rel + (lv - s) * f, a: born === null ? null : (mIndex[m] - born) / 12 }));
   }
   const ageAt = (p, i) => (i - birthIndex(p)) / 12;
   const lastIndex = () => months.length - 1;
@@ -1556,6 +1561,8 @@ img { max-width: 100%; }
     x0 = Math.floor(x0) - 0.5; x1 = Math.ceil(x1) + 0.5;
     let lo = Math.min(...pts.map((r) => r.lo)), hi = Math.max(...pts.map((r) => r.hi));
     for (const r of rows) { lo = Math.min(lo, r.q[0]); hi = Math.max(hi, r.q[4]); }
+    const lvs = P.live ? pts.filter((r) => r.lv !== null).map((r) => r.lv) : [];
+    if (lvs.length) { const span = hi - lo; lo = Math.min(lo, Math.max(Math.min(...lvs), lo - 0.2 * span)); hi = Math.max(hi, Math.min(Math.max(...lvs), hi + 0.2 * span)); }
     const pad = (hi - lo) * 0.06 || 50; lo -= pad; hi += pad;
     const X = (v) => m.l + ((v - x0) / (x1 - x0)) * (w - m.l - m.r);
     const Y = (v) => m.t + (1 - (v - lo) / (hi - lo)) * (h - m.t - m.b);
@@ -1589,6 +1596,8 @@ img { max-width: 100%; }
     for (const seg of segs) {
       if (seg.length > 1) g += `<polygon points="${seg.map((r) => `${X(xv(r))},${Y(r.hi)}`).join(" ")} ${seg.slice().reverse().map((r) => `${X(xv(r))},${Y(r.lo)}`).join(" ")}" fill="var(--s1)" fill-opacity="0.12"></polygon>`;
       g += `<polyline points="${seg.map((r) => `${X(xv(r))},${Y(r.y)}`).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="2.2" stroke-linejoin="round"></polyline>`;
+      const ls = seg.filter((r) => r.lv !== null);
+      if (P.live && ls.length > 1) g += `<polyline points="${ls.map((r) => `${X(xv(r))},${Y(r.lv)}`).join(" ")}" fill="none" stroke="var(--s1)" stroke-width="1.5" stroke-dasharray="5 3" stroke-opacity="0.85"></polyline>`;
     }
     const pk = pts.find((r) => r.m === view(p).peakRelAt);
     if (pk) g += `<circle cx="${X(xv(pk))}" cy="${Y(pk.y)}" r="4" fill="var(--s1)" stroke="var(--panel)" stroke-width="1.5"></circle>`;
@@ -1660,7 +1669,7 @@ img { max-width: 100%; }
         typ = `<div class="row"><span>${T("一般走势", "Typical")}</span><b>${pn(m1 + f * (m2 - m1))}</b></div><div class="row lv"><span>${T("一半人在", "Middle half")}</span><span>${pn(l1 + f * (l2 - l1))} ~ ${pn(h1 + f * (h2 - h1))}</span></div>`;
       }
     }
-    pdTip.innerHTML = `<div>${age}${r.m}</div><div class="row"><span>${T("实际", "Actual")}</span><b>${pn(r.y)}</b></div>${typ}<div class="lv">${T("点一下从这里算", "Click to start here")}</div>`;
+    pdTip.innerHTML = `<div>${age}${r.m}</div><div class="row"><span>${T("实际", "Actual")}</span><b>${pn(r.y)}</b></div>${P.live && r.lv !== null ? `<div class="row lv"><span>${T("实时", "Live")}</span><span>${pn(r.lv)}</span></div>` : ""}${typ}<div class="lv">${T("点一下从这里算", "Click to start here")}</div>`;
     pdTip.hidden = false;
     placeTip(pdTip, $("pdChart").parentNode, ev);
   });
@@ -1681,6 +1690,7 @@ img { max-width: 100%; }
     P.target = null;
     renderPlayer();
   });
+  $("pdLive").addEventListener("change", (e) => { P.live = e.target.checked; renderPlayer(); });
   $("pdAnchors").addEventListener("click", (e) => {
     const b = e.target.closest("[data-anchor]"); if (!b) return;
     const p = data[P.d][P.n];
