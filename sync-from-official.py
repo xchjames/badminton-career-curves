@@ -16,6 +16,8 @@ Experiments kept here on top of the official page:
   career-projection.json  the player page's typical path by age and the injury list,
                      from badminton-singles-ratings/site (fit-career-projection.py);
                      copied when the source has it, since the official clone does not.
+  worlds-strength.json  the 大赛含金量 tab's data (worlds-strength.py), also copied
+                     only when the source has it; without it the tab stays hidden.
   simulate.html,     the match simulator, with sim-engine.js, sim-data.json,
   sim-engine.js,     sim-meet.json and sim-draws.json, copied from
   sim-data.json,     badminton-singles-ratings/site (sim-draws.json is built there
@@ -34,7 +36,7 @@ HERE = Path(__file__).resolve().parent
 OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
-COPIED_IF_THERE = ["career-projection.json"]
+COPIED_IF_THERE = ["career-projection.json", "worlds-strength.json"]
 SIMULATOR = ["simulate.html", "sim-engine.js", "sim-data.json", "sim-meet.json", "sim-draws.json"]
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
