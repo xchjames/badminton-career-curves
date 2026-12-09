@@ -23,8 +23,9 @@
 .sum b { color: var(--thread); }
 .acts { display: flex; gap: 10px; flex: none; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 40px; margin-top: 22px; }
-.ctl { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; color: var(--muted); }
+.ctl { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px 16px; font-size: 14px; color: var(--muted); }
 .ctl b { color: var(--thread); }
+.ctl #setsum { text-align: right; }
 .setbox { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px 0 4px; }
 .chart { display: block; width: 100%; height: auto; margin-top: 6px; }
 .stats h2, .more h2 { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; padding-bottom: 6px; border-bottom: 3px double var(--thread); }
@@ -42,7 +43,8 @@
 .anchors { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; font-size: 14px; color: var(--muted); }
 .inj { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--cork); background: var(--bg-soft); font-size: 14px; max-width: 70em; }
 .pgrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; margin-top: 16px; align-items: start; }
-.agewrap { position: relative; }
+.agewrap, .cwrap { position: relative; }
+.cwrap .chart { touch-action: pan-y; cursor: crosshair; }
 .agewrap .chart { touch-action: pan-y; cursor: crosshair; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: 6px 0 0; }
 .key span { display: inline-flex; align-items: center; gap: 6px; }
@@ -141,7 +143,9 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
 
   const best = tops.length ? Math.min(...tops.map((t) => t[1])) : null;
   const v = p[opt.base];
-  const stat = (k, val, s) => `<div class="st"><span>${k}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  const stat = (k, val, s, id) => `<div class="st"${id ? ` id="${id}"` : ""}><span>${k}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  // Peak and best two years follow the basis switch; draw() refreshes them.
+  const peakStats = (v) => [stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt), "st-peak"), stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2")];
 
   main.innerHTML = `
     <div class="crumb"><a href="curves.html">${T("球员", "Players")}</a>　/　${esc(discName(d))}</div>
@@ -149,18 +153,16 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       <div class="acts"><a class="btn" id="cmp" href="#">＋${T("加人对比", "Compare")}</a><button class="btn" id="copy" type="button">${T("复制链接", "Copy link")}</button><button class="btn" id="save" type="button">${T("存图", "Save image")}</button></div></div>
     <div class="grid">
       <section aria-label="${T("生涯曲线", "Career curve")}">
-        <div class="ctl"><span id="setsum"></span></div>
+        <div class="ctl"><div class="seg opts" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按回合", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div><span id="setsum"></span></div>
         <details class="set"><summary>${T("图表设置", "Chart settings")}</summary><div class="setbox">
-          <div class="seg" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按回合", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div>
           <div class="seg" role="group" aria-label="${T("刻度", "Scale")}"><button type="button" data-k="raw" data-v="0">${T("相对同时代前 20", "Relative to era top 20")}</button><button type="button" data-k="raw" data-v="1">${T("原始评分", "Raw rating")}</button></div>
           <div class="seg" role="group" aria-label="${T("不确定范围", "Uncertainty")}"><button type="button" data-k="band" data-v="1">${T("显示不确定范围", "Show uncertainty")}</button><button type="button" data-k="band" data-v="0">${T("不显示", "Hide")}</button></div>
         </div></details>
-        <svg class="chart" id="chart" role="img"></svg>
+        <div class="cwrap" id="cwrap"><svg class="chart" id="chart" role="img"></svg><div class="tip" id="ctip" hidden></div></div>
         <p class="fig" id="cap"></p>
       </section>
       <aside class="stats"><h2>${T("生涯", "CAREER")}</h2><div class="list">
-        ${stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt))}
-        ${stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "")}
+        ${peakStats(v).join("")}
         ${stat(T("年终前十", "Year-end top 10"), tops.length ? T(`${tops.length} 次`, `${tops.length}`) : "0", best ? T(`最好第 ${best}`, `best No. ${best}`) : "")}
         ${stat(T("正赛场次", "Matches"), p.m, `${p.first.slice(0, 4)}–${p.last.slice(0, 4)}`)}
       </div></aside>
@@ -178,7 +180,9 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   function draw() {
     const css = getComputedStyle(document.documentElement);
     const col = (k) => css.getPropertyValue(k).trim();
-    const series = p[opt.base].c;
+    const series = p[opt.base].c, v = p[opt.base];
+    const ps = peakStats(v);
+    for (const [id, html] of [["st-peak", ps[0]], ["st-best2", ps[1]]]) { const el = document.getElementById(id); if (el) el.outerHTML = html; }
     const val = (r) => (opt.raw ? r[1] : r[5]);
     const svgEl = document.getElementById("chart"), W = Math.max(300, Math.round(svgEl.parentElement.clientWidth)), H = W < 600 ? Math.round(W * 0.78) : 400, L = W < 600 ? 44 : 56, R = 16, TOP = 28, B = 30, w = W - L - R, h = H - TOP - B;
     const x0 = Math.floor(ym(series[0][0])), x1 = Math.ceil(ym(series[series.length - 1][0]) + 0.01);
@@ -196,7 +200,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       const zero = v === 0 && !opt.raw;
       s += `<line x1="${L}" x2="${L + w}" y1="${Y(v)}" y2="${Y(v)}" stroke="${zero ? col("--zero") : col("--line")}"${zero ? ' stroke-dasharray="3 3"' : ""}/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${opt.raw ? v : signed(v)}</text>`;
     }
-    const span = x1 - x0, ys = span > 24 ? 5 : span > 10 ? 2 : 1;
+    const span = x1 - x0, ys = W < 600 ? (span > 16 ? 5 : span > 8 ? 2 : 1) : (span > 24 ? 5 : span > 10 ? 2 : 1);
     for (let y = Math.ceil(x0 / ys) * ys; y <= x1; y += ys) s += `<text x="${X(y)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
     if (opt.band) {
       const up = series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) + r[2]).toFixed(1)}`);
@@ -212,19 +216,22 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     const pkRow = series.find((r) => r[0] === pk[0]);
     if (pkRow) {
       const px = X(ym(pk[0])), pyy = Y(val(pkRow));
-      const right = px < L + w * 0.6;
+      const right = px + (W < 600 ? 100 : 200) < L + w;
       s += `<circle cx="${px}" cy="${pyy}" r="5" fill="${col("--bg")}" stroke="${col("--thread")}" stroke-width="2.5"/>
-        <text class="lab" x="${px + (right ? 10 : -10)}" y="${pyy - 10}" text-anchor="${right ? "start" : "end"}" style="fill:${col("--thread")}">${T("巅峰", "Peak")} ${opt.raw ? pk[1] : signed(pk[1])} · ${month(pk[0])}</text>`;
+        <text class="lab" x="${px + (right ? 10 : -10)}" y="${pyy - 10}" text-anchor="${right ? "start" : "end"}" style="fill:${col("--thread")}">${T("巅峰", "Peak")} ${opt.raw ? pk[1] : signed(pk[1])}${W < 600 ? "" : ` · ${month(pk[0])}`}</text>`;
     }
     s += `<text class="mark" x="${L + w}" y="${H - 8 - 16}" text-anchor="end">${Site.home()}</text>`;
+    s += `<line id="ccur" x1="0" x2="0" y1="${TOP}" y2="${TOP + h}" stroke="${col("--muted")}" visibility="hidden"/><circle id="cdot" r="5" fill="${col("--thread")}" stroke="${col("--bg")}" stroke-width="2" visibility="hidden"/>`;
     const svg = document.getElementById("chart");
+    svg._g = { W, L, w, x0, x1, X, Y, series, val };
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("aria-label", `${name} ${T("生涯曲线", "career curve")}`);
     svg.innerHTML = s;
     const desc = [opt.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), opt.raw ? T("原始评分", "raw rating") : T("相对同时代前 20", "relative to era top 20"), opt.band ? T("斜线为不确定范围（±1 个标准差）", "hatching shows ±1 SD") : ""].filter(Boolean);
-    document.getElementById("setsum").innerHTML = `<b>${desc[0]}</b> · ${desc.slice(1).join(" · ")}`;
+    document.getElementById("setsum").textContent = desc.slice(1).join(" · ");
+    document.getElementById("setsum").dataset.full = desc.join(" · ");
     document.getElementById("cap").textContent = T(`图 1　${name}的生涯曲线，每月一个点。`, `Figure 1. ${name}, one point per month.`);
-    document.querySelectorAll(".setbox .seg button").forEach((b) => {
+    document.querySelectorAll(".setbox .seg button, .ctl .opts button").forEach((b) => {
       const k = b.dataset.k, on = k === "base" ? opt.base === b.dataset.v : k === "raw" ? String(+opt.raw) === b.dataset.v : String(+opt.band) === b.dataset.v;
       b.setAttribute("aria-pressed", on);
     });
@@ -235,6 +242,34 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const LAST = Proj.mi(latest);
   const PS = { anchor: null, target: null, pts: [], pr: null };
   const $ = (x) => document.getElementById(x);
+
+  // Hover or drag along the main chart: a cursor line and that month's numbers.
+  (function wireMain() {
+    const svg = $("chart"), tip = $("ctip");
+    const hide = () => { tip.hidden = true; for (const k of ["ccur", "cdot"]) { const e = $(k); if (e) e.setAttribute("visibility", "hidden"); } };
+    const move = (ev) => {
+      const g = svg._g, box = svg.getBoundingClientRect();
+      const t = g.x0 + (((ev.clientX - box.left) / box.width) * g.W - g.L) / g.w * (g.x1 - g.x0);
+      const first = ym(g.series[0][0]), last = ym(g.series[g.series.length - 1][0]);
+      if (t < first - 0.5 || t > last + 0.5) return hide();
+      const r = g.series.reduce((b, q) => (Math.abs(ym(q[0]) - t) < Math.abs(ym(b[0]) - t) ? q : b), g.series[0]);
+      const x = g.X(ym(r[0])), y = g.Y(g.val(r));
+      const cur = $("ccur"), dot = $("cdot");
+      cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
+      dot.setAttribute("cx", x); dot.setAttribute("cy", y); dot.setAttribute("visibility", "visible");
+      const rel = [T("比同时代前 20", "vs. era top 20"), signed(Math.round(r[5]))], raw = [T("原始评分", "Raw rating"), Math.round(r[1])];
+      const rows = (opt.raw ? [raw, rel] : [rel, raw]).concat(opt.band ? [[T("不确定范围", "Uncertainty"), `± ${Math.round(r[2])}`]] : []);
+      tip.innerHTML = `<div class="when">${month(r[0])}</div><div class="g2">${rows.map(([k, v2], i) => `<span>${k}</span>${i ? `<span>${v2}</span>` : `<b>${v2}</b>`}`).join("")}</div>`;
+      tip.hidden = false;
+      const wrap = $("cwrap").getBoundingClientRect(), px = ev.clientX - wrap.left, tw = tip.offsetWidth;
+      let left = px + 16; if (left + tw > wrap.width - 4) left = px - tw - 16;
+      tip.style.left = `${Math.max(4, left)}px`;
+      tip.style.top = ev.pointerType === "touch" ? `${-tip.offsetHeight - 8}px` : `${Math.max(4, ev.clientY - wrap.top - 30)}px`;
+    };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", hide);
+  })();
   const rankRange = (val) => {
     const r = Proj.rankSpan(career, d, opt.base, LAST, val);
     if (!r) return null;
@@ -433,7 +468,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   new ResizeObserver(() => { const w = document.getElementById("chart").parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; draw(); } }).observe(document.getElementById("chart").parentElement);
   new ResizeObserver(() => { const el = document.getElementById("agewrap"); if (!el) return; const w = el.clientWidth; if (Math.abs(w - lastA) > 4) { lastA = w; drawAge(); } }).observe(document.getElementById("proj"));
 
-  document.querySelectorAll(".setbox .seg button").forEach((b) => b.addEventListener("click", () => {
+  document.querySelectorAll(".setbox .seg button, .ctl .opts button").forEach((b) => b.addEventListener("click", () => {
     const k = b.dataset.k;
     if (k === "base") opt.base = b.dataset.v; else opt[k] = b.dataset.v === "1";
     const u = new URL(location.href);
@@ -453,7 +488,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   document.getElementById("copy").onclick = (e) => Site.copyLink(e.currentTarget);
   document.getElementById("save").onclick = () => Site.saveChart(document.getElementById("chart"), {
     title: `${name} · ${T("生涯曲线", "career curve")}`,
-    caption: document.getElementById("setsum").textContent,
+    caption: document.getElementById("setsum").dataset.full,
     file: dn(n).replace(/\s+/g, "-"),
   });
 })();

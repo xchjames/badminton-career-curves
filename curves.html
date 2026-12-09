@@ -30,7 +30,7 @@
 .add .btn { height: 34px; }
 .add input { width: 220px; height: 34px; border: 1.5px solid var(--thread); border-radius: 17px; background: var(--bg); color: var(--ink); padding: 0 14px; font: 15px var(--sans); }
 .add .hits { top: 40px; min-width: 300px; }
-.sumrow { margin-left: auto; display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); }
+.sumrow { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; font-size: 14px; color: var(--muted); }
 .sumrow b { color: var(--thread); }
 .sumrow .reset { border: 0; background: none; color: var(--cork); font-size: 14px; cursor: pointer; padding: 4px 0; }
 .setbox { display: flex; flex-wrap: wrap; gap: 12px 18px; padding: 14px 0 0; }
@@ -100,7 +100,7 @@ details.read li { margin: 6px 0; }
   <div class="row">
     <details class="picks" id="picks" open><summary class="btn" id="picksum"></summary><div class="chips" id="chips"></div></details>
     <div class="add" id="add"></div>
-    <div class="sumrow"><span id="setsum"></span><button class="reset" id="reset" type="button" hidden></button></div>
+    <div class="sumrow"><div class="seg" id="bseg" role="group"></div><span id="setsum"></span><button class="reset" id="reset" type="button" hidden></button></div>
   </div>
   <details class="set" id="set"><summary id="setlabel"></summary><div class="setbox" id="setbox"></div></details>
   <div class="chartwrap" id="chartwrap"><svg class="chart" id="chart" role="img"></svg><div class="tip" id="tip" hidden></div></div>
@@ -251,8 +251,13 @@ details.read li { margin: 6px 0; }
     ["live", T("实时评分", "Live rating"), [[false, T("不显示", "Hide")], [true, T("虚线显示", "Show dashed")]]],
   ];
   function settings() {
-    $("setbox").innerHTML = SETS.map(([k, name, opts]) => `<div class="opt"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${opts.map(([v, t], i) => `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${st[k] === v}">${t}</button>`).join("")}</div></div>`).join("");
-    $("setbox").querySelectorAll("button").forEach((b) => b.onclick = () => {
+    // The basis switch sits in the summary row, the rest in the folded settings.
+    const btns = (k, opts) => opts.map(([v, t], i) => `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${st[k] === v}">${t}</button>`).join("");
+    $("setbox").innerHTML = SETS.filter(([k]) => k !== "base").map(([k, name, opts]) => `<div class="opt"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div></div>`).join("");
+    const [, bname, bopts] = SETS.find(([k]) => k === "base");
+    $("bseg").setAttribute("aria-label", bname);
+    $("bseg").innerHTML = btns("base", bopts);
+    document.querySelectorAll("#setbox button, #bseg button").forEach((b) => b.onclick = () => {
       const [k, , opts] = SETS.find((s) => s[0] === b.dataset.k);
       const v = opts[+b.dataset.i][0];
       if (k === "d" && v !== st.d) { st.d = v; setPicks(DEFAULTS[v].filter((n) => byD[v].has(n))); }
@@ -262,7 +267,8 @@ details.read li { margin: 6px 0; }
     const on = [st.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), st.rel ? T("相对同时代前 20", "vs. era top 20") : T("原始评分", "raw rating"), st.x === "year" ? T("按年份", "by year") : T("按年龄", "by age")];
     if (st.band) on.push(T("不确定范围", "uncertainty"));
     if (st.live) on.push(T("实时评分", "live rating"));
-    $("setsum").innerHTML = `<b>${on[0]}</b> · ${on.slice(1).join(" · ")}`;
+    $("setsum").textContent = on.slice(1).join(" · ");
+    $("setsum").dataset.full = on.join(" · ");
     const changed = Object.keys(DEF).some((k) => st[k] !== DEF[k]);
     $("reset").hidden = !changed;
     $("reset").textContent = T("改回默认", "Reset");
@@ -441,7 +447,7 @@ details.read li { margin: 6px 0; }
   $("copy").onclick = (e) => Site.copyLink(e.currentTarget);
   $("save").onclick = () => Site.saveChart($("chart"), {
     title: T(`生涯曲线对比：${st.picks.map(label).join("、")}`, `Career curves: ${st.picks.map(label).join(", ")}`),
-    caption: $("setsum").textContent,
+    caption: $("setsum").dataset.full,
     file: T("生涯曲线对比", "career-curves"),
   });
 })();

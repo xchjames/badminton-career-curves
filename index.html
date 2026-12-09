@@ -47,8 +47,16 @@
 .facts { display: flex; gap: 44px; margin-top: 30px; padding-top: 18px; border-top: 3px double var(--thread); }
 .facts b { display: block; font-size: 30px; font-weight: 800; color: var(--thread); line-height: 1.1; }
 .facts span { font-size: 13px; color: var(--muted); }
-.hero figure { margin: 0; }
+.hero figure { margin: 0; position: relative; }
 .chart { display: block; width: 100%; height: auto; }
+#hero { touch-action: pan-y; cursor: crosshair; }
+.hseg { margin-bottom: 10px; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; min-width: 150px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.08); }
+.tip .when { color: var(--muted); margin-bottom: 4px; }
+.tip .g { display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-items: baseline; }
+.tip .g span { display: flex; align-items: center; gap: 6px; }
+.tip i { width: 12px; height: 3px; border-radius: 2px; }
+.tip b { text-align: right; }
 .chart a text { cursor: pointer; }
 section.blk { margin-top: 56px; }
 .blk > h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 8px; border-bottom: 3px double var(--thread); }
@@ -106,7 +114,7 @@ section.blk { margin-top: 56px; }
       <div class="pop" id="pop"></div>
       <div class="facts" id="facts"></div>
     </div>
-    <figure><svg class="chart" id="hero" role="img"></svg><figcaption class="fig" id="herocap"></figcaption></figure>
+    <figure id="herowrap"><div class="seg hseg" id="hseg" role="group"></div><svg class="chart" id="hero" role="img"></svg><div class="tip" id="htip" hidden></div><figcaption class="fig" id="herocap"></figcaption></figure>
   </div>
   <section class="blk" id="now"></section>
   <section class="blk" id="best"></section>
@@ -145,14 +153,16 @@ section.blk { margin-top: 56px; }
     .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
 
   // Figure 1: four men's singles greats, yearly averages; Lin Dan in the thread blue.
+  let HB = "r";
   function hero() {
+    const key = HB === "w" ? "yw" : "y";
     const css = getComputedStyle(document.documentElement), c = (k) => css.getPropertyValue(k).trim();
     const who = [["LEE Chong Wei", false], ["Viktor AXELSEN", false], ["Kento MOMOTA", false], ["LIN Dan", true]].map(([n, hi]) => [get("MS", n), hi]).filter(([p]) => p);
     const svg = $("hero");
     const W = Math.max(300, Math.round(svg.parentElement.clientWidth)), narrow = W < 560;
     const H = narrow ? Math.round(W * 0.72) : Math.round(Math.min(420, W * 0.62));
     const M = { l: 42, r: narrow ? 64 : EN ? 120 : 80, t: 16, b: 28 }, pw = W - M.l - M.r, ph = H - M.t - M.b;
-    const pts = who.flatMap(([p]) => p.y);
+    const pts = who.flatMap(([p]) => p[key]);
     const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0]));
     const lo = Math.floor(Math.min(...pts.map((q) => q[1])) / 200) * 200, hi = Math.ceil(Math.max(...pts.map((q) => q[1])) / 200) * 200;
     const X = (y) => M.l + (y - x0) / (x1 - x0) * pw, Y = (v) => M.t + ph - (v - lo) / (hi - lo) * ph;
@@ -162,21 +172,52 @@ section.blk { margin-top: 56px; }
     const labs = [];
     for (const [p, hi2] of who) {
       const col = hi2 ? c("--thread") : c("--faint");
-      s += `<polyline fill="none" stroke="${col}" stroke-width="${hi2 ? 3 : 2}" stroke-linejoin="round" points="${p.y.map((q) => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}"/>`;
-      const pk = p.y.reduce((a, b) => (b[1] > a[1] ? b : a));
+      s += `<polyline fill="none" stroke="${col}" stroke-width="${hi2 ? 3 : 2}" stroke-linejoin="round" points="${p[key].map((q) => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}"/>`;
+      const pk = p[key].reduce((a, b) => (b[1] > a[1] ? b : a));
       s += `<circle cx="${X(pk[0])}" cy="${Y(pk[1])}" r="4.5" fill="${c("--bg")}" stroke="${col}" stroke-width="2"/>`;
-      const e = p.y[p.y.length - 1];
+      const e = p[key][p[key].length - 1];
       labs.push({ p, hi: hi2, x: X(e[0]) + 8, y: Y(e[1]) + 4 });
     }
     labs.sort((a, b) => a.y - b.y);
     for (let k = 1; k < labs.length; k++) for (let j = 0; j < k; j++) if (Math.abs(labs[k].x - labs[j].x) < 90 && labs[k].y - labs[j].y < 16) labs[k].y = labs[j].y + 16;
     for (const l of labs) s += `<a href="${playerUrl("MS", l.p.n)}"><text class="${l.hi ? "lab" : ""}" x="${l.x}" y="${l.y}" style="fill:${l.hi ? c("--ink") : c("--muted")}">${esc(narrow && EN ? dn(l.p.n).split(" ").pop() : label(l.p.n))}</text></a>`;
+    s += `<line id="hcur" x1="0" x2="0" y1="${M.t}" y2="${M.t + ph}" stroke="${c("--muted")}" visibility="hidden"/><g id="hdots"></g>`;
+    svg._g = { W, M, pw, x0, x1, X, Y, who, c, key };
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("aria-label", T("林丹、李宗伟、安赛龙、桃田贤斗的生涯曲线", "Career curves of Lin Dan, Lee Chong Wei, Viktor Axelsen and Kento Momota"));
     svg.innerHTML = s;
-    $("herocap").textContent = T("图 1　四位男单名将的生涯，每年平均，相对同时代前 20 名。点名字看球员页。", "Figure 1. Four men's singles greats, yearly averages against the era's top 20. Click a name for the player page.");
+    const bn = HB === "w" ? T("按胜负", "by results") : T("按回合", "by rallies");
+    $("herocap").textContent = T(`图 1　四位男单名将的生涯，${bn}，每年平均，相对同时代前 20 名。点名字看球员页。`, `Figure 1. Four men's singles greats, ${bn}, yearly averages against the era's top 20. Click a name for the player page.`);
+    $("hseg").setAttribute("aria-label", T("算法", "Basis"));
+    $("hseg").innerHTML = [["r", T("按回合", "By rallies")], ["w", T("按胜负", "By results")]].map(([k, t]) => `<button type="button" data-b="${k}" aria-pressed="${HB === k}">${t}</button>`).join("");
   }
   hero();
+  $("hseg").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b && b.dataset.b !== HB) { HB = b.dataset.b; hero(); } });
+  // Hover or drag along Figure 1: a cursor line and each player's value that year.
+  (function () {
+    const svg = $("hero"), tip = $("htip");
+    const hide = () => { tip.hidden = true; const cur = $("hcur"); if (cur) cur.setAttribute("visibility", "hidden"); $("hdots").innerHTML = ""; };
+    const move = (ev) => {
+      const g = svg._g, box = svg.getBoundingClientRect();
+      const yr = Math.round(g.x0 + (((ev.clientX - box.left) / box.width) * g.W - g.M.l) / g.pw * (g.x1 - g.x0));
+      if (yr < g.x0 || yr > g.x1) return hide();
+      const hits = g.who.map(([p, hi]) => { const q = p[g.key].find((z) => Math.round(z[0]) === yr); return q ? { p, hi, q } : null; }).filter(Boolean).sort((a, b) => b.q[1] - a.q[1]);
+      if (!hits.length) return hide();
+      const x = g.X(yr), cur = $("hcur");
+      cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
+      const col = (hi) => (hi ? g.c("--thread") : g.c("--faint"));
+      $("hdots").innerHTML = hits.map(({ hi, q }) => `<circle cx="${g.X(q[0])}" cy="${g.Y(q[1])}" r="4" fill="${col(hi)}" stroke="${g.c("--bg")}" stroke-width="1.5"/>`).join("");
+      tip.innerHTML = `<div class="when">${T(`${yr} 年 · ${g.key === "yw" ? "按胜负" : "按回合"} · 比前 20`, `${yr} · ${g.key === "yw" ? "by results" : "by rallies"} · vs. top 20`)}</div><div class="g">${hits.map(({ p, hi, q }) => `<span><i style="background:${col(hi)}"></i>${esc(label(p.n))}</span><b>${signed(Math.round(q[1]))}</b>`).join("")}</div>`;
+      tip.hidden = false;
+      const wrap = $("herowrap").getBoundingClientRect(), px = ev.clientX - wrap.left, tw = tip.offsetWidth;
+      let left = px + 16; if (left + tw > wrap.width - 4) left = px - tw - 16;
+      tip.style.left = `${Math.max(4, left)}px`;
+      tip.style.top = ev.pointerType === "touch" ? `${-tip.offsetHeight - 8}px` : `${Math.max(4, ev.clientY - wrap.top - 30)}px`;
+    };
+    svg.addEventListener("pointermove", move);
+    svg.addEventListener("pointerdown", move);
+    svg.addEventListener("pointerleave", hide);
+  })();
   let lastW = 0;
   new ResizeObserver(() => { const w = $("hero").parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; hero(); } }).observe($("hero").parentElement);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { hero(); lists(); });
