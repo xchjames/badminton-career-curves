@@ -893,8 +893,8 @@ img { max-width: 100%; }
       <p lang="en"><b>Field score</b>: picture a +200 player, about second or third in the world, entering, and work out their chance of the title. The smaller the chance, the harder the edition. The Worlds, the Olympics and the All England are all worked out over five rounds: two against the entrants ranked 9 to 32, then three straight wins over the top 8. Olympic group stages are treated the same way, so what is compared is who was in the draw. These three share one scale.</p>
       <p lang="zh-CN">总决赛只有八个人，先分两个四人小组打循环，小组前两名进半决赛。它按自己的赛制算：+200 的选手顶掉八人里最弱的一个，其余七人随机分组，每种分法都算一遍再平均。赛制不一样，所以总决赛的比赛分只和历届总决赛比。</p>
       <p lang="en">The Finals have only eight players: two round-robin groups of four, the top two of each going into the semi-finals. They are worked out in their own format: the +200 player takes the place of the weakest of the eight, the other seven are drawn into groups every possible way, and the chances are averaged. Since the format differs, a Finals field score is compared only with other Finals.</p>
-      <p lang="zh-CN"><b>冠军分</b>：冠军赢过的最强四个对手，+200 的选手连赢这四个人的机会。只取四个，是因为总决赛冠军最少赢四场就够了，前面几轮的弱对手本来也影响不大。四项赛事放在一起排。</p>
-      <p lang="en"><b>Champion score</b>: the chance the +200 player beats the four strongest opponents the champion beat. Four, because a Finals champion can need only four wins, and the weak early-round opponents hardly matter anyway. All four events share one scale.</p>
+      <p lang="zh-CN"><b>冠军分</b>：冠军赢过的最强四个对手，+200 的选手连赢这四个人的机会。只取四个，是因为总决赛冠军最少赢四场就够了，前面几轮的弱对手本来也影响不大。四项赛事放在一起排。对手打到一半退赛的，算冠军赢了他，卡片上会标出来；没开打的弃权不算。</p>
+      <p lang="en"><b>Champion score</b>: the chance the +200 player beats the four strongest opponents the champion beat. Four, because a Finals champion can need only four wins, and the weak early-round opponents hardly matter anyway. All four events share one scale. An opponent who retired mid-match counts as beaten and is marked on the card; a walkover, never played, does not count.</p>
       <p lang="zh-CN">“前十到场”：赛前按这里的评分排前十，赛前一年半内打过比赛、之后也没退役的人里，有几个来参赛。奥运会每个协会的名额有上限，总决赛每个协会最多两人，强国常有人来不了，这些都会体现在分数里。</p>
       <p lang="en">"Top 10 present": of the top ten by these ratings before the event (players with a match in the 18 months before who had not retired), how many entered. Each nation has capped Olympic places and at most two players at the Finals, so strong nations often leave players at home, and the scores show it.</p>
       <h2><span lang="zh-CN">要注意</span><span lang="en">Caveats</span></h2>
@@ -2212,7 +2212,7 @@ img { max-width: 100%; }
     const hard = new Set(r.beat.map((b, i) => [i, b[1] === null ? -1e9 : b[1]]).sort((a, b) => b[1] - a[1]).slice(0, N).map((x) => x[0]));
     const few = r.beat.length <= N;
     h += `<h4>${T("冠军一路赢了", "The champion beat")}</h4><ol class="wrows">` +
-      r.beat.map(([n, v, rd], i) => `<li class="${hard.has(i) && !few ? "hard" : ""}"><span class="r">${esc(wRd(rd))}</span><span>${who(n)}</span><span class="v">${lv(v)}</span></li>`).join("") + `</ol>` +
+      r.beat.map(([n, v, rd, ret], i) => `<li class="${hard.has(i) && !few ? "hard" : ""}"><span class="r">${esc(wRd(rd))}</span><span>${who(n)}${ret ? `<span class="wtag">${T("对手退赛", "retired")}</span>` : ""}</span><span class="v">${lv(v)}</span></li>`).join("") + `</ol>` +
       `<p class="wnote">${few
         ? T(`一位 +${ref} 的选手连赢这 ${r.beat.length} 个人的机会约 ${Math.round(r.path * 100)}%。`, `A +${ref} player would beat all ${r.beat.length} about ${Math.round(r.path * 100)}% of the time.`)
         : T(`加粗的是最强的 ${N} 个。一位 +${ref} 的选手连赢这 ${N} 个人的机会约 ${Math.round(r.path * 100)}%。`, `The ${N} strongest are in bold. A +${ref} player would beat all ${N} about ${Math.round(r.path * 100)}% of the time.`)}</p>`;
