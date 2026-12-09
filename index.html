@@ -17,7 +17,7 @@
     location.replace("curves.html" + q);
   } else if (h === "#method" || h === "#basis" || h === "#help") {
     location.replace("method.html" + q + ({ "#method": "#rating", "#basis": "#rally-vs-result", "#help": "#key" })[h]);
-  } else if (h.length > 1 && ["#now", "#best", "#stories", "#doors"].indexOf(h) < 0) {
+  } else if (h.length > 1 && ["#now", "#best", "#doors"].indexOf(h) < 0) {
     location.replace("classic.html" + q + h);
   }
 })();
@@ -67,13 +67,6 @@ section.blk { margin-top: 56px; }
 .rank .spark { width: 84px; height: 24px; display: block; }
 .rank .when { display: block; font-size: 12px; color: var(--muted); }
 .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-.story { display: grid; grid-template-columns: 420px minmax(0, 1fr); gap: 40px; align-items: center; margin-top: 20px; color: var(--ink); }
-.story:hover { text-decoration: none; }
-.story img { width: 100%; height: auto; display: block; border: 1px solid var(--line); }
-.story h3 { font-size: 26px; font-weight: 800; }
-.story:hover h3 { color: var(--thread); }
-.story p { margin: 10px 0 0; color: var(--muted); font-size: 16px; }
-.story .more { color: var(--thread); font-weight: 700; margin-top: 14px; display: inline-block; }
 .doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
 .doors a { display: block; padding: 20px 0 6px; color: var(--ink); }
 .doors a:hover { text-decoration: none; }
@@ -95,8 +88,6 @@ section.blk { margin-top: 56px; }
   .cols { grid-template-columns: 1fr; }
   .rank a { grid-template-columns: 1.6em minmax(0, 1fr) auto 64px; gap: 8px; min-height: 48px; }
   .rank .spark { width: 64px; }
-  .story { grid-template-columns: 1fr; gap: 16px; }
-  .story h3 { font-size: 22px; }
   .doors { grid-template-columns: 1fr; }
 }
 </style>
@@ -117,7 +108,6 @@ section.blk { margin-top: 56px; }
   </div>
   <section class="blk" id="now"></section>
   <section class="blk" id="best"></section>
-  <section class="blk" id="stories"></section>
   <section class="blk" id="doors"></section>
 </main>
 <footer id="foot"></footer>
@@ -213,11 +203,6 @@ section.blk { margin-top: 56px; }
       <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, signed(p.peak), month(p.peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
   }
   lists();
-
-  $("stories").innerHTML = `<h2><span>${T("精选故事", "STORIES")}</span></h2>
-    <a class="story" href="stories/momota.html"><img src="stories/momota-chart.png" alt="${T("桃田贤斗实际的生涯走势和同水平球员一般走势的对比图", "Kento Momota's actual curve against the usual path of players at his level")}" width="1680" height="722">
-    <div><h3>${T("桃田贤斗，如果没有那场车祸", "Kento Momota, had the crash not happened")}</h3><p>${T("2019 年他拿了 11 个冠军，是东京奥运的头号热门。2020 年 1 月一场车祸之后，他再也没回到那个位置。拿同年龄、同水平的球员比一比，他本来大概会怎么走。",
-      "In 2019 he won 11 titles and was the favourite for Tokyo. After a car crash in January 2020 he never got back there. Players of the same age and level show the path he might have taken.")}</p><span class="more">${T("读下去 ›", "Read ›")}</span></div></a>`;
 
   const DOORS = [
     [Site.LINKS.events, T("大赛", "Big titles"), T("世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样，每届给两个分。", "World Championships, Olympics, All England and Finals: how hard each edition was to win, scored two ways.")],
