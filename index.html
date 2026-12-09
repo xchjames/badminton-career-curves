@@ -7,7 +7,7 @@
 <title>羽毛球生涯曲线</title>
 <script>
 // Old addresses keep working: #player=… opens the player page, #curves the comparison
-// page, #method, #basis and #help the method page, and the other tabs (#worlds) the old page.
+// page, #worlds the big-titles page, #method, #basis and #help the method page.
 (function () {
   var h = location.hash, q = location.search;
   if (h.indexOf("#player=") === 0) {
@@ -15,6 +15,8 @@
     location.replace("player.html" + (q ? q + "&" : "?") + "p=" + encodeURIComponent(p));
   } else if (h === "#curves") {
     location.replace("curves.html" + q);
+  } else if (h === "#worlds") {
+    location.replace("events.html" + q);
   } else if (h === "#method" || h === "#basis" || h === "#help") {
     location.replace("method.html" + q + ({ "#method": "#rating", "#basis": "#rally-vs-result", "#help": "#key" })[h]);
   } else if (h.length > 1 && ["#now", "#best", "#doors"].indexOf(h) < 0) {

@@ -7,8 +7,6 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1514">
 <meta name="description" content="选一个月份和几名单打球员，用生涯曲线背后的评分模型算单场胜率、淘汰赛和小组赛的晋级与夺冠概率；也可以让不同年代的球员按各自巅峰对决。">
 <title>羽毛球单打比赛模拟</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
 <style>
 /* Same palette and type as the career-curve page (index.html). */
 :root {
@@ -289,10 +287,12 @@ details.notes .lede { color: var(--fg); }
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
 </style>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="sim-skin.css">
 </head>
 <body>
+<header id="top"></header>
 <main class="wrap">
-  <nav class="discs" aria-label="页面"><a href="index.html">单打生涯</a><a href="doubles.html">双打生涯</a><a href="simulate.html" aria-current="page">比赛模拟</a></nav>
   <header>
     <h1>比赛模拟</h1>
     <p class="lede">选一个月份、几名球员，就能算出单场胜率，或者一届淘汰赛、小组赛里每个人打到哪一轮的概率。用的是生涯曲线背后那套评分。也可以切到"跨年代"，让不同年代的球员各按自己选的月份交手。</p>
@@ -454,6 +454,9 @@ details.notes .lede { color: var(--fg); }
   <div class="dlg" id="pdlgBody"></div>
 </dialog>
 
+<script src="site-config.js"></script>
+<script src="site.js"></script>
+<script>Site.header("simulate");</script>
 <script src="sim-engine.js"></script>
 <script>
 (function () {

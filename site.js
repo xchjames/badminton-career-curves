@@ -5,7 +5,7 @@
   const BASE = new URL(".", document.currentScript.src).href;
   const url = (path) => new URL(path, BASE).href;
   // Pages not rebuilt yet still live on the old page (classic.html).
-  const LINKS = { players: "curves.html", events: "classic.html#worlds", simulate: "simulate.html", method: "method.html" };
+  const LINKS = { players: "curves.html", events: "events.html", simulate: "simulate.html", method: "method.html" };
   const EN = document.documentElement.lang === "en";
   const T = (zh, en) => (EN ? en : zh);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

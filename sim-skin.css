@@ -1,0 +1,42 @@
+/* The match simulator in the redesign's look. simulate.html keeps its own layout and code
+   (it lives in site/ and is still being worked on); the sync step loads site.css and then
+   this sheet after its own <style>, swaps its page switch for the site's top bar, and
+   maps its colours and type onto the site's tokens here. */
+:root {
+  --fg: var(--ink); --panel: var(--bg); --accent: var(--thread); --grid: var(--line);
+  --warm: var(--bg-soft); --bad: var(--s4);
+  --display: var(--sans); --body: var(--sans);
+  --tint: color-mix(in srgb, var(--thread) 10%, transparent);
+}
+@media (prefers-color-scheme: dark) {
+  /* The simulator's own dark colours use this selector, so the site's are restated with it. */
+  :root:not([data-theme="light"]) {
+    --bg: #15181d; --bg-soft: #1d2128; --ink: #e8e6e1; --muted: #9aa1a8; --line: #2b3038;
+    --thread: #9fb3d9; --cork: #c99a68;
+    --fg: var(--ink); --panel: var(--bg); --accent: var(--thread); --grid: var(--line);
+    --warm: var(--bg-soft); --bad: var(--s4);
+  }
+}
+body { font-family: var(--sans); }
+/* Both sheets use .bar: the simulator for its probability bars, the site for its top bar. */
+header#top.bar { height: auto; background: none; border-radius: 0; overflow: visible; }
+main .bar { border-bottom: 0; }
+/* The simulator pads every .wrap above its bottom button on phones; only its main needs it. */
+#top .wrap { padding-bottom: 0; }
+/* The page is in Chinese only, so the top bar's language switch is left out. */
+.langbtn { display: none; }
+main.wrap { padding-top: 26px; padding-bottom: 40px; gap: 18px; }
+main.wrap > header { padding-bottom: 14px; border-bottom: 3px double var(--thread); }
+main.wrap h1 { font-size: 40px; font-weight: 800; letter-spacing: 0; }
+main.wrap .lede { font-size: 16px; max-width: 60em; }
+main.wrap h2 { font-weight: 800; }
+.panel { border-radius: 4px; }
+/* Keep the simulator's full-width segmented controls, with the site's rounded ends. */
+main .seg { display: flex; border-radius: 18px; }
+main .seg button { border-radius: 0; }
+.pill.go { border-color: var(--thread); }
+@media (max-width: 760px) {
+  main.wrap { padding-top: 16px; }
+  main.wrap h1 { font-size: 30px; }
+  main.wrap .lede { font-size: 14px; }
+}
