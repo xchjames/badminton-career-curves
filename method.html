@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>方法 · 羽毛球生涯曲线</title>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("lang"), s = null;
+  try { s = localStorage.getItem("lang"); } catch (e) {}
+  var l = q === "en" || q === "zh" ? q : s === "en" || s === "zh" ? s : /^zh/i.test(navigator.language || "") ? "zh" : "en";
+  document.documentElement.lang = l === "en" ? "en" : "zh-CN";
+})();
+</script>
+<link rel="stylesheet" href="site.css">
+<style>
+html[lang="en"] [lang="zh-CN"], html:not([lang="en"]) [lang="en"] { display: none !important; }
+html { scroll-padding-top: 20px; }
+.title { margin-top: 30px; padding-bottom: 14px; border-bottom: 3px double var(--thread); }
+.title h1 { font-size: 40px; font-weight: 800; margin: 0; }
+.title p { margin: 8px 0 0; color: var(--muted); font-size: 17px; max-width: 46em; }
+.layout { display: grid; grid-template-columns: 250px minmax(0, 1fr); gap: 56px; margin-top: 32px; align-items: start; }
+.toc { position: sticky; top: 20px; max-height: calc(100vh - 40px); overflow-y: auto; font-size: 14px; padding-bottom: 20px; }
+.toc ol { list-style: none; margin: 10px 0 0; padding: 0; }
+.toc > ol > li { margin-top: 12px; }
+.toc > ol > li > a { font-weight: 700; color: var(--ink); }
+.toc ol ol { margin: 4px 0 0; padding-left: 12px; border-left: 1px solid var(--line); }
+.toc ol ol li { margin: 3px 0; }
+.toc ol ol a { color: var(--muted); }
+.toc a[aria-current="true"] { color: var(--thread); font-weight: 700; }
+.toc details > summary { display: none; }
+.doc { max-width: 760px; font-size: 16px; line-height: 1.8; }
+.part { padding-bottom: 28px; }
+.part + .part { border-top: 3px double var(--thread); padding-top: 28px; }
+.part .pn { margin: 0; font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; }
+.ph { font-size: 30px; font-weight: 800; margin: 2px 0 14px; line-height: 1.3; }
+.doc h2:not(.ph) { font-size: 21px; font-weight: 800; margin: 34px 0 8px; padding-top: 4px; }
+.doc h3 { font-size: 17px; font-weight: 800; margin: 26px 0 6px; }
+.doc p { margin: 10px 0; }
+.doc ul { padding-left: 1.3em; }
+.doc li { margin: 6px 0; }
+.lede { font-size: 18px; color: var(--ink); }
+.callout { border-left: 3px solid var(--cork); background: var(--bg-soft); padding: 6px 18px; margin: 16px 0; }
+.callout.keys .kh { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; margin-top: 10px; }
+.callout.keys ul { margin: 4px 0 10px; }
+.formula { font-family: ui-monospace, Consolas, monospace; background: var(--bg-soft); padding: 12px 16px; margin: 14px 0; font-size: 15px; overflow-x: auto; }
+.cap { font-size: 13px; color: var(--muted); margin: 6px 0 18px; line-height: 1.7; }
+.more { display: block; margin-top: 6px; }
+.tw, .tablewrap { overflow-x: auto; margin: 12px 0; }
+.doc table { border-collapse: collapse; font-size: 14px; line-height: 1.5; min-width: 100%; }
+.doc th { font-weight: 400; color: var(--muted); font-size: 13px; text-align: left; padding: 8px 14px 8px 0; border-bottom: 1.5px solid var(--ink); vertical-align: bottom; }
+.doc td { padding: 8px 14px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+.doc .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.doc td .lbl { color: var(--muted); font-size: 12px; }
+.doc .up { color: var(--s3); font-weight: 700; }
+.doc .down { color: var(--s4); font-weight: 700; }
+.doc .era { display: inline-block; margin-left: 6px; font-size: 11px; padding: 0 6px; border: 1px solid var(--line); border-radius: 9px; color: var(--muted); }
+th .short { display: none; }
+.terms { display: grid; grid-template-columns: 9em 1fr; gap: 10px 18px; margin: 12px 0; }
+.terms dt { font-weight: 700; }
+.terms dd { margin: 0; }
+.ctl { margin: 14px 0 6px; }
+.chartbox { position: relative; margin: 8px 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: 0 0 4px; }
+.legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i.ln { width: 22px; height: 0; border-top: 2px solid var(--muted); }
+.legend i.dt { width: 10px; height: 10px; border-radius: 50%; background: var(--thread); }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; min-width: 180px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.08); line-height: 1.6; }
+.tip .row { display: flex; justify-content: space-between; gap: 16px; }
+.tip .lbl { color: var(--muted); }
+#ranks td:first-child { white-space: nowrap; }
+.doc .seg { margin: 6px 0; }
+@media (max-width: 960px) {
+  .layout { grid-template-columns: minmax(0, 1fr); gap: 0; margin-top: 16px; }
+  .toc { position: sticky; top: 0; z-index: 10; background: var(--bg); max-height: none; overflow: visible; padding: 0; border-bottom: 1px solid var(--line); margin: 0 calc(-1 * var(--pad)); }
+  .toc > .kick { display: none; }
+  .toc details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 var(--pad); cursor: pointer; font-size: 15px; font-weight: 700; list-style: none; }
+  .toc details > summary::-webkit-details-marker { display: none; }
+  .toc details > summary::after { content: "▾"; color: var(--muted); }
+  .toc details[open] > summary::after { content: "▴"; }
+  .toc details > ol { max-height: 60vh; overflow-y: auto; padding: 0 var(--pad) 14px; margin: 0; }
+  .toc ol ol a, .toc > ol a { display: inline-block; padding: 6px 0; }
+  .doc { max-width: none; }
+  html { scroll-padding-top: 60px; }
+}
+@media (max-width: 760px) {
+  .title h1 { font-size: 30px; }
+  .ph { font-size: 25px; }
+  .terms { grid-template-columns: 1fr; gap: 2px; }
+  .terms dd { margin-bottom: 10px; }
+  th .long { display: none; } th .short { display: inline; }
+  .doc table { font-size: 13px; }
+}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <div class="title">
+    <h1><span lang="zh-CN">这些数字是怎么算的</span><span lang="en">How the numbers are worked out</span></h1>
+    <p lang="zh-CN">一千多名单打球员的评分、曲线和比赛模拟，都出自同一套评分模型。先看第一部分的几条要点，想深究再往下读。</p>
+    <p lang="en">The ratings, curves and match simulations for more than a thousand singles players all come from one rating model. The first part has the main points; read on for the detail.</p>
+  </div>
+  <div class="layout">
+    <nav class="toc" id="toc" aria-label="目录"><p class="kick"><span lang="zh-CN">目录</span><span lang="en">CONTENTS</span></p><ol><li><a href="#key"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></a></li><li><a href="#rating"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></a><ol><li><a href="#update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></a></li><li><a href="#score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></a></li><li><a href="#uncertainty"><span lang="zh-CN">不确定度</span><span lang="en">Uncertainty</span></a></li><li><a href="#live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></a></li><li><a href="#eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></a></li><li><a href="#gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></a></li><li><a href="#vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></a></li><li><a href="#strong-eras"><span lang="zh-CN">强者集中的时代，其他人会被低估吗？</span><span lang="en">Are players in strong eras underrated?</span></a></li></ol></li><li><a href="#rally-vs-result"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></a><ol><li><a href="#forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></a></li><li><a href="#match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></a></li><li><a href="#why-rallies"><span lang="zh-CN">按回合预测更准的原因</span><span lang="en">Why rallies forecast better</span></a></li><li><a href="#gap-source"><span lang="zh-CN">两种算法差额的来源</span><span lang="en">Where the gap comes from</span></a></li><li><a href="#lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></a></li><li><a href="#rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></a></li><li><a href="#no-conversion"><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></a></li></ol></li><li><a href="#simulate"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></a></li><li><a href="#limits"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></a></li><li><a href="#data"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></a></li></ol></nav>
+    
+<article class="doc" id="doc">
+<section class="part" id="key"><p class="pn">1</p><h2 class="ph"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></h2>
+    <div class="callout keys">
+      <p class="kh"><span lang="zh-CN">要点</span><span lang="en">Key points</span></p>
+      <ul>
+        <li lang="zh-CN">评分看每场打得多好：拿了多少回合，换算成能赢几成，不只看输赢。</li>
+        <li lang="en">A rating tracks how well each match was played, not just who won: the share of rallies won, turned into how often that would win.</li>
+        <li lang="zh-CN">实线是事后回看，看球员当年有多强；虚线是当时的判断，看赛前预测。</li>
+        <li lang="en">The solid line looks back and shows how strong a player was; the dashed line is the judgment at the time and gives the pre-match forecast.</li>
+        <li lang="zh-CN">"相对同时代"是比当时前 20 名的平均高出多少，再按时代校正，不同年代可以放在一起比。差 100 分约 64% 胜率，差 400 分约 91%。</li>
+        <li lang="en">"vs. era top 20" is how far a player sits above the average of that era's top 20, corrected for era, so different decades can share one chart. 100 points is about a 64% win rate, 400 about 91%.</li>
+        <li lang="zh-CN">差几十分说明不了谁更强，顶尖球员的评分有 65–75 分的标准差。</li>
+        <li lang="en">A few dozen points don't settle who was stronger: top players' ratings carry a standard deviation of 65–75 points.</li>
+        <li lang="zh-CN">这是实力估计，不是 BWF 排名：不看参赛多少站、什么级别。</li>
+        <li lang="en">This estimates strength. It isn't the BWF ranking, and it ignores how many events a player entered and at what level.</li>
+      </ul>
+    </div>
+<h3 id="gap-table"><span lang="zh-CN">分差对照</span><span lang="en">What a gap means</span></h3>
+<div class="tw"><table class="tbl" id="odds"><thead><tr><th><span lang="zh-CN">分差</span><span lang="en">Gap</span></th><th class="num"><span lang="zh-CN">胜率</span><span lang="en">Win rate</span></th><th class="num"><span lang="zh-CN">男单名次</span><span lang="en">MS rank</span></th><th class="num"><span lang="zh-CN">女单名次</span><span lang="en">WS rank</span></th></tr></thead><tbody><tr><td colspan="4" class="muted"><span lang="zh-CN">正在读取…</span><span lang="en">Loading…</span></td></tr></tbody></table></div>
+<p class="cap" lang="zh-CN">分差是比当月前 20 名的平均水平高或低多少，胜率是对这个平均水平的胜率。名次按本站评分排，不是 BWF 世界排名，取 2008–2026 年间一半月份落在其中的区间。</p>
+<p class="cap" lang="en">The gap is how far a score sits above or below that month's top-20 average, and the win rate is the chance of beating that average player. Ranks follow this site's ratings, not the BWF world ranking; each cell is the range the rank fell in for half the months from 2008 to 2026.</p>
+<h3 id="terms"><span lang="zh-CN">图上的几个词</span><span lang="en">Words on the charts</span></h3>
+<dl class="terms">
+<dt><span lang="zh-CN">平滑评分（实线）</span><span lang="en">Smoothed rating (solid line)</span></dt><dd lang="zh-CN">把之后的比赛也用上，事后回看，看生涯全貌用它。</dd><dd lang="en">Also uses later matches and looks back. Read careers from it.</dd>
+<dt><span lang="zh-CN">实时评分（虚线）</span><span lang="en">Live rating (dashed line)</span></dt><dd lang="zh-CN">只用当时打完的比赛，一段时间的超常发挥或低迷在虚线上看得更清楚。</dd><dd lang="en">Knows only the matches played up to that point, so a hot streak or a slump stands out more on it.</dd>
+<dt><span lang="zh-CN">不确定范围</span><span lang="en">Uncertainty</span></dt><dd lang="zh-CN">上下一个标准差。比赛少就宽，生涯最后一段后面没有比赛可借，也会变宽。曲线断开是一年以上没比赛。</dd><dd lang="en">One standard deviation either way. It widens when a player has few matches, and at the end of a career, where no later matches can correct it. A break in a line means more than a year without a match.</dd>
+<dt><span lang="zh-CN">维基补录</span><span lang="en">Added from Wikipedia</span></dt><dd lang="zh-CN">1980–2006 年的赛果从维基百科补录，只计胜负，所以不确定范围更宽。</dd><dd lang="en">Results from 1980–2006 come from Wikipedia and count wins and losses only, so the uncertainty is wider.</dd>
+<dt><span lang="zh-CN">按年龄</span><span lang="en">By age</span></dt><dd lang="zh-CN">曲线按球员当时的年龄排开，能看出不同年代的人在同一年龄打到什么水平。出生日期取自 Wikidata 和维基百科，1,072 名球员里有 1,048 人查得到；查不到的不画。只知道出生年份的，按当年 7 月 1 日算。</dd><dd lang="en">Curves line up by each player's age at the time, so you can see what level players of different eras reached at the same age. Birth dates come from Wikidata and Wikipedia and cover 1,048 of the 1,072 players; anyone without one is left out. A date known only to the year counts as 1 July.</dd>
+<dt><span lang="zh-CN">最好两年平均</span><span lang="en">Best two years</span></dt><dd lang="zh-CN">连续 24 个月的平均，没比赛的月份取前后两场之间的值，中间断了一年以上的不算；没有完整两年的，取最长的一段，标 *。</dd><dd lang="en">The mean over 24 consecutive months, where a month without matches takes the value between the matches on either side, and a stretch with a gap of over a year doesn't count. A player without two full years gets their longest stretch, marked *.</dd>
+<dt><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></dt><dd lang="zh-CN">同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。见<a href="#gap-source">两种算法差额的来源</a>。</dd><dd lang="en">How much more often, per match, a player wins than others with the same rally share (shown only with at least 50 rally-scoring matches). See <a href="#gap-source">where the gap comes from</a>.</dd>
+<dt><span lang="zh-CN">按年龄的一般走势</span><span lang="en">The usual path by age</span></dt><dd lang="zh-CN">球员页上，同年龄、同水平、后来还在打的球员，从选定的那个月起一般怎么走。深色里有一半人，浅色里有八成人。</dd><dd lang="en">On a player's page: how players of the same age and level who kept playing usually went on from the chosen month. Half of them stay inside the darker band, eight in ten inside the lighter one.</dd>
+</dl>
+</section>
+
+<section class="part" id="rating"><p class="pn">2</p><h2 class="ph"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></h2>
+<p class="lede" lang="zh-CN">评分用 Glicko-2 算，刻度和国际象棋的 Elo 一样。男单和女单分开算，不互相比较。</p>
+<p class="lede" lang="en">Ratings come from Glicko-2, on the same scale as chess Elo. Men's and women's singles are rated separately and can't be compared with each other.</p>
+
+      <h2 id="update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></h2>
+      <p lang="zh-CN">赛前，模型按两人的评分算出各自能赢几成。赛后看这场实际打得怎样：比预期好就加分，比预期差就扣分，差得越多，改得越多。爆冷赢下高分对手涨得多，赢下低分对手只涨一点。</p>
+      <p lang="en">Before a match, the model works out each player's chance of winning from the two ratings. Afterwards it looks at how the match actually went: better than expected earns points, worse costs points, and the bigger the miss, the bigger the change. Upset a much higher-rated opponent and you gain a lot; beat a lower-rated one and you gain a little.</p>
+      <p lang="zh-CN">同一天的比赛都用当天开赛前的评分预测，当天打完再一起更新。新人从 1500 分左右起步，从资格赛或低级别赛事进来的新人起点更低。</p>
+      <p lang="en">All matches on one day are forecast from the ratings at the start of that day, and the ratings update together once the day is over. Newcomers start around 1500; those who arrive through qualifying or lower-tier events start lower.</p>
+
+      <h2 id="score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></h2>
+      <p lang="zh-CN">"打得怎样"不只看输赢。先算这名球员拿下了多大比例的回合，再换算成：每一分都有这个胜率的人，赢下整场的概率是多少。改分用的是这个数。</p>
+      <p lang="en">"How the match went" means more than who won. The model takes the share of rallies the player won and asks: if someone won every rally with that probability, how often would they win the whole match? That number drives the update.</p>
+      <p lang="zh-CN">男单完全按回合；女单按回合占八成，按胜负占两成。2006 年以前是发球得分制，局分不代表回合数，只看胜负。两种算法差在哪，见<a href="#rally-vs-result">按回合与按胜负</a>。</p>
+      <p lang="en">Men's singles counts rallies only; women's singles counts rallies at 80% and the result at 20%. Before 2006, under side-out scoring, game scores don't reflect rallies, so only the result counts. For how the two methods differ, see <a href="#rally-vs-result">Rallies vs. results</a>.</p>
+
+      <h2 id="uncertainty"><span lang="zh-CN">不确定度</span><span lang="en">Uncertainty</span></h2>
+      <p lang="zh-CN">每名球员除了评分，还有一个不确定度。两场比赛隔得越久，它涨得越多，最多涨回新人的水平。不确定度大时，下一场结果的分量更重，评分改得更快，赛前预测也更保守，往 50% 靠。</p>
+      <p lang="en">Besides a rating, each player carries an uncertainty. The longer the wait between two matches, the more it grows, up to a newcomer's level. When it's high, the next result weighs more, the rating moves faster, and the pre-match forecast turns cautious, closer to 50%.</p>
+      <p lang="zh-CN">图上的阴影就来自它：比赛少、停赛久，阴影变宽。实线的阴影到生涯最后一段会突然变宽，因为后面没有比赛帮它修正，最后一点就等于实时评分的不确定度。</p>
+      <p lang="en">The shading on the chart comes from it: few matches or a long break make it wider. The solid line's shading flares out at the end of a career because no later matches can correct it there; the last point equals the live rating's uncertainty.</p>
+      <div class="callout">
+        <p lang="zh-CN"><b>阴影只是示意，不是严格的置信区间。</b>相邻月份的误差相关，有共同对手的球员误差也相关，所以不能拿两条阴影重不重叠来判断谁更强。</p>
+        <p lang="en"><b>Treat the shading as a guide, not a strict confidence interval.</b> Errors in neighbouring months are correlated, and so are the errors of players with common opponents, so overlapping shading can't tell you who was stronger.</p>
+      </div>
+
+      <h2 id="live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></h2>
+      <p lang="zh-CN">虚线是实时评分，每个比赛日打完就更新一次，只知道当时为止的比赛。实线是平滑评分：在实时评分上倒着再修正一遍，把之后的比赛也用上。</p>
+      <p lang="en">The dashed line is the live rating. It updates after every match day and knows only the matches played so far. The solid line is the smoothed rating: a second, backward pass over the live ratings that also uses later matches.</p>
+      <div class="callout">
+        <p lang="zh-CN"><b>看一名球员当年到底有多强，用实线。想知道当时的赛前预测，用虚线。</b></p>
+        <p lang="en"><b>To judge how strong a player really was in a given year, read the solid line. To see the forecast as it stood back then, read the dashed line.</b></p>
+      </div>
+      <p lang="zh-CN">1980 年数据刚开始时人人从 1500 分起步，所以虚线头一两年偏低。</p>
+      <p lang="en">Everyone starts at 1500 when the data begin in 1980, so the dashed line runs low for the first year or two.</p>
+
+      <h2 id="eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></h2>
+      <p lang="zh-CN">不同年代的评分不能直接比，一起比赛的人不一样，计分方式也不一样。每个月取当时在役的前 20 名（这个月前后一年内有比赛），算出平均评分当作基线。球员的评分减去基线，就是"高出同期前 20"的分数。</p>
+      <p lang="en">Ratings from different decades can't be compared directly: the opponents differ, and so does the scoring. Each month the model takes the top 20 active players (active means a match within a year either side) and uses their average rating as a baseline. A player's rating minus that baseline is their score "above the era's top 20".</p>
+      <p lang="zh-CN">还要做一步时代校正。同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前评分只看胜负，之后评分随回合占比变动，分差被压缩。所以在每个时代里，拿实际胜负去拟合模型给的胜率，得到一个系数，把"相对同时代"乘上它。系数大于 1，说明热门实际赢得比模型说的更多。</p>
+      <p lang="en">One more step corrects for era. The same gap turns into wins at different rates in different eras: before 2006 ratings moved on results alone, and since then they follow rally share, which squeezes the gaps. So within each era the model fits actual results against its own win probabilities, gets a factor, and multiplies the relative score by it. A factor above 1 means favourites won more often than the model said.</p>
+      <div class="tablewrap">
+        <table class="board plain" id="erafactors">
+          <thead><tr><th><span lang="zh-CN">时代系数</span><span lang="en">Era factor</span></th><th class="num"><span lang="zh-CN">发球得分制时代</span><span lang="en">Side-out era</span></th><th class="num"><span lang="zh-CN">回合制时代</span><span lang="en">Rally era</span></th></tr></thead>
+          <tbody>
+            <tr><td><span lang="zh-CN">按回合 · 男单</span><span lang="en">By rallies · Men</span></td><td class="num">0.93</td><td class="num">1.22</td></tr>
+            <tr><td><span lang="zh-CN">按回合 · 女单</span><span lang="en">By rallies · Women</span></td><td class="num">1.04</td><td class="num">1.26</td></tr>
+            <tr><td><span lang="zh-CN">按胜负 · 男单</span><span lang="en">By results · Men</span></td><td class="num">0.93</td><td class="num">0.93</td></tr>
+            <tr><td><span lang="zh-CN">按胜负 · 女单</span><span lang="en">By results · Women</span></td><td class="num">1.04</td><td class="num">1.01</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="cap" lang="zh-CN">两种算法的系数各自对应自己的评分，不能拿来直接比。2006 年 8 月到 2008 年 8 月逐步过渡。选"原始评分"时不做校正。</p>
+      <p class="cap" lang="en">Each set belongs to its own ratings, so don't compare them across methods. From August 2006 to August 2008 the factor shifts gradually. With "Raw rating" chosen, no correction applies.</p>
+      <p lang="zh-CN">这个系数是用赛前的实时评分拟合的，乘的却是平滑评分。我们检验过要不要再扣掉实时评分的噪声：拿实力已知的模拟球员跑一遍，扣了反而偏高，不扣更接近真值，所以不扣。</p>
+      <p lang="en">The factor is fitted on pre-match live ratings but applied to smoothed ratings. We tested whether to take out the live ratings' noise first. On simulated players of known strength, that correction overshot, and leaving it out came closer to the truth, so we leave it out.</p>
+
+      <h2 id="gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></h2>
+      <div class="callout">
+        <p lang="zh-CN"><b>校正后的分差可以直接换算成胜率：差 100 分约 64%，差 400 分约 91%。</b>刻度和 Elo 一样。</p>
+        <p lang="en"><b>A corrected gap converts straight into a win rate: 100 points is about 64%, 400 points about 91%.</b> The scale is the same as Elo's.</p>
+      </div>
+      <p lang="zh-CN">比的是同期前 20 名的平均水平，不是第 20 名，0 分就是这个平均水平。巅峰期的林丹（按回合 +395），对上当时前 20 名的平均水平，十场大约能赢九场。</p>
+      <p lang="en">The yardstick is the average of the era's top 20, not the 20th player, and 0 means exactly that average. Lin Dan at his peak (+395 by rallies) would beat that average player about nine times in ten.</p>
+      <p lang="zh-CN">大致名次的算法：2008 年 9 月到 2026 年 11 月，每个月把在役球员按"相对同时代"从高到低排，看这个分数能排第几。名次每个月有起伏，取一半月份落在其中的区间。在役指前后一年内有比赛，只算生涯至少 30 场正赛的球员，按回合计算。这是按本页评分排的名次，不是 BWF 世界排名。完整的对照表在本页<a href="#gap-table">开头</a>。</p>
+      <p lang="en">Rough ranks: for every month from September 2008 to November 2026, we sort the active players by relative score and see where a given score would land. Ranks move around from month to month, so each figure is the range the rank fell in for half the months. Active means a match within a year either side; only players with at least 30 main-draw matches count, on the rally basis. These ranks follow this page's ratings, not the BWF world ranking. The full table is at the <a href="#gap-table">top of this page</a>.</p>
+
+      <h2 id="vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></h2>
+      <p lang="zh-CN">两者排的东西不一样，所以常有出入：</p>
+      <p lang="en">The two rank different things, so they often disagree:</p>
+      <div class="tablewrap">
+        <table class="board plain" id="bwf">
+          <thead><tr><th></th><th><span lang="zh-CN">BWF 世界排名</span><span lang="en">BWF ranking</span></th><th><span lang="zh-CN">本页名次</span><span lang="en">Ranks here</span></th></tr></thead>
+          <tbody>
+            <tr><td><span lang="zh-CN">排的是</span><span lang="en">Ranks</span></td><td><span lang="zh-CN">积分</span><span lang="en">Points</span></td><td><span lang="zh-CN">实力估计</span><span lang="en">Estimated strength</span></td></tr>
+            <tr><td><span lang="zh-CN">依据</span><span lang="en">Based on</span></td><td><span lang="zh-CN">大致取过去 52 周里成绩最好的 10 站，按赛事级别和打到第几轮给分</span><span lang="en">Roughly the best 10 tournaments of the last 52 weeks, scored by event level and how far they got</span></td><td><span lang="zh-CN">只看比赛结果和比分，用事后回看的平滑评分</span><span lang="en">Results and scores only, on the smoothed rating, which looks back</span></td></tr>
+            <tr><td><span lang="zh-CN">参赛多、去大赛多</span><span lang="en">More events, more big ones</span></td><td><span lang="zh-CN">积分就高</span><span lang="en">Points go up</span></td><td><span lang="zh-CN">不管打了多少站、是什么级别</span><span lang="en">Ignores how many events and at what level</span></td></tr>
+            <tr><td><span lang="zh-CN">伤停后复出</span><span lang="en">Injury layoff</span></td><td><span lang="zh-CN">伤停时积分会掉，复出头几个月排名很低</span><span lang="en">Points drop; the rank sits low for the first months back</span></td><td><span lang="zh-CN">受的影响小得多</span><span lang="en">Barely moves</span></td></tr>
+            <tr><td><span lang="zh-CN">参赛少、只打大赛</span><span lang="en">Few events, mostly big ones</span></td><td><span lang="zh-CN">偏低</span><span lang="en">Low</span></td><td><span lang="zh-CN">可能更高</span><span lang="en">May be higher</span></td></tr>
+            <tr><td><span lang="zh-CN">参赛很多、常进八强但很少夺冠</span><span lang="en">Many events, often quarter-finals, few titles</span></td><td><span lang="zh-CN">可能比本页高</span><span lang="en">May be higher than here</span></td><td><span lang="zh-CN">可能更低</span><span lang="en">May be lower</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="strong-eras"><span lang="zh-CN">强者集中的时代，其他人会被低估吗？</span><span lang="en">Are players in strong eras underrated?</span></h2>
+      <p lang="zh-CN">比如林丹、李宗伟统治的那几年，一直排在他们后面的人。</p>
+      <p lang="en">Take the players who stayed behind Lin Dan and Lee Chong Wei during the years those two dominated.</p>
+      <div class="callout">
+        <p lang="zh-CN"><b>评分本身基本不会。"相对同时代"会被压低 10–20 分，只影响分数很接近的名次。</b></p>
+        <p lang="en"><b>Their ratings mostly aren't. The relative score dips by 10–20 points, which matters only for ranks that are already very close.</b></p>
+      </div>
+      <p lang="zh-CN"><b>评分本身基本不会。</b>改分看的是结果和赛前预期之差。碰上分高得多的对手，模型本来就预期你输，输了只扣一点；男单按回合计算时，19-21、19-21 这种惜败还可能加分。被挡在决赛门外，丢的是冠军，不是评分。</p>
+      <p lang="en"><b>Their ratings, mostly not.</b> A rating moves by the gap between the result and the pre-match expectation. Against a much higher-rated opponent the model already expects you to lose, so a loss costs little; in men's singles, counted by rallies, a narrow 19-21, 19-21 loss can even earn points. Being kept out of finals costs a player titles, while the rating holds.</p>
+      <p lang="zh-CN">谌龙是个例子。2011–2013 年他排在李宗伟、林丹之后，是第 3 名，评分大多在 2373–2389 之间，离他 2015 年的巅峰 2410 只差 21–37 分。他的"相对同时代"从 2012 年 8 月的 +257 涨到 2015 年 5 月的 +290，几乎全是他自己评分上涨带来的；倒推出的前 20 基线，两个时间点都在 2170 上下。</p>
+      <p lang="en">Chen Long is one example. In 2011–2013 he was No. 3 behind Lee Chong Wei and Lin Dan, rated mostly between 2373 and 2389, only 21–37 points below his 2015 peak of 2410. His relative score rose from +257 in August 2012 to +290 in May 2015, almost all of it from his own rating going up; the top-20 baseline you can work back from it sat around 2170 at both points.</p>
+      <p lang="zh-CN"><b>"相对同时代"会被压低一点。</b>基线是前 20 名的平均，林丹、李宗伟也在里面，而且远高于其他人，会把平均抬高。男单 2008–2014 年，前两名把基线抬高了约 52 分；2015 年以后约 36 分。所以那几年的其他球员，比别的年代多被压低 10–20 分。顶尖球员平滑评分的标准差约 65–75 分，这点差距只会影响分数很接近的名次。</p>
+      <p lang="en"><b>The relative score does dip a little.</b> The baseline is the average of the top 20, Lin and Lee included, and with ratings far above everyone else they pull that average up. In men's singles from 2008 to 2014 the top two raised the baseline by about 52 points; from 2015 on, by about 36. So the other players of those years lose 10–20 points more than they would in another era. Top players' smoothed ratings carry a standard deviation of about 65–75 points, so this only matters for ranks that are already very close.</p>
+      <p lang="zh-CN">谌龙和桃田、安赛龙可以拿来验证。排行榜上谌龙 +290，桃田 +307，安赛龙 +384。把基线换成不受林丹、李宗伟影响的第 5–24 名平均，三人都上调 60–70 分，谌龙仍比桃田低约 16 分、比安赛龙低约 84 分，名次不变。直接比评分也一样：谌龙巅峰 2410，桃田 2435，安赛龙 2519。所以谌龙排在两人后面，不是因为同时代有林李，是他自己的评分低一些：和桃田的差距在标准差以内，和安赛龙的差距是实打实的。</p>
+      <p lang="en">Chen Long, Momota and Axelsen make a good check. On the leaderboard Chen Long has +290, Momota +307 and Axelsen +384. Swap the baseline for the average of ranks 5–24, which Lin and Lee don't touch, and all three move up 60–70 points; Chen Long still trails Momota by about 16 and Axelsen by about 84, and the order stays the same. Raw ratings agree: Chen Long peaked at 2410, Momota at 2435, Axelsen at 2519. So Chen Long ranks behind the two on his own lower rating, and sharing an era with Lin and Lee has little to do with it. His gap to Momota sits within one standard deviation; his gap to Axelsen is real.</p>
+      <p lang="zh-CN"><b>上升期的虚线会偏低。</b>实时评分只用当时打完的比赛，球员变强以后要过一阵才追得上。这和年代强弱无关，所有上升期的球员都一样。看生涯用实线。</p>
+      <p lang="en"><b>The dashed line runs low while a player is rising.</b> The live rating uses only the matches played so far, so it needs a while to catch up once a player gets stronger. Era strength plays no part here; every rising player shows the same lag. Read careers from the solid line.</p>
+
+      
+</section>
+
+<section class="part" id="rally-vs-result"><p class="pn">3</p><h2 class="ph"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></h2>
+    <p class="lede" lang="zh-CN">按回合把每场比赛换算成"这样的发挥能赢几成"，按胜负只认结果。按回合预测未来比赛更准。对顶尖球员，两者的差额大部分来自险胜的记账方式，任何球员在同样的回合占比下都会有；剩下一小部分才是球员自己的"转化能力"，它不大，也不太稳定。林丹和李宗伟的高下之分，恰好落在这一小部分上。</p>
+    <p class="lede" lang="en">By rallies turns each match into "how often would this performance win"; by results counts only the outcome. By rallies forecasts future matches better. For top players, most of the gap between the two comes from how close wins get booked, which any player with the same rally share would get. The small remainder is a player's own "conversion", and it is small and unstable. Whether Lin Dan or Lee Chong Wei comes out ahead turns on exactly that remainder.</p>
+
+    <section class="prose">
+      <h2 id="forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></h2>
+      <div class="callout">
+        <p lang="zh-CN"><b>按回合是预测，往前看：下一场谁会赢。</b>它看的是"打得多好"，每场拿了多少回合，换算成这样的发挥能赢几成。预测未来的比赛，它最准，赛事预测用的就是它。</p>
+        <p lang="en"><b>By rallies is a forecast. It looks ahead: who wins the next match?</b> It measures how well someone played, taking the rallies won in each match and turning them into how often that performance would win. For future matches it is the most accurate, and the tournament forecasts use it.</p>
+        <p lang="zh-CN"><b>按胜负是反馈，往回看：他到底赢了多少。</b>它只认输赢，是对战绩的评价。</p>
+        <p lang="en"><b>By results is a verdict. It looks back: how much did they actually win?</b> It counts wins and losses only, a judgment on the record.</p>
+      </div>
+      <p lang="zh-CN">赛前还是赛后，是另一回事，看的是线。虚线是实时评分，只用当时打完的比赛；实线是平滑评分，把之后的比赛也用上，是事后回看。两组区别互不相干，合起来是四种看法：</p>
+      <p lang="en">Before or after the fact is a separate question, and the lines answer it. The dashed line is the live rating, built only from matches played so far; the solid line is the smoothed rating, which also uses later matches and looks back. The two choices don't depend on each other, so together they give four views:</p>
+      <div class="tablewrap">
+        <table class="board plain" id="views">
+          <thead><tr><th></th><th><span lang="zh-CN">赛前（虚线，实时评分）</span><span lang="en">Before the match (dashed, live)</span></th><th><span lang="zh-CN">事后回看（实线，平滑评分）</span><span lang="en">In hindsight (solid, smoothed)</span></th></tr></thead>
+          <tbody>
+            <tr><td><b><span lang="zh-CN">按回合：预测</span><span lang="en">By rallies: forecast</span></b></td><td><span lang="zh-CN">赛事预测用的就是这个</span><span lang="en">What the tournament forecasts use</span></td><td><span lang="zh-CN">当时打得多好</span><span lang="en">How well they played then</span></td></tr>
+            <tr><td><b><span lang="zh-CN">按胜负：反馈</span><span lang="en">By results: verdict</span></b></td><td><span lang="zh-CN">也能预测，但不如按回合准</span><span lang="en">Also forecasts, less accurately</span></td><td><span lang="zh-CN">当时赢得多不多</span><span lang="en">How much they won then</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p lang="zh-CN">林丹和李宗伟就是一例。两人都用实线回看：按回合，李宗伟的巅峰略高（+415 对 +395）；按胜负，林丹更高（+441 对 +404）。打得多好和赢得多少，结论可以不一样。</p>
+      <p lang="en">Lin Dan and Lee Chong Wei show the difference. Looking back at both on the solid line: by rallies, Lee's peak is a little higher (+415 to +395); by results, Lin's is higher (+441 to +404). How well you played and how much you won can point different ways.</p>
+    </section>
+
+    <section class="prose">
+      <h2 id="match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></h2>
+      <p lang="zh-CN">评分每场更新一次：赛前模型给出预期胜率，赛后看这场"记几分"，评分按两者之差调整。差别只在"记几分"：</p>
+      <p lang="en">The rating updates once per match. Before it, the model gives an expected win rate; after it, the match earns a score, and the rating moves by the difference. The two methods differ only in that score:</p>
+      <div class="formula"><span lang="zh-CN">记分 = (1 − w) × 胜负 + w × 按回合占比推算的胜率</span><span lang="en">score = (1 − w) × result + w × win rate implied by rally share</span></div>
+      <p lang="zh-CN"><b>胜负</b>赢记 1、输记 0。<b>按回合占比推算的胜率</b>是：假设每一分互相独立，一个每分胜率等于这场实际回合占比的球员，在 21 分三局两胜下赢下整场的概率。w = 1 就是"按回合"，w = 0 就是"按胜负"。现行模型男单 w = 1，女单 w = 0.8。2006 年以前是发球得分制，局分不代表回合数，两种算法都只看胜负，所以 2006 年以前的球员两种算法几乎一样。</p>
+      <p lang="en"><b>Result</b> is 1 for a win and 0 for a loss. <b>Win rate implied by rally share</b>: assume every rally is independent, take a player whose chance of winning each rally equals this match's actual rally share, and work out how often they would win a best-of-three match to 21. w = 1 means by rallies, w = 0 by results. The current model uses w = 1 for men's singles and w = 0.8 for women's. Before 2006, side-out scoring meant game scores didn't reflect rallies, so both methods count results only, and players from before 2006 come out almost the same either way.</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="examples">
+        <thead><tr><th title="赢家视角的比分" data-en-title="Score (winner first)"><span class="long"><span lang="zh-CN">赢家视角的比分</span><span lang="en">Score (winner first)</span></span><span class="short"><span lang="zh-CN">比分</span><span lang="en">Score</span></span></th><th class="num" title="回合占比" data-en-title="Rally share"><span class="long"><span lang="zh-CN">回合占比</span><span lang="en">Rally share</span></span><span class="short"><span lang="zh-CN">回合占比</span><span lang="en">Share</span></span></th><th class="num" title="按回合（w = 1）" data-en-title="By rallies (w = 1)"><span class="long"><span lang="zh-CN">按回合（w = 1）</span><span lang="en">By rallies (w = 1)</span></span><span class="short"><span lang="zh-CN">按回合</span><span lang="en">w = 1</span></span></th><th class="num" title="女单现行（w = 0.8）" data-en-title="WS now (w = 0.8)"><span class="long"><span lang="zh-CN">女单现行（w = 0.8）</span><span lang="en">WS now (w = 0.8)</span></span><span class="short"><span lang="zh-CN">女单 0.8</span><span lang="en">w = 0.8</span></span></th><th class="num" title="按胜负（w = 0）" data-en-title="By results (w = 0)"><span class="long"><span lang="zh-CN">按胜负（w = 0）</span><span lang="en">By results (w = 0)</span></span><span class="short"><span lang="zh-CN">按胜负</span><span lang="en">w = 0</span></span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="cap" lang="zh-CN">以 21-19 21-19 为例：赢家拿到 52.5% 的回合，每分胜率 52.5% 的球员大约能赢下 69% 的比赛，所以按回合只记 0.69。15-21 21-19 21-19 的赢家回合占比不到一半，按回合记 0.43，相当于"这场发挥略逊，但赢了"。</p>
+    <p class="cap" lang="en">Take 21-19 21-19: the winner took 52.5% of the rallies, and a player who wins 52.5% of rallies wins about 69% of matches, so by rallies the match scores only 0.69. In 15-21 21-19 21-19 the winner took under half the rallies and scores 0.43 by rallies, roughly "played a bit worse, but won".</p>
+    <div class="callout">
+      <p lang="zh-CN"><b>谁赢的险仗多，按胜负对他有利；谁输的险仗多，按回合对他有利。</b>大比分的比赛，两种算法都记 1，没有差别。</p>
+      <p lang="en"><b>Win a lot of close matches and by results favours you; lose a lot of them and by rallies does.</b> A lopsided win scores 1 under both methods, so it makes no difference.</p>
+    </div>
+
+    <section class="prose">
+      <h2 id="why-rallies"><span lang="zh-CN">按回合预测更准的原因</span><span lang="en">Why rallies forecast better</span></h2>
+      <p lang="zh-CN">如果每一分真的只取决于两人的每分胜率，那么"赢了多少分、输了多少分"已经包含了这场比赛关于实力的全部信息，谁先拿到 21 分不再提供额外信息。关键分落在哪一边的运气，按胜负会全部记进评分，按回合会滤掉。</p>
+      <p lang="en">If every rally really depended only on the two players' per-rally chances, then the rallies won and lost would already hold everything a match says about strength, and who reached 21 first would add nothing. By results books all the luck of which side the key points fell to; by rallies filters it out.</p>
+      <p lang="zh-CN">回测：2018 年 1 月到 2026 年 7 月，每场比赛只用赛前已有的结果预测，男单 11,593 场、女单 9,532 场。只改 w，其他参数不变。这张表和这一部分最后的转化能力检验是在团体赛加入评分之前算的。对数损失越低越好。</p>
+      <p lang="en">Backtest: January 2018 to July 2026, each match forecast only from results available beforehand, 11,593 men's and 9,532 women's matches. Only w changes; every other parameter stays fixed. This table and the conversion test at the end of this part date from before team events joined the ratings. Lower log loss is better.</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain">
+        <thead><tr><th>w</th><th class="num" title="男单对数损失" data-en-title="MS log loss"><span class="long"><span lang="zh-CN">男单对数损失</span><span lang="en">MS log loss</span></span><span class="short"><span lang="zh-CN">男单损失</span><span lang="en">MS loss</span></span></th><th class="num" title="男单猜中率" data-en-title="MS accuracy"><span class="long"><span lang="zh-CN">男单猜中率</span><span lang="en">MS accuracy</span></span><span class="short"><span lang="zh-CN">男单猜中</span><span lang="en">MS acc.</span></span></th><th class="num" title="女单对数损失" data-en-title="WS log loss"><span class="long"><span lang="zh-CN">女单对数损失</span><span lang="en">WS log loss</span></span><span class="short"><span lang="zh-CN">女单损失</span><span lang="en">WS loss</span></span></th><th class="num" title="女单猜中率" data-en-title="WS accuracy"><span class="long"><span lang="zh-CN">女单猜中率</span><span lang="en">WS accuracy</span></span><span class="short"><span lang="zh-CN">女单猜中</span><span lang="en">WS acc.</span></span></th></tr></thead>
+        <tbody>
+          <tr><td>0<span lang="zh-CN">（按胜负）</span><span lang="en"> (by results)</span></td><td class="num">0.5779</td><td class="num">69.6%</td><td class="num">0.4921</td><td class="num">75.7%</td></tr>
+          <tr><td>0.25</td><td class="num">0.5705</td><td class="num">69.9%</td><td class="num">0.4870</td><td class="num">76.0%</td></tr>
+          <tr><td>0.5</td><td class="num">0.5653</td><td class="num">70.1%</td><td class="num">0.4840</td><td class="num">76.0%</td></tr>
+          <tr><td>0.75</td><td class="num">0.5622</td><td class="num">70.3%</td><td class="num"><b>0.4828</b></td><td class="num">76.2%</td></tr>
+          <tr><td>1<span lang="zh-CN">（按回合）</span><span lang="en"> (by rallies)</span></td><td class="num"><b>0.5609</b></td><td class="num">70.1%</td><td class="num">0.4832</td><td class="num">76.1%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="cap" lang="zh-CN">男单完全按回合最好；女单 0.75 左右最好，说明女单的胜负里还有一点回合占比没有包含的信息。女单原来用的 0.6 是 2018–2021 年选出来的，和 0.75 只差约 0.0005；2026 年 12 月加入团体赛后重新调参，女单改成 0.8，在 2022–2026 年的三段检验里都比 0.6 好约 0.002。</p>
+    <p class="cap" lang="en">Men's singles does best on rallies alone. Women's does best around 0.75, so women's results carry a little information that rally share misses. The old women's value of 0.6 was picked on 2018–2021 and trails 0.75 by only about 0.0005; after team events were added in December 2026, a re-tune moved women's to 0.8, which beat 0.6 by about 0.002 in each of the three test windows from 2022 to 2026.</p>
+
+    <section class="prose">
+      <h2 id="gap-source"><span lang="zh-CN">两种算法差额的来源</span><span lang="en">Where the gap comes from</span></h2>
+      <p lang="zh-CN">按胜负比按回合多记给一名球员的，就是每场的"胜负 − 按回合推算的胜率"。下图把所有回合制比赛按回合占比分组，比较实际胜率和公式胜率。</p>
+      <p lang="en">What by results credits a player beyond by rallies is, match by match, "result − win rate implied by rallies". The chart groups every rally-scoring match by rally share and compares the actual win rate with the formula.</p>
+    </section>
+    <div class="ctl">
+      <div class="seg" role="group" aria-label="解析的项目" data-en-aria="Event">
+        <button id="a-ms" aria-pressed="true"><span lang="zh-CN">男单</span><span lang="en">Men</span></button>
+        <button id="a-ws" aria-pressed="false"><span lang="zh-CN">女单</span><span lang="en">Women</span></button>
+      </div>
+    </div>
+    <div class="chartbox" id="binbox">
+      <p class="legend"><span><i class="ln"></i><span lang="zh-CN">公式：每分胜率为横轴数值的球员能赢几成</span><span lang="en">Formula: how often a player with this chance per rally wins</span></span><span><i class="dt"></i><span lang="zh-CN">实际：打出这个回合占比的一方赢了几成</span><span lang="en">Actual: how often the side with this rally share won</span></span></p>
+      <svg class="chart" id="bins" viewBox="0 0 1000 380" role="img" aria-label="按回合占比分组的实际胜率与公式胜率" data-en-aria="Actual and formula win rates by rally share"></svg>
+      <div class="tip" id="bintip" hidden></div>
+    </div>
+    <section class="prose">
+      <p lang="zh-CN">回合占比 52% 的一方，公式说能赢 66%，实际赢了 86%。原因是每局要先到 21 分：赢家总会拿满 21 分，输家停在 19 分附近，所以险胜的比赛回合占比只比 50% 高一点。公式回答的是"每分有这个胜率的人，事前能赢几成"；实际胜率回答的是"打出这个占比的人，事后赢了几成"。按胜负把这段差额全部记给赢家。</p>
+      <p lang="en">A side with 52% of the rallies should win 66% by the formula, yet actually won 86%. The race to 21 explains it: the winner of a game always reaches 21 while the loser stops around 19, so a close win has a rally share only just above 50%. The formula answers "before the match, how often would a player with this chance per rally win?"; the actual rate answers "after the match, how often did players with this share win?" By results books the whole difference to the winner.</p>
+      <p lang="zh-CN">所以差额可以拆成两部分：</p>
+      <p lang="en">So the gap splits into two parts:</p>
+      <ul>
+        <li lang="zh-CN"><b>共有部分</b>：同样回合占比下所有球员的实际胜率，减去公式胜率。它只取决于这场的回合占比，谁打出这个占比都一样。常常险胜的球员（回合占比 52–56%）积累得最多；大比分取胜的比赛两种算法都接近 1，几乎没有差额。</li>
+        <li lang="en"><b>Shared part</b>: the actual win rate of all players at the same rally share, minus the formula. It depends only on the match's rally share and is the same for whoever posts it. Players who often win narrowly (52–56% of rallies) pile up the most; lopsided wins score close to 1 under both methods and leave almost no gap.</li>
+        <li lang="zh-CN"><b>个人部分</b>：这名球员的实际胜负，减去同样回合占比下所有球员的实际胜率。这才是"同样打出这个占比，他是不是比别人更常赢"，也就是转化能力。</li>
+        <li lang="en"><b>Personal part</b>: the player's actual results, minus the actual win rate of all players at the same rally share. It asks whether, posting the same share, this player wins more often than others. That is conversion.</li>
+      </ul>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="persist">
+        <thead><tr><th><span lang="zh-CN">部分</span><span lang="en">Part</span></th><th class="num" title="球员间真实差异（每场）" data-en-title="Real spread between players (per match)"><span class="long"><span lang="zh-CN">球员间真实差异（每场）</span><span lang="en">Real spread between players (per match)</span></span><span class="short"><span lang="zh-CN">真实差异</span><span lang="en">Spread</span></span></th><th class="num" title="两半数据相关：奇偶年" data-en-title="Split-half correlation: odd/even years"><span class="long"><span lang="zh-CN">两半数据相关：奇偶年</span><span lang="en">Split-half correlation: odd/even years</span></span><span class="short"><span lang="zh-CN">奇偶年</span><span lang="en">Odd/even</span></span></th><th class="num" title="两半数据相关：2016 年前后" data-en-title="Split-half correlation: before/after 2016"><span class="long"><span lang="zh-CN">两半数据相关：2016 年前后</span><span lang="en">Split-half correlation: before/after 2016</span></span><span class="short"><span lang="zh-CN">2016 前后</span><span lang="en">Pre/post 2016</span></span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="cap" lang="zh-CN">真实差异：至少 60 场的球员，各自平均值的标准差，扣掉抽样误差。两半相关：把每名球员的比赛分成两半（每半至少 40 场），看两半的平均值是否一致。</p>
+    <p class="cap" lang="en">Real spread: the standard deviation of player averages (players with at least 60 matches), minus sampling error. Split-half correlation: each player's matches are split into two halves (at least 40 matches each), and the two averages are compared.</p>
+    <div class="callout">
+      <p lang="zh-CN"><b>个人部分很小，也不稳定。</b>球员之间的真实差异只有约 ±1%。同一名球员的两半数据对不太上：男单两种分法的相关是 +0.20 和 +0.25，女单 +0.30 和 +0.13。</p>
+      <p lang="en"><b>The personal part is small and unstable.</b> It varies by only about ±1% between players, and a player's two halves barely agree: the two splits correlate at +0.20 and +0.25 in men's singles, +0.30 and +0.13 in women's.</p>
+    </div>
+
+    <section class="prose">
+      <h2 id="lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></h2>
+      <p lang="zh-CN">两人的差别集中在回合占比 46–54% 的接近比赛。下表把两人的回合制比赛按这场自己的回合占比分组：</p>
+      <p lang="en">The difference between the two sits in close matches, where they won 46–54% of the rallies. The table groups each player's rally-scoring matches by their own rally share in that match:</p>
+    </section>
+    <div class="tablewrap">
+      <table class="board plain" id="spot">
+        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th title="这场的回合占比" data-en-title="Rally share in the match"><span class="long"><span lang="zh-CN">这场的回合占比</span><span lang="en">Rally share in the match</span></span><span class="short"><span lang="zh-CN">回合占比</span><span lang="en">Share</span></span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">实际赢</span><span lang="en">Won</span></th><th class="num" title="公式预期" data-en-title="Formula"><span class="long"><span lang="zh-CN">公式预期</span><span lang="en">Formula</span></span><span class="short"><span lang="zh-CN">公式</span><span lang="en">Formula</span></span></th><th class="num" title="同占比所有人预期" data-en-title="All players, same share"><span class="long"><span lang="zh-CN">同占比所有人预期</span><span lang="en">All players, same share</span></span><span class="short"><span lang="zh-CN">所有人</span><span lang="en">All</span></span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <section class="prose">
+      <p id="spot-text"></p>
+      <p lang="zh-CN">交手记录也站在林丹一边：库内 36 次交手（含汤姆斯杯、苏迪曼杯 4 次），林丹赢 24 次，按两人当时的评分只预期 18.3 次；其中奥运会、世锦赛、全英赛、亚运会和总决赛 10 次，林丹赢 8 次，预期 4.7 次。</p>
+      <p lang="en">The head-to-head favours Lin Dan too: of their 36 meetings in the database (4 of them in the Thomas and Sudirman Cups), Lin won 24, where their ratings at the time predicted only 18.3. In the 10 meetings at the Olympics, World Championships, All England, Asian Games and season finals, Lin won 8 against 4.7 expected.</p>
+      <p lang="zh-CN">结论：按"每一分打得多好"衡量，两人相当，李宗伟略高（巅峰 +415 对 +395）；按"赢没赢"衡量，林丹更高（+441 对 +404）。两人险胜的记账差别差不多，拉开距离的是林丹在接近比赛里比别人更常赢。这正是上面那条规律：林丹赢的险仗多，李宗伟输的险仗多。</p>
+      <p lang="en">In short: measured by how well each rally was played, the two are level, with Lee slightly ahead (peak +415 to +395); measured by who won, Lin is higher (+441 to +404). The two gain about the same from how close wins get booked. What separates them is that Lin won close matches more often than other players do. That's the rule from above: Lin won a lot of close matches, Lee lost a lot of them.</p>
+    </section>
+
+    <section class="prose">
+      <h2 id="rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></h2>
+      <p lang="zh-CN">按回合巅峰排名前 20，以及两种算法下的名次。"差额"是每场胜负减公式胜率的平均，"转化能力"是其中的个人部分。2006 年以前的球员只有发球得分制比赛，两种算法基本相同。两种算法各自做时代校正（回合制时代的系数不同），所以同一名球员两列数值之差不能直接读成差额，看名次更可靠。</p>
+      <p lang="en">The top 20 by peak on rallies, with each player's rank under both methods. "Gap" is the average per match of the result minus the formula win rate; "conversion" is the personal part of it. Players from before 2006 have only side-out matches, so both methods give nearly the same result for them. Each method has its own era correction (the rally-era factors differ), so the difference between a player's two peak columns isn't the gap; the ranks are the safer read.</p>
+      <p lang="zh-CN">也可以只看一个时代，名次在这个时代里重排。按回合的巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。发球制时代两种算法几乎一样，差别都出在回合制时代。</p>
+      <p lang="en">You can also view one era, with the ranks redone inside it. A peak by rallies before 2007 puts a player in the side-out era; from 2007 on, the rally era. In the side-out era the two methods barely differ, and every real difference comes from the rally era.</p>
+    </section>
+    <div class="seg" role="group" aria-label="按巅峰所在时代" data-en-aria="Era of the peak">
+      <button id="r-all" aria-pressed="true"><span lang="zh-CN">全部</span><span lang="en">All</span></button>
+      <button id="r-old" aria-pressed="false"><span lang="zh-CN">发球制时代</span><span lang="en">Side-out era</span></button>
+      <button id="r-new" aria-pressed="false"><span lang="zh-CN">回合制时代</span><span lang="en">Rally era</span></button>
+    </div>
+    <div class="tablewrap">
+      <table class="board plain" id="ranks">
+        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th class="num" title="按回合巅峰" data-en-title="Peak by rallies"><span class="long"><span lang="zh-CN">按回合巅峰</span><span lang="en">Peak by rallies</span></span><span class="short"><span lang="zh-CN">按回合</span><span lang="en">Rallies</span></span></th><th class="num" title="按胜负巅峰" data-en-title="Peak by results"><span class="long"><span lang="zh-CN">按胜负巅峰</span><span lang="en">Peak by results</span></span><span class="short"><span lang="zh-CN">按胜负</span><span lang="en">Results</span></span></th><th class="num" title="名次变化" data-en-title="Rank change"><span class="long"><span lang="zh-CN">名次变化</span><span lang="en">Rank change</span></span><span class="short"><span lang="zh-CN">名次</span><span lang="en">Rank</span></span></th><th class="num"><span lang="zh-CN">差额</span><span lang="en">Gap</span></th><th class="num" title="转化能力" data-en-title="Conversion"><span class="long"><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></span><span class="short"><span lang="zh-CN">转化</span><span lang="en">Conv.</span></span></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+
+    <section class="prose">
+      <h2 id="no-conversion"><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></h2>
+      <p lang="zh-CN">把每名球员过去的差额（按时间衰减、向 0 收缩）加到预测胜率上，男单对数损失从 0.5609 只降到 0.5606，女单反而变差。原因有两个。</p>
+      <p lang="en">Adding each player's past gap (decayed over time and shrunk toward 0) to the forecast win rate cuts men's log loss only from 0.5609 to 0.5606, and makes women's worse. There are two reasons.</p>
+      <p lang="zh-CN"><b>共有部分大多已经算进去了。</b>模型有一个整体校准斜率：把预测胜率在对数几率上放大 11%（男单）和 14%（女单），让热门普遍更被看好。共有部分说的也是"强的一方常常险胜、实际赢得比公式多"，所以大部分已经被这个斜率吸收。关掉斜率再加转化能力，仍不如现行模型：</p>
+      <p lang="en"><b>The shared part is mostly counted already.</b> The model has an overall calibration slope: it stretches forecast win rates by 11% (men) and 14% (women) on the log-odds scale, so favourites get a bit more credit across the board. The shared part says the same thing, that the stronger side often wins narrowly and wins more than the formula says, so the slope already absorbs most of it. Switching the slope off and adding conversion still trails the current model:</p>
+      <div class="tablewrap">
+        <table class="board plain" id="convtest">
+          <thead><tr><th><span lang="zh-CN">男单对数损失</span><span lang="en">MS log loss</span></th><th class="num"><span lang="zh-CN">不加转化能力</span><span lang="en">Without conversion</span></th><th class="num"><span lang="zh-CN">加上转化能力</span><span lang="en">With conversion</span></th></tr></thead>
+          <tbody>
+            <tr><td><span lang="zh-CN">带校准斜率（现行）</span><span lang="en">With the slope (current)</span></td><td class="num"><b>0.5609</b></td><td class="num">0.5606</td></tr>
+            <tr><td><span lang="zh-CN">关掉校准斜率</span><span lang="en">Slope switched off</span></td><td class="num">0.5621</td><td class="num">0.5617</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p lang="zh-CN"><b>个人部分太小、太不稳定</b>，难以靠它改进预测。</p>
+      <p lang="en"><b>The personal part is too small and too unstable</b> to improve forecasts.</p>
+      <div class="callout">
+        <p lang="zh-CN"><b>所以预测用按回合；回看"谁赢得多"时，两种都看。</b></p>
+        <p lang="en"><b>So forecasts use rallies, and to look back at who won more, read both.</b></p>
+      </div>
+    </section>
+</section>
+
+<section class="part" id="simulate"><p class="pn">4</p><h2 class="ph"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></h2>
+<p lang="zh-CN">这些都是概率，不是预言。我们用 2024 年 1 月到 2026 年 11 月的比赛检验过，这段比赛没参与调参。每场都猜赛前胜率过半的一方赢：男单 5,690 场猜对 70.5%，女单 4,874 场猜对 77.1%。换句话说，男单大约每 10 场有 3 场爆冷，女单大约 2 场。夺冠概率 30% 的热门，十次里有七次拿不到冠军。结果只供参考。</p><p lang="en">These are chances, not prophecies. We checked them on matches from January 2024 to November 2026, which played no part in tuning. Picking the side with the better pre-match chance every time: in men's singles it was right in 70.5% of 5,690 matches, in women's singles 77.1% of 4,874. Put another way, about 3 in 10 men's matches and about 2 in 10 women's end in an upset. A favourite with a 30% chance of the title misses it seven times in ten. Treat the results as a guide.</p>
+<p lang="zh-CN">胜率怎么算、真实赛事的签表怎么来，见<a href="simulate.html">比赛模拟</a>页下方的“怎么算的”。</p>
+<p lang="en">How the odds and the real draws are worked out is under "How it works" on the <a href="simulate.html">match simulator</a> page.</p>
+</section>
+
+<section class="part" id="limits"><p class="pn">5</p><h2 class="ph"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></h2>
+
+      <p lang="zh-CN">拿来预测比赛，它比 BWF 排名准：2024 年 1 月到 2025 年 1 月双方都有排名的男单比赛里，对数损失 0.5409，按排名算是 0.6025。但下面这些地方要留意。</p>
+      <p lang="en">As a forecaster it beats the BWF ranking: on men's singles matches from January 2024 to January 2025 where both players held a ranking, its log loss was 0.5409, against 0.6025 for the ranking. Keep the following in mind, though.</p>
+      <h3><span lang="zh-CN">数据</span><span lang="en">Data</span></h3>
+      <ul class="limits">
+        <li lang="zh-CN"><b>2007 年以前的数据薄。</b>1980–1988 年每年只有 110–270 场，多是全英赛、世锦赛和各站决赛；1989 年起每年 700–1,100 场。那时是发球得分制，只计胜负。早期球员的曲线误差大，阴影也宽。</li>
+        <li lang="en"><b>Data before 2007 is thin.</b> 1980–1988 has only 110–270 matches a year, mostly the All England, the World Championships and tournament finals; from 1989 there are 700–1,100 a year. Scoring was side-out then, so only results count. Early players' curves carry large errors and wide shading.</li>
+        <li lang="zh-CN"><b>计分制换过几次。</b>2006 年中以前是发球得分制，男单每局 15 分，女单每局 11 分；2001 年底到 2002 年中，部分比赛还试行过 7 分、五局三胜。这些比分都不代表回合数，一律只计胜负。之后改成每球得分、21 分三局两胜。2014–2017 年有 4 站试行 11 分、五局三胜，共 355 场，每一分仍是一个回合，所以照样按回合算，只是换算胜率时用 11 分五局的赛制。时代校正只分发球得分制和每球得分制两段，7 分制归前一段，11 分制试行归后一段。</li>
+        <li lang="en"><b>The scoring rules changed several times.</b> Until mid-2006 scoring was side-out: 15 points a game in men's singles, 11 in women's singles, and from late 2001 to mid-2002 some events tried best of five games to 7. None of these scores reflect rallies, so they count by result only. Rally scoring to 21, best of three, came next. Four events in 2014–2017 tried best of five games to 11, 355 matches in all; every point there is still a rally, so they count by rallies, with the win rate worked out for that format. The era correction has just two eras, side-out and rally: the 7-point games fall in the first, the 11-point trials in the second.</li>
+        <li lang="zh-CN"><b>赛事不全。</b>不含国际挑战赛及以下级别，非洲、大洋洲和泛美赛事（包括它们的团体赛）不参与评分。主要在这些赛事里打球的人，评分可能不准。2007 年以后的赛果库也有缺口：1,106 届淘汰赛里有 443 届场数不全，合计缺 2,344 场，多是轮空、弃权和缺席。</li>
+        <li lang="en"><b>Some events are missing.</b> International Challenge and lower events aren't included, and African, Oceanian and Pan American events (their team events too) don't count toward ratings. Players who mostly compete there may be rated off. The results database after 2007 has gaps as well: 443 of 1,106 knockout draws are incomplete, 2,344 matches in all, mostly byes, walkovers and no-shows.</li>
+        <li lang="zh-CN"><b>名字可能对错。</b>维基百科补录的比赛靠名字对上球员，会遇到拼写不同、同名不同人。近似匹配都列出来可以复核，仍可能有少数对错或拆错，另有 40 对相近的名字等人工核对。</li>
+        <li lang="en"><b>Names can be matched wrongly.</b> Matches added from Wikipedia are tied to players by name, which runs into spelling variants and different people sharing a name. Every near match is listed for review, yet a few may still be merged or split wrongly, and 40 pairs of similar names await a manual check.</li>
+      </ul>
+      <h3><span lang="zh-CN">模型</span><span lang="en">Model</span></h3>
+      <ul class="limits">
+        <li lang="zh-CN"><b>假设每一分互相独立。</b>按回合换算胜率靠这个假设。真实比赛的波动更大，模型用一个缩放系数去补，补不到完全贴合。</li>
+        <li lang="en"><b>It assumes every rally is independent.</b> Turning rally share into a win rate depends on that. Real matches swing more, and the model makes up for it with a scaling factor that doesn't fit perfectly.</li>
+        <li lang="zh-CN"><b>只看场上的结果。</b>模型只知道每场的胜负和比分，场外的事一概不知：伤病、生病、私事、训练和备战安排，是否用过兴奋剂，是否让球或打假赛。所以评分会和球员当时的真实状态有出入。<span class="more">具体规则是：中途退赛和赛前弃权不计入评分，伤停只会让不确定度变大；带伤打完输掉的比赛照常扣分，故意输掉的比赛模型也分不出来，一样计分。</span></li>
+        <li lang="en"><b>It sees only what happens on court.</b> The model knows each match's result and score and nothing else: injuries, illness, private matters, training and preparation, doping, thrown or fixed matches. So a rating can drift from a player's real form at the time.<span class="more">The rules: retirements and walkovers don't count; an injury layoff only raises the uncertainty; a match played through an injury and lost costs points as usual, and the model can't tell a deliberately lost match from any other, so it counts too.</span></li>
+        <li lang="zh-CN"><b>评分很稳，所以反应慢。</b>每场比赛只改一部分分数，一场惊艳的胜利或一次爆冷，不会让评分一下子拔高或跌落。这样能少被单场的运气带偏，代价是球员状态真的变了，要过几场才追得上：上升期的新人会被低估一阵，下滑期的老将会被高估一阵。停赛后不确定度变大，复出后会改得快一些。<span class="more">例子：2010 年后出道的男单球员，头半年的实时评分平均比事后回看低约 103 分，两年后还低约 40 分。2023 年世锦赛开赛时，安赛龙的实时评分是 2515，事后回看当月只有 2434；赛前模型给他 85.8% 的胜率，结果 8 强输给了普兰诺伊。</span><span class="more">回看时，实线用到了之后的比赛，没有这个滞后，但也会把一段时间的起伏抹平。想看当时的超常发挥或低迷，打开实时评分（虚线）：它每场都跟着结果走，一段好状态会在虚线上鼓起一块。</span></li>
+        <li lang="en"><b>Ratings are stable, so they react slowly.</b> Each match moves only part of the rating, so one stunning win or one upset won't lift or sink it at once. That keeps single-match luck from pulling it off course. The price: when a player's form really changes, the rating needs a few matches to catch up, so rising newcomers stay underrated for a while and fading veterans overrated. After a layoff the uncertainty grows, so the rating adjusts faster on return.<span class="more">For example: men's singles players who debuted after 2010 had live ratings about 103 points below the hindsight value in their first six months, and still about 40 below two years in. When the 2023 World Championships began, Axelsen's live rating was 2515, while hindsight puts that month at only 2434; the model gave him 85.8% before his quarter-final, and he lost it to Prannoy.</span><span class="more">Looking back, the solid line uses later matches and has no such lag, but it also smooths out short swings. To see a hot streak or a slump as it happened, switch on the live rating (dashed line): it follows every result, and a good run shows up as a bump.</span></li>
+        <li lang="zh-CN"><b>男单预测按年龄修正。</b>评分跟得慢，年轻球员赢得比预测多，老将赢得少：2016 年以来，男单 20 岁及以下的球员平均每场比预测多赢 3.8 个百分点，27–29 岁的少赢 2.2 个。所以男单赛前胜率加了一项年龄修正：用 1995–2015 年的数据，算出每个年龄一年里评分平均涨跌多少（20 岁约 +50 分，25–28 岁基本持平，30 岁以后每年约 −30 分），双方差得越多，修正越大。2024 年以来的男单比赛，对数损失从 0.5535 降到 0.5499。修正只改赛前胜率，评分和曲线不变。女单也有同样的偏差，但修正后预测没有明显变准，所以没用。</li>
+        <li lang="en"><b>Men's forecasts adjust for age.</b> Because ratings lag, young players win more than forecast and veterans less: since 2016, men aged 20 or under have won 3.8 percentage points more per match than forecast, and those aged 27–29 have won 2.2 fewer. So men's pre-match odds now include an age term. Data from 1995–2015 give the average yearly rating change at each age (about +50 at 20, roughly flat from 25 to 28, about −30 a year past 30), and the bigger the gap between the two players, the bigger the adjustment. On men's matches since 2024 it cut log loss from 0.5535 to 0.5499. It changes only pre-match odds; ratings and curves stay as they were. Women's singles shows the same bias, but the adjustment didn't make forecasts clearly better, so it's off there.</li>
+        <li lang="zh-CN"><b>大赛和普通比赛一样算。</b>奥运会、世锦赛和一站普通巡回赛，每场比赛改分的分量相同，冠军头衔本身不加分。赢下大赛能涨分，是因为一路赢了强手。给大赛单独算加成试过，对预测几乎没有帮助，所以没用。和赛事级别有关的只有新人的起评分：女单新人从顶级赛事出道，起点高 100 分；从低级别赛事出道，低 100 分。</li>
+        <li lang="en"><b>Big events count like any other.</b> A match at the Olympics, the World Championships or an ordinary tour stop carries the same weight, and a title earns nothing extra by itself. Winning a big event raises a rating because it means beating strong players along the way. We tried a separate bonus for big events; it barely helped forecasts, so we left it out. Event level matters only for a newcomer's starting rating: a woman who debuts at a top-tier event starts 100 points higher, and one from a lower-tier event 100 lower.</li>
+        <li lang="zh-CN"><b>预测还有偏差。</b>赛前胜率在 60–70% 这一档偏乐观：2024 年男单这一档预测 64.7%，实际赢了 61.1%。</li>
+        <li lang="en"><b>Forecasts still have a bias.</b> Pre-match win rates of 60–70% run optimistic: in 2024 men's singles, that band predicted 64.7% and the favourites won 61.1%.</li>
+        <li lang="zh-CN"><b>时代校正是粗的。</b>每种计分方式只用一个系数，2006 年 8 月到 2008 年 8 月按直线过渡。计分方式的改变和早期数据稀疏，这两个原因混在一起，数据里分不开。</li>
+        <li lang="en"><b>The era correction is coarse.</b> Each scoring system gets a single factor, with a straight-line transition from August 2006 to August 2008. The change in scoring and the sparse early data both play a part, and the data can't pull the two apart.</li>
+      </ul>
+      <h3><span lang="zh-CN">数值解读</span><span lang="en">Reading the numbers</span></h3>
+      <ul class="limits">
+        <li lang="zh-CN"><b>差几十分说明不了谁更强。</b>顶尖球员的平滑评分有 65–75 分的标准差。李宗伟 +415 和林丹 +395 这样的差距，在误差以内。</li>
+        <li lang="en"><b>A few dozen points don't settle who was stronger.</b> Top players' smoothed ratings carry a standard deviation of 65–75 points. A gap like Lee Chong Wei's +415 against Lin Dan's +395 falls within the error.</li>
+        <li lang="zh-CN"><b>曲线最近的一段还会变。</b>平滑评分靠之后的比赛修正，数据截到 2026 年 11 月，最近几个月没有后面的比赛可用，实线和虚线基本重合。有了新比赛，这一段会改：补上 2026 年 7–11 月的比赛后，安洗莹 2026 年 4 月从约 +620 改成了 +658。她 2026 年 9 月的巅峰 +691 也落在这一段。</li>
+        <li lang="en"><b>The latest stretch of each curve will still change.</b> Smoothed ratings lean on later matches. The data end in November 2026, so the last few months have nothing after them, and the solid and dashed lines nearly coincide there. New matches will revise that stretch: once the matches of July–November 2026 were added, An Se Young's April 2026 moved from about +620 to +658. Her peak of +691 in September 2026 sits in that stretch too.</li>
+        <li lang="zh-CN"><b>"相对同时代"受前 20 名整体水平影响。</b>见<a href="#strong-eras">强者集中的时代</a>一节。</li>
+        <li lang="en"><b>The relative score depends on the top 20 as a group.</b> See <a href="#strong-eras">strong eras</a>.</li>
+        <li lang="zh-CN"><b>转化能力很小，也不太稳定。</b>球员之间的真实差异只有约 ±1%，把一名球员的比赛分成两半，两半的结果对不太上。别拿它下太硬的结论。</li>
+        <li lang="en"><b>Conversion is small and unstable.</b> The real spread between players is only about ±1%, and if you split a player's matches in two, the halves don't agree well. Don't draw firm conclusions from it.</li>
+        <li lang="zh-CN"><b>男单和女单不能互比。</b>两个项目分开算，同样的分数不代表同样的水平。</li>
+        <li lang="en"><b>Men's and women's ratings can't be compared.</b> The two events are rated separately, and the same number doesn't mean the same level.</li>
+        <li lang="zh-CN"><b>只收生涯至少 30 场正赛的球员。</b>比赛少的球员不在曲线和名次里。</li>
+        <li lang="en"><b>Only players with at least 30 main-draw matches appear.</b> Players with fewer are left out of the curves and the ranks.</li>
+      </ul>
+
+      
+</section>
+
+<section class="part" id="data"><p class="pn">6</p><h2 class="ph"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></h2>
+
+      <p lang="zh-CN">BWF 顶级赛事赛果（2007–2026），加上从维基百科补录的 1983–2006 年 Grand Prix 分站（1980 年代中期以前，多数分站只有决赛）、1980–2006 年全英赛、1980–1997 年世界杯、1988 年奥运会表演赛和 1980–2026 年的亚锦赛、亚运会、欧锦赛、欧运会、英联邦运动会（取自德文维基百科），以及 1980–2017 年世锦赛和 1992–2012 年奥运会（取自英文维基百科）。团体赛的单打也参与评分：汤姆斯杯、尤伯杯、苏迪曼杯、亚运会团体赛和亚洲、欧洲、英联邦团体锦标赛，约 9,500 场，主要取自中文、英文维基百科。加进来以后，个人赛的预测明显更准。</p>
+      <p lang="en">BWF top-tier results (2007–2026), plus results added from Wikipedia: Grand Prix events from 1983 to 2006 (before the mid-1980s most have only finals), the All England 1980–2006, the World Cup 1980–1997, the 1988 Olympic demonstration event, and the Asian Championships, Asian Games, European Championships, European Games and Commonwealth Games from 1980 to 2026 (from German Wikipedia), along with the World Championships 1980–2017 and the Olympics 1992–2012 (from English Wikipedia). Singles rubbers from team events count too: the Thomas Cup, Uber Cup, Sudirman Cup, Asian Games team events and the Asian, European and Commonwealth team championships, about 9,500 matches, mostly from Chinese and English Wikipedia. Adding them made forecasts for individual events clearly better.</p>
+      <p lang="zh-CN">非洲、大洋洲锦标赛和泛美运动会也补录了，但不参与评分：这些地区的球员大多只和彼此比赛，加进来反而让 BWF 赛事的预测变差。不含国际挑战赛及以下级别。</p>
+      <p lang="en">The African and Oceanian championships and the Pan American Games are recorded too, but they don't count toward ratings: players there mostly meet each other, and including them made forecasts for BWF events worse. International Challenge and lower events aren't included.</p>
+      <p lang="zh-CN">出生日期取自 Wikidata，另有 14 人从英文维基百科补充，按名字、性别、国籍和出道时的年龄对上球员。</p>
+      <p lang="en">Birth dates come from Wikidata, with 14 more from English Wikipedia; they are tied to players by name, sex, country and age at the first match.</p>
+
+</section>
+</article>
+  </div>
+</main>
+<footer id="foot"></footer>
+<script src="site-config.js"></script>
+<script src="site.js"></script>
+<script src="projection.js"></script>
+<script>
+(async function () {
+  const { T, EN, dn, label } = Site;
+  Site.header("method");
+  Site.footer();
+  const $ = (x) => document.getElementById(x);
+  document.title = T("方法 · 羽毛球生涯曲线", "Method · Badminton Career Curves");
+
+  // Contents: the part in view is marked; on narrow screens the list folds into a bar.
+  const toc = $("toc"), list = toc.querySelector("ol");
+  const det = document.createElement("details"), sum = document.createElement("summary");
+  det.append(sum, list); toc.append(det);
+  const links = [...toc.querySelectorAll("a")], heads = links.map((a) => document.getElementById(a.getAttribute("href").slice(1))).filter(Boolean);
+  const narrow = matchMedia("(max-width: 960px)");
+  const sync = () => { det.open = !narrow.matches; };
+  sync(); narrow.addEventListener("change", sync);
+  toc.addEventListener("click", (e) => { if (e.target.closest("a") && narrow.matches) det.open = false; });
+  let frame = 0;
+  function mark() {
+    frame = 0;
+    let k = 0;
+    heads.forEach((h, i) => { if (h.getBoundingClientRect().top < 140) k = i; });
+    links.forEach((a, i) => a.setAttribute("aria-current", String(i === k)));
+    const part = heads[k] && heads[k].closest(".part");
+    sum.innerHTML = (part ? part.querySelector(".ph").innerHTML : "") + (heads[k] && heads[k].tagName === "H2" && !heads[k].classList.contains("ph") ? ` <span class="muted">· ${heads[k].innerHTML}</span>` : "");
+  }
+  mark();
+  addEventListener("scroll", () => { if (!frame) frame = requestAnimationFrame(mark); }, { passive: true });
+
+  const pct = (x, k = 1) => `${(x * 100).toFixed(k)}%`;
+  const spct = (x, k = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(k)}%`;
+  const sgn = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
+  let career, A;
+  try { [career, A] = await Promise.all([Site.load("career-data.json"), Site.load("basis-analysis.json")]); }
+  catch (e) { $("spot-text").textContent = T("数据没有载入，请刷新再试。", "The data did not load. Please reload."); return; }
+  const LAST = Math.max(...career.map((p) => Proj.mi(p.last)));
+
+  // What a gap means: win rate on the Elo scale, and the rank range on the rally basis.
+  const ODDS = [600, 500, 400, 300, 200, 150, 100, 50, 0, -50, -100, -150, -200, -300];
+  $("odds").querySelector("tbody").innerHTML = ODDS.map((s) => {
+    const rk = (d) => { const r = Proj.rankSpan(career, d, "r", LAST, s); return !r ? "—" : r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`; };
+    return `<tr><td>${s > 0 ? "+" : s < 0 ? "−" : ""}${Math.abs(s)}</td><td class="num">${Math.round(100 / (1 + 10 ** (-s / 400)))}%</td><td class="num">${rk("MS")}</td><td class="num">${rk("WS")}</td></tr>`;
+  }).join("");
+
+  // Rallies vs. results: the examples, the Lin–Lee table and text, then the per-event parts.
+  const CN = { "LIN Dan": "林丹", "LEE Chong Wei": "李宗伟" };
+  const GROUPS = [["behind", T("低于 46%", "below 46%")], ["close", "46–54%"], ["edge", "54–58%"], ["big", T("高于 58%", "above 58%")]];
+  const PARTS = [["total", T("全部差额", "Whole gap")], ["shared", T("共有部分", "Shared part")], ["personal", T("个人部分（转化能力）", "Personal part (conversion)")]];
+  $("examples").querySelector("tbody").innerHTML = A.examples.map((e) =>
+    `<tr><td>${e.score}</td><td class="num">${pct(e.share)}</td><td class="num">${e.t["1.0"].toFixed(2)}</td><td class="num">${e.t["0.8"].toFixed(2)}</td><td class="num">1</td></tr>`).join("");
+  $("spot").querySelector("tbody").innerHTML = Object.entries(A.spot).map(([n, s]) => GROUPS.map(([g, lab], i) => {
+    const x = s.groups[g];
+    return `<tr><td>${i ? "" : (EN ? dn(n) : CN[n] || dn(n))}</td><td>${lab}</td><td class="num">${x.n}</td><td class="num">${x.won}</td><td class="num">${x.iid.toFixed(1)}</td><td class="num">${x.pop.toFixed(1)}</td></tr>`;
+  }).join("")).join("");
+  const Ld = A.spot["LIN Dan"], C = A.spot["LEE Chong Wei"];
+  $("spot-text").textContent = EN
+    ? `In close matches, Lin Dan won ${Ld.groups.close.won} of ${Ld.groups.close.n}, where the formula gives only ${Ld.groups.close.iid.toFixed(0)} and all players with the same rally share average ${Ld.groups.close.pop.toFixed(1)}; Lee Chong Wei won ${C.groups.close.won} of ${C.groups.close.n}, formula ${C.groups.close.iid.toFixed(1)}, all players ${C.groups.close.pop.toFixed(1)}. Per match, the gap breaks down like this: Lin Dan ${spct(Ld.total[0])}, of which shared ${spct(Ld.shared[0])} and personal ${spct(Ld.personal[0])} (standard error ${pct(Ld.personal[1])}); Lee Chong Wei ${spct(C.total[0])}, shared ${spct(C.shared[0])}, personal ${spct(C.personal[0])} (standard error ${pct(C.personal[1])}). Lee won more lopsided matches (average rally share ${pct(C.share)}, Lin ${pct(Ld.share)}), and those score 1 under both methods, so they add no gap.`
+    : `接近比赛里，林丹 ${Ld.groups.close.n} 场赢 ${Ld.groups.close.won} 场，公式只给 ${Ld.groups.close.iid.toFixed(0)} 场，同样回合占比的所有球员平均能赢 ${Ld.groups.close.pop.toFixed(1)} 场；李宗伟 ${C.groups.close.n} 场赢 ${C.groups.close.won} 场，公式 ${C.groups.close.iid.toFixed(1)} 场，所有人 ${C.groups.close.pop.toFixed(1)} 场。拆开每场的差额：林丹 ${spct(Ld.total[0])}，其中共有部分 ${spct(Ld.shared[0])}、个人部分 ${spct(Ld.personal[0])}（标准误 ${pct(Ld.personal[1])}）；李宗伟 ${spct(C.total[0])}，共有部分 ${spct(C.shared[0])}、个人部分 ${spct(C.personal[0])}（标准误 ${pct(C.personal[1])}）。李宗伟大比分取胜更多（平均回合占比 ${pct(C.share)}，林丹 ${pct(Ld.share)}），这类比赛两种算法都记 1，没有差额。`;
+
+  const S = { d: "MS", era: "all" };
+  const press = (ids, on) => ids.forEach((id) => $(id).setAttribute("aria-pressed", String(id === on)));
+  const eraName = (e) => (e === "old" ? T("发球制", "side-out") : T("回合制", "rally"));
+  function persist() {
+    $("persist").querySelector("tbody").innerHTML = PARTS.map(([k, lab]) => {
+      const p = A.persistence[S.d][k];
+      return `<tr><td>${lab}</td><td class="num">±${pct(p.spread)}</td><td class="num">${sgn(p.oddEven)}</td><td class="num">${sgn(p.era)}</td></tr>`;
+    }).join("");
+  }
+  // Era = month of the rally-basis peak; in an era view both rank columns are re-ranked inside it.
+  function ranks() {
+    const all = career.filter((p) => p.d === S.d);
+    const eraOf = (p) => (p.r.peakRelAt < "2007" ? "old" : "new");
+    const pool = S.era === "all" ? all : all.filter((p) => eraOf(p) === S.era);
+    const rr = new Map(), rw = new Map();
+    pool.slice().sort((x, y) => y.w.peakRel - x.w.peakRel).forEach((p, i) => rw.set(p.n, i + 1));
+    const rows = pool.slice().sort((x, y) => y.r.peakRel - x.r.peakRel);
+    rows.forEach((p, i) => rr.set(p.n, i + 1));
+    const nth = (k) => T(`第${k}`, `#${k}`);
+    $("ranks").querySelector("tbody").innerHTML = rows.slice(0, 20).map((p) => {
+      const move = rr.get(p.n) - rw.get(p.n);
+      const mv = move > 0 ? `<span class="up">↑${move}</span>` : move < 0 ? `<span class="down">↓${-move}</span>` : "—";
+      const has = p.convN >= 50;
+      const tag = S.era === "all" ? `<span class="era">${eraName(eraOf(p))}</span>` : "";
+      return `<tr><td><a href="${Site.playerUrl(p.d, p.n)}">${Site.esc(label(p.n))}</a><span class="lbl"> ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</span>${tag}</td><td class="num">+${p.r.peakRel}<span class="lbl"> ${nth(rr.get(p.n))}</span></td><td class="num">+${p.w.peakRel}<span class="lbl"> ${nth(rw.get(p.n))}</span></td><td class="num">${mv}</td><td class="num">${has ? spct(p.convAll) : "—"}</td><td class="num">${has ? spct(p.conv) : "—"}</td></tr>`;
+    }).join("");
+  }
+
+  // Actual against formula win rate, grouped by the match's rally share.
+  const bsvg = $("bins"), btip = $("bintip");
+  let G = null;
+  function bins() {
+    const css = getComputedStyle(document.documentElement), c = (k) => css.getPropertyValue(k).trim();
+    const W = Math.max(300, Math.round(bsvg.parentElement.clientWidth)), H = W < 640 ? Math.round(W * 0.85) : 380;
+    const M = { l: W < 640 ? 40 : 52, r: 16, t: 14, b: 44 };
+    const bx = (s) => M.l + ((s - 0.37) / 0.26) * (W - M.l - M.r), by = (p) => M.t + (1 - p) * (H - M.t - M.b);
+    let g = "";
+    for (let p = 0; p <= 1.0001; p += 0.25) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${by(p)}" y2="${by(p)}" stroke="${c("--line")}"/><text x="${M.l - 8}" y="${by(p) + 4}" text-anchor="end">${Math.round(p * 100)}%</text>`;
+    for (let s = 0.40; s <= 0.601; s += 0.05) g += `<text x="${bx(s)}" y="${H - M.b + 18}" text-anchor="middle">${Math.round(s * 100)}%</text>`;
+    g += `<line x1="${bx(0.5)}" x2="${bx(0.5)}" y1="${M.t}" y2="${H - M.b}" stroke="${c("--zero")}" stroke-dasharray="3 3"/>`;
+    g += `<text x="${W - M.r}" y="${H - 6}" text-anchor="end">${T("这场的回合占比 →", "Rally share in the match →")}</text>`;
+    g += `<polyline points="${A.curve.map(([s, p]) => `${bx(s).toFixed(1)},${by(p).toFixed(1)}`).join(" ")}" fill="none" stroke="${c("--muted")}" stroke-width="2" stroke-linejoin="round"/>`;
+    g += `<line id="bcur" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="${c("--muted")}" visibility="hidden"/>`;
+    A.bins[S.d].forEach(([s, , act]) => { g += `<circle cx="${bx(s)}" cy="${by(act)}" r="5.5" fill="${c("--thread")}" stroke="${c("--bg")}" stroke-width="2"/>`; });
+    bsvg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    bsvg.innerHTML = g;
+    G = { W, M, bx };
+  }
+  bsvg.addEventListener("pointermove", (ev) => {
+    if (!G) return;
+    const box = bsvg.getBoundingClientRect();
+    const s = 0.37 + (((ev.clientX - box.left) / box.width) * G.W - G.M.l) / (G.W - G.M.l - G.M.r) * 0.26;
+    const b = A.bins[S.d], hit = b.reduce((best, x) => (Math.abs(x[0] - s) < Math.abs(best[0] - s) ? x : best), b[0]);
+    if (Math.abs(hit[0] - s) > 0.015) { btip.hidden = true; return; }
+    const [sh, n, act, imp] = hit, cur = $("bcur");
+    cur.setAttribute("x1", G.bx(sh)); cur.setAttribute("x2", G.bx(sh)); cur.setAttribute("visibility", "visible");
+    btip.innerHTML = `<div class="lbl">${T("回合占比", "Rally share")} ${Math.round((sh - 0.01) * 100)}–${Math.round((sh + 0.01) * 100)}%</div><div class="row"><span>${T("实际赢", "Actual")}</span><b>${pct(act)}</b></div><div class="row"><span>${T("公式", "Formula")}</span><b>${pct(imp)}</b></div><div class="row"><span>${T("场次（每场两方）", "Sides (two per match)")}</span><b>${n.toLocaleString("en-US")}</b></div>`;
+    btip.hidden = false;
+    const wrap = $("binbox").getBoundingClientRect(), px = ev.clientX - wrap.left;
+    btip.style.left = `${Math.max(4, Math.min(px + 16, wrap.width - btip.offsetWidth - 4))}px`;
+    btip.style.top = `${Math.max(4, ev.clientY - wrap.top - 40)}px`;
+  });
+  bsvg.addEventListener("pointerleave", () => { btip.hidden = true; const cur = $("bcur"); if (cur) cur.setAttribute("visibility", "hidden"); });
+
+  const disc = () => { persist(); ranks(); bins(); };
+  $("a-ms").onclick = () => { S.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); disc(); };
+  $("a-ws").onclick = () => { S.d = "WS"; press(["a-ms", "a-ws"], "a-ws"); disc(); };
+  for (const [id, era] of [["r-all", "all"], ["r-old", "old"], ["r-new", "new"]]) $(id).onclick = () => { S.era = era; press(["r-all", "r-old", "r-new"], id); ranks(); };
+  disc();
+  let lastW = 0;
+  new ResizeObserver(() => { const w = bsvg.parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; bins(); } }).observe(bsvg.parentElement);
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", bins);
+  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+})();
+</script>
+</body>
+</html>

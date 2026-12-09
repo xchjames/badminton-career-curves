@@ -23,6 +23,13 @@ Experiments kept here on top of the official page:
   sim-data.json,     badminton-singles-ratings/site (sim-draws.json is built there
   sim-meet.json,     by build-sim-draws.py, the other two by build-sim-data.py).
   sim-draws.json     It carries the same switch.
+  site-v2 pages      the redesign (index.html, player.html, curves.html, stories/,
+                     site.css, site.js, ...), copied from
+                     badminton-singles-ratings/site-v2, with names-zh.json and
+                     players-index.json from its site/ (build-site-index.py).
+                     site-config.js is this repo's own and is never overwritten.
+                     The new index.html replaces the official page, which is kept
+                     as classic.html; the old addresses lead there.
 
     python sync-from-official.py [path-to-official-clone]
 """
@@ -110,4 +117,31 @@ for name in SIMULATOR:
     if b"badminton-analysis" in text:
         sys.exit(f"{name} names badminton-analysis somewhere")
     (HERE / name).write_bytes(text)
-print("synced", ", ".join(COPIED + ["index.html", "doubles.html", "doubles-data.json"] + SIMULATOR))
+V2 = RATINGS / "site-v2"
+CONFIG = """window.SITE_CONFIG = {
+  creditZh: "实验版",
+  creditEn: "Experimental",
+};
+"""
+v2 = []
+if V2.is_dir():
+    # The old single page stays reachable as classic.html until every part of it has a
+    # new page; the new index.html sends its old addresses there.
+    (HERE / "classic.html").write_text(page, encoding="utf-8", newline="")
+    v2.append("classic.html")
+    for path in sorted(V2.rglob("*")):
+        rel = path.relative_to(V2).as_posix()
+        if not path.is_file() or rel == "site-config.js":
+            continue
+        text = path.read_bytes()
+        if b"badminton-analysis" in text:
+            sys.exit(f"site-v2/{rel} names badminton-analysis somewhere")
+        (HERE / rel).parent.mkdir(parents=True, exist_ok=True)
+        (HERE / rel).write_bytes(text)
+        v2.append(rel)
+    for name in ["names-zh.json", "players-index.json"]:
+        shutil.copyfile(RATINGS / "site" / name, HERE / name)
+        v2.append(name)
+    if not (HERE / "site-config.js").exists():
+        (HERE / "site-config.js").write_text(CONFIG, encoding="utf-8")
+print("synced", ", ".join(COPIED + ["index.html", "doubles.html", "doubles-data.json"] + SIMULATOR + v2))

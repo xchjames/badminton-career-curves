@@ -1,0 +1,158 @@
+// Shared code for the redesigned pages: language, names, top bar, search, copy link and
+// save-as-image. Each page includes site-config.js, then this file.
+(function () {
+  // Everything is addressed from this script's folder, so pages in stories/ work too.
+  const BASE = new URL(".", document.currentScript.src).href;
+  const url = (path) => new URL(path, BASE).href;
+  // Pages not rebuilt yet still live on the old page (classic.html).
+  const LINKS = { players: "curves.html", events: "classic.html#worlds", simulate: "simulate.html", method: "method.html" };
+  const EN = document.documentElement.lang === "en";
+  const T = (zh, en) => (EN ? en : zh);
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+  // Results write family names in capitals ("Kento MOMOTA"); show them in normal case.
+  const NAME_KEEP = new Set(["KY", "HS"]);
+  const dn = (n) => String(n).replace(/[^\s/]+/g, (w) =>
+    w.length < 2 || w !== w.toUpperCase() || /[.()\[\]\d]/.test(w) || NAME_KEEP.has(w) ? w
+      : w.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, (m, a, c) => a + c.toUpperCase()));
+
+  const DISC = { MS: ["男子单打", "Men's singles"], WS: ["女子单打", "Women's singles"], MD: ["男子双打", "Men's doubles"], WD: ["女子双打", "Women's doubles"], XD: ["混合双打", "Mixed doubles"] };
+  const discName = (d) => (DISC[d] ? T(DISC[d][0], DISC[d][1]) : d);
+
+  const cache = {};
+  const load = (name) => (cache[name] = cache[name] || fetch(url(name)).then((r) => {
+    if (!r.ok) throw new Error(`${name}: ${r.status}`);
+    return r.json();
+  }));
+
+  let index = null, zhNames = {};
+  const ready = Promise.all([load("players-index.json"), load("names-zh.json").catch(() => ({}))]).then(([rows, zh]) => {
+    index = rows;
+    zhNames = zh;
+    return rows;
+  });
+  const zhOf = (n) => zhNames[n] || "";
+  // The name a visitor reads: Chinese where we have it, otherwise the English name.
+  const label = (n) => (EN ? dn(n) : zhOf(n) || dn(n));
+  const playerUrl = (d, n) => url(`player.html?p=${encodeURIComponent(`${d}:${n}`)}`);
+
+  // Month "2019-08" -> "2019 年 8 月" / "Aug 2019".
+  const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const month = (s) => (EN ? `${MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}` : `${s.slice(0, 4)} 年 ${+s.slice(5, 7)} 月`);
+  const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v))}`;
+
+  // Where this copy of the site lives, for the mark on charts and saved images.
+  const home = () => {
+    const b = new URL(BASE);
+    return `${b.host}${b.pathname.replace(/\/$/, "")}`;
+  };
+
+  function header(page) {
+    const items = [["players", "球员", "Players"], ["events", "大赛", "Big titles"], ["simulate", "比赛模拟", "Simulator"], ["method", "方法", "Method"]].map(([id, zh, en]) => [id, url(LINKS[id]), zh, en]);
+    const nav = items.map(([id, href, zh, en]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ""}>${T(zh, en)}</a>`).join("");
+    const top = document.getElementById("top");
+    top.className = "bar";
+    top.innerHTML = `<div class="wrap"><a class="logo" href="${url("index.html")}"><span class="cork" aria-hidden="true"></span>${T("羽毛球生涯曲线", "Badminton Career Curves")}</a>
+      <nav class="nav" aria-label="${T("栏目", "Sections")}">${nav}</nav>
+      <div class="search" role="search"><input id="q" type="search" autocomplete="off" placeholder="${matchMedia("(max-width: 760px)").matches ? T("搜球员", "Find a player") : T("搜球员：中文或英文名", "Find a player")}" aria-label="${T("搜球员", "Find a player")}"><ul class="hits" id="hits" hidden></ul></div>
+      <button class="langbtn" id="lang" type="button" aria-label="${T("切换到英文", "Switch to Chinese")}">${T("EN", "中文")}</button></div>`;
+    document.getElementById("lang").onclick = () => {
+      try { localStorage.setItem("lang", EN ? "zh" : "en"); } catch (e) {}
+      const u = new URL(location.href);
+      u.searchParams.delete("lang");
+      location.replace(u);
+    };
+    wireSearch(document.getElementById("q"), document.getElementById("hits"));
+  }
+
+  const key = (s) => String(s).toLowerCase().replace(/[\s\-.'’]/g, "");
+  function find(q, limit = 8) {
+    const k = key(q);
+    if (!k || !index) return [];
+    const hits = [];
+    for (const p of index) {
+      const en = key(p.n), zh = p.zh || "";
+      const score = en === k || zh === q.trim() ? 0 : en.startsWith(k) || zh.startsWith(q.trim()) ? 1 : en.includes(k) || (zh && zh.includes(q.trim())) ? 2 : -1;
+      if (score >= 0) hits.push([score, -p.peak, p]);
+    }
+    hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    return hits.slice(0, limit).map((h) => h[2]);
+  }
+
+  // Pages may replace this: the compare page adds the player to the chart instead.
+  const site = { onPick: (p) => { location.href = playerUrl(p.d, p.n); } };
+
+  function wireSearch(input, list) {
+    let hits = [], at = 0;
+    const show = () => {
+      list.hidden = !hits.length;
+      list.innerHTML = hits.map((p, i) => `<li><a href="${playerUrl(p.d, p.n)}" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && p.zh ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${esc(discName(p.d))} · ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
+    };
+    input.addEventListener("input", () => { ready.then(() => { hits = find(input.value); at = 0; show(); }); });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); e.preventDefault(); }
+      else if (e.key === "Enter" && hits[at]) { e.preventDefault(); list.hidden = true; input.value = ""; site.onPick(hits[at]); }
+      else if (e.key === "Escape") { list.hidden = true; }
+    });
+    list.addEventListener("click", (e) => {
+      const a = e.target.closest("a[data-i]");
+      if (!a) return;
+      e.preventDefault();
+      list.hidden = true; input.value = "";
+      site.onPick(hits[+a.dataset.i]);
+    });
+    input.addEventListener("blur", () => setTimeout(() => { list.hidden = true; }, 150));
+  }
+
+  function footer() {
+    const f = document.getElementById("foot");
+    if (!f) return;
+    const c = window.SITE_CONFIG || {};
+    const credit = T(c.creditZh, c.creditEn);
+    f.className = "foot";
+    f.innerHTML = `<div class="wrap">${credit ? `${esc(credit)} · ` : ""}${T("赛果来自 BWF 顶级赛事，2007 年以前从维基百科补录。", "Results from BWF top-level events; before 2007 added from Wikipedia.")} <a href="${url(LINKS.method)}">${T("怎么算的", "How it works")}</a></div>`;
+  }
+
+  async function copyLink(btn) {
+    const done = () => { const old = btn.textContent; btn.textContent = T("已复制", "Copied"); setTimeout(() => { btn.textContent = old; }, 2000); };
+    try { await navigator.clipboard.writeText(location.href); done(); }
+    catch (e) { window.prompt(T("复制这个链接：", "Copy this link:"), location.href); }
+  }
+
+  // Save a chart as a PNG: title on top, the chart, then the caption and the site address.
+  function saveChart(svg, { title, caption, file }) {
+    const css = getComputedStyle(document.documentElement);
+    const bg = css.getPropertyValue("--bg").trim() || "#fff";
+    const ink = css.getPropertyValue("--ink").trim();
+    const muted = css.getPropertyValue("--muted").trim();
+    const clone = svg.cloneNode(true);
+    const src = svg.querySelectorAll("text"), dst = clone.querySelectorAll("text");
+    src.forEach((t, i) => { const s = getComputedStyle(t); dst[i].setAttribute("style", `font:${s.fontWeight} ${s.fontSize} ${s.fontFamily};fill:${s.fill}`); });
+    const w = svg.viewBox.baseVal.width || svg.clientWidth, h = svg.viewBox.baseVal.height || svg.clientHeight;
+    clone.setAttribute("width", w); clone.setAttribute("height", h);
+    const img = new Image();
+    const scale = 2, top = 64, bottom = 56, W = w + 64, H = h + top + bottom;
+    img.onload = () => {
+      const cv = document.createElement("canvas");
+      cv.width = W * scale; cv.height = H * scale;
+      const g = cv.getContext("2d");
+      g.scale(scale, scale);
+      g.fillStyle = bg; g.fillRect(0, 0, W, H);
+      g.fillStyle = ink; g.font = `800 22px ${css.getPropertyValue("--sans")}`;
+      g.fillText(title, 32, 40);
+      g.drawImage(img, 32, top, w, h);
+      g.fillStyle = muted; g.font = `13px ${css.getPropertyValue("--sans")}`;
+      g.fillText(caption, 32, top + h + 24);
+      g.fillText(home(), 32, top + h + 44);
+      const a = document.createElement("a");
+      a.download = `${file}.png`;
+      a.href = cv.toDataURL("image/png");
+      a.click();
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
+  }
+
+  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, playerUrl, month, signed, home, header, footer, copyLink, saveChart });
+  Object.defineProperty(site, "index", { get: () => index });
+  window.Site = site;
+})();

@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>球员 · 羽毛球生涯曲线</title>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("lang"), s = null;
+  try { s = localStorage.getItem("lang"); } catch (e) {}
+  var l = q === "en" || q === "zh" ? q : s === "en" || s === "zh" ? s : /^zh/i.test(navigator.language || "") ? "zh" : "en";
+  document.documentElement.lang = l === "en" ? "en" : "zh-CN";
+})();
+</script>
+<link rel="stylesheet" href="site.css">
+<style>
+.crumb { font-size: 13px; color: var(--muted); margin-top: 30px; }
+.crumb a { color: var(--cork); font-weight: 800; letter-spacing: 0.12em; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 10px; padding-bottom: 16px; border-bottom: 3px double var(--thread); }
+.head h1 { font-size: 48px; font-weight: 800; }
+.head h1 small { font-size: 20px; font-weight: 500; color: var(--muted); margin-left: 14px; }
+.sum { font-size: 17px; margin: 8px 0 0; }
+.sum b { color: var(--thread); }
+.acts { display: flex; gap: 10px; flex: none; }
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 40px; margin-top: 22px; }
+.ctl { display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: 14px; color: var(--muted); }
+.ctl b { color: var(--thread); }
+.setbox { display: flex; flex-wrap: wrap; gap: 12px 20px; padding: 12px 0 4px; }
+.chart { display: block; width: 100%; height: auto; margin-top: 6px; }
+.stats h2, .more h2 { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; padding-bottom: 6px; border-bottom: 3px double var(--thread); }
+.st { border-bottom: 1px solid var(--line); padding: 12px 0; }
+.st span { display: block; font-size: 13px; color: var(--muted); }
+.st b { font-size: 30px; font-weight: 800; color: var(--thread); }
+.st small { font-size: 13px; color: var(--muted); margin-left: 8px; }
+.more { margin-top: 40px; }
+.rivals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; margin-top: 4px; }
+.rv { display: grid; grid-template-columns: 1fr auto; align-items: baseline; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rv small { color: var(--muted); margin-left: 8px; font-size: 12px; }
+.rv b { font-size: 18px; }
+.msg { margin: 80px 0; font-size: 18px; }
+.proj .intro { color: var(--muted); font-size: 15px; margin: 12px 0 0; max-width: 60em; }
+.anchors { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+.inj { margin: 12px 0 0; padding: 10px 14px; border-left: 3px solid var(--cork); background: var(--bg-soft); font-size: 14px; max-width: 70em; }
+.pgrid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 40px; margin-top: 16px; align-items: start; }
+.agewrap { position: relative; }
+.agewrap .chart { touch-action: pan-y; cursor: crosshair; }
+.key { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+.key span { display: inline-flex; align-items: center; gap: 6px; }
+.key i { display: inline-block; width: 22px; height: 10px; }
+.key .k-act { height: 3px; background: var(--thread); }
+.key .k-typ { height: 0; border-top: 2.5px dashed var(--cork); }
+.key .k-50 { background: color-mix(in srgb, var(--cork) 20%, transparent); }
+.key .k-80 { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--cork) 45%, transparent) 0 1px, transparent 1px 6px); }
+.say .lead { font-weight: 700; margin: 0 0 6px; }
+.facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 15px; }
+.facts dt { color: var(--muted); white-space: nowrap; }
+.facts dd { margin: 0; }
+.rk { white-space: nowrap; }
+.facts b { color: var(--thread); }
+.rk { color: var(--muted); font-size: 13px; }
+.small { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.target { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+details.rows { margin-top: 14px; }
+details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; font-weight: 700; }
+.tw { overflow-x: auto; }
+.rows table { border-collapse: collapse; margin-top: 8px; font-size: 14px; white-space: nowrap; }
+.rows th { font-weight: 400; color: var(--muted); font-size: 13px; padding: 6px 14px 6px 0; border-bottom: 1px solid var(--line); text-align: right; }
+.rows td { padding: 7px 14px 7px 0; border-bottom: 1px solid var(--line); text-align: right; }
+.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; min-width: 160px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.08); }
+.tip .when { color: var(--muted); margin-bottom: 4px; }
+.tip .g2 { display: grid; grid-template-columns: auto auto; gap: 2px 14px; }
+.tip .g2 > :nth-child(even) { text-align: right; }
+.tip .hint { color: var(--muted); font-size: 12px; margin-top: 4px; }
+@media (max-width: 760px) {
+  .crumb { margin-top: 16px; }
+  .head { flex-direction: column; align-items: stretch; }
+  .head h1 { font-size: 34px; }
+  .head h1 small { display: block; margin: 4px 0 0; font-size: 15px; }
+  .sum { font-size: 15px; }
+  .acts .btn { flex: 1; justify-content: center; }
+  .grid { grid-template-columns: 1fr; gap: 16px; }
+  .stats .list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .st b { font-size: 24px; }
+  .rivals { grid-template-columns: 1fr; }
+  .pgrid { grid-template-columns: 1fr; gap: 16px; }
+  .anchors .seg { flex-wrap: wrap; }
+}
+</style>
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap" id="main"><p class="msg muted">…</p></main>
+<footer id="foot"></footer>
+<script src="site-config.js"></script>
+<script src="site.js"></script>
+<script src="projection.js"></script>
+<script>
+(async function () {
+  const { T, esc, dn, label, discName, month, signed, playerUrl } = Site;
+  Site.header("players");
+  Site.footer();
+  const main = document.getElementById("main");
+  const params = new URLSearchParams(location.search);
+  const id = params.get("p") || "";
+  if (!id) { location.replace("curves.html"); return; }
+  const d = id.slice(0, 2), n = id.slice(3);
+  const opt = { base: params.get("base") === "w" ? "w" : "r", raw: params.get("raw") === "1", band: params.get("band") !== "0" };
+
+  let career, index, PROJ;
+  try { [career, index, PROJ] = await Promise.all([Site.load("career-data.json"), Site.ready, Site.load("career-projection.json").catch(() => null)]); }
+  catch (e) { main.innerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
+  const p = career.find((x) => x.d === d && x.n === n);
+  if (!p) {
+    main.innerHTML = `<p class="msg">${T("没有找到这名球员。可以在右上角搜一下中文名或英文名。", "No player by that name. Try the search box above.")}</p>`;
+    return;
+  }
+  const me = index.find((x) => x.d === d && x.n === n) || {};
+  const name = label(n);
+  document.title = `${name} · ${T("羽毛球生涯曲线", "Badminton Career Curves")}`;
+
+  // Summary line.
+  const same = index.filter((x) => x.d === d).sort((a, b) => b.peak - a.peak);
+  const rank = same.findIndex((x) => x.n === n) + 1;
+  const tops = (p.r.top10 || "").split(" ").filter((t) => t && t.slice(0, 4) >= "1980").map((t) => [+t.slice(0, 4), +t.slice(5)]);
+  const latest = index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
+  const gone = (+latest.slice(0, 4) * 12 + +latest.slice(5)) - (+p.last.slice(0, 4) * 12 + +p.last.slice(5)) >= 6;
+  let run = "";
+  if (tops.length) {
+    const ys = tops.map((t) => t[0]);
+    const streak = ys.length > 1 && ys[ys.length - 1] - ys[0] + 1 === ys.length;
+    run = streak ? T(`${ys[0]} 到 ${ys[ys.length - 1]} 年连续 <b>${ys.length}</b> 年年终进前十`, `year-end top 10 every year ${ys[0]}–${ys[ys.length - 1]}`)
+      : T(`<b>${ys.length}</b> 次年终进前十`, `<b>${ys.length}</b> year-end top-10 finishes`);
+  }
+  const parts = [
+    T(`${same.length} 名${{ MS: "男单", WS: "女单" }[d] || discName(d)}里巅峰排第 <b>${rank}</b>`, `No. <b>${rank}</b> of ${same.length} by peak`),
+    run,
+    gone ? T(`${month(p.last)}最后一场`, `last match ${month(p.last)}`) : T("仍在比赛", "still playing"),
+  ].filter(Boolean);
+  const sub = [EN_NAME(), me.c, p.b ? T(`${p.b.slice(0, 4)} 年生`, `born ${p.b.slice(0, 4)}`) : ""].filter(Boolean).join(" · ");
+  function EN_NAME() { return Site.EN || !Site.zhOf(n) ? "" : dn(n); }
+
+  const best = tops.length ? Math.min(...tops.map((t) => t[1])) : null;
+  const v = p[opt.base];
+  const stat = (k, val, s) => `<div class="st"><span>${k}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+
+  main.innerHTML = `
+    <div class="crumb"><a href="curves.html">${T("球员", "Players")}</a>　/　${esc(discName(d))}</div>
+    <div class="head"><div><h1>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</h1><p class="sum">${parts.join(" · ")}</p></div>
+      <div class="acts"><a class="btn" id="cmp" href="#">＋${T("加人对比", "Compare")}</a><button class="btn" id="copy" type="button">${T("复制链接", "Copy link")}</button><button class="btn" id="save" type="button">${T("存图", "Save image")}</button></div></div>
+    <div class="grid">
+      <section aria-label="${T("生涯曲线", "Career curve")}">
+        <div class="ctl"><span id="setsum"></span></div>
+        <details class="set"><summary>${T("图表设置", "Chart settings")}</summary><div class="setbox">
+          <div class="seg" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按回合", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div>
+          <div class="seg" role="group" aria-label="${T("刻度", "Scale")}"><button type="button" data-k="raw" data-v="0">${T("相对同时代前 20", "Relative to era top 20")}</button><button type="button" data-k="raw" data-v="1">${T("原始评分", "Raw rating")}</button></div>
+          <div class="seg" role="group" aria-label="${T("不确定范围", "Uncertainty")}"><button type="button" data-k="band" data-v="1">${T("显示不确定范围", "Show uncertainty")}</button><button type="button" data-k="band" data-v="0">${T("不显示", "Hide")}</button></div>
+        </div></details>
+        <svg class="chart" id="chart" role="img"></svg>
+        <p class="fig" id="cap"></p>
+      </section>
+      <aside class="stats"><h2>${T("生涯", "CAREER")}</h2><div class="list">
+        ${stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt))}
+        ${stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "")}
+        ${stat(T("年终前十", "Year-end top 10"), tops.length ? T(`${tops.length} 次`, `${tops.length}`) : "0", best ? T(`最好第 ${best}`, `best No. ${best}`) : "")}
+        ${stat(T("正赛场次", "Matches"), p.m, `${p.first.slice(0, 4)}–${p.last.slice(0, 4)}`)}
+      </div></aside>
+    </div>
+    <section class="more proj" id="proj"></section>
+    <section class="more"><h2>${T("同时代的对手", "RIVALS OF THE SAME ERA")}</h2><div class="rivals" id="rivals"></div>
+      <p class="fig">${T("巅峰在前后 3 年内的球员，按巅峰高低排。", "Players who peaked within three years of this one, by peak.")}</p></section>`;
+
+  // Rivals: peaked within three years of this player.
+  const py = +p.r.peakRelAt.slice(0, 4);
+  const rivals = same.filter((x) => x.n !== n && Math.abs(+x.peakAt.slice(0, 4) - py) <= 3).slice(0, 6);
+  document.getElementById("rivals").innerHTML = rivals.map((x) => `<a class="rv" href="${playerUrl(x.d, x.n)}"><span><b>${esc(label(x.n))}</b><small>${month(x.peakAt)}</small></span><b>${signed(x.peak)}</b></a>`).join("");
+
+  const ym = (s) => +s.slice(0, 4) + (+s.slice(5, 7) - 1) / 12;
+  function draw() {
+    const css = getComputedStyle(document.documentElement);
+    const col = (k) => css.getPropertyValue(k).trim();
+    const series = p[opt.base].c;
+    const val = (r) => (opt.raw ? r[1] : r[5]);
+    const svgEl = document.getElementById("chart"), W = Math.max(300, Math.round(svgEl.parentElement.clientWidth)), H = W < 600 ? Math.round(W * 0.78) : 400, L = W < 600 ? 44 : 56, R = 16, TOP = 28, B = 30, w = W - L - R, h = H - TOP - B;
+    const x0 = Math.floor(ym(series[0][0])), x1 = Math.ceil(ym(series[series.length - 1][0]) + 0.01);
+    let lo = Infinity, hi = -Infinity;
+    for (const r of series) { lo = Math.min(lo, val(r) - (opt.band ? r[2] : 0)); hi = Math.max(hi, val(r) + (opt.band ? r[2] : 0)); }
+    const step = hi - lo > 900 ? 200 : 100;
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const X = (t) => L + (t - x0) / (x1 - x0) * w, Y = (v) => TOP + h - (v - lo) / (hi - lo) * h;
+    let s = `<defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${col("--faint")}" stroke-width="1.4"/></pattern>
+      <pattern id="wiki" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="10" stroke="${col("--line")}" stroke-width="1"/></pattern></defs>`;
+    if (x0 < 2007) {
+      s += `<rect x="${X(x0)}" y="${TOP}" width="${X(Math.min(2007, x1)) - X(x0)}" height="${h}" fill="url(#wiki)"/><text x="${X(x0) + 6}" y="${TOP + 14}">${T("维基补录", "Added from Wikipedia")}</text>`;
+    }
+    for (let v = lo; v <= hi; v += step) {
+      const zero = v === 0 && !opt.raw;
+      s += `<line x1="${L}" x2="${L + w}" y1="${Y(v)}" y2="${Y(v)}" stroke="${zero ? col("--zero") : col("--line")}"${zero ? ' stroke-dasharray="3 3"' : ""}/><text x="${L - 10}" y="${Y(v) + 4}" text-anchor="end">${opt.raw ? v : signed(v)}</text>`;
+    }
+    const span = x1 - x0, ys = span > 24 ? 5 : span > 10 ? 2 : 1;
+    for (let y = Math.ceil(x0 / ys) * ys; y <= x1; y += ys) s += `<text x="${X(y)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
+    if (opt.band) {
+      const up = series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) + r[2]).toFixed(1)}`);
+      const dn2 = series.slice().reverse().map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) - r[2]).toFixed(1)}`);
+      s += `<polygon points="${up.concat(dn2).join(" ")}" fill="url(#hatch)"/>`;
+    }
+    for (const j of ((PROJ && PROJ.injuries) || []).filter((j) => j.d === d && j.n === n)) {
+      const x = X(ym(j.at));
+      s += `<line x1="${x}" x2="${x}" y1="${TOP}" y2="${TOP + h}" stroke="${col("--cork")}" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${x + 4}" y="${TOP + 12}" style="fill:${col("--cork")}">${esc(T(j.zh, j.en).split(/[，,;；]/)[0])}</text>`;
+    }
+    s += `<polyline fill="none" stroke="${col("--thread")}" stroke-width="3" stroke-linejoin="round" points="${series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r)).toFixed(1)}`).join(" ")}"/>`;
+    const pk = opt.raw ? [v.peakAt, v.peak] : [v.peakRelAt, v.peakRel];
+    const pkRow = series.find((r) => r[0] === pk[0]);
+    if (pkRow) {
+      const px = X(ym(pk[0])), pyy = Y(val(pkRow));
+      const right = px < L + w * 0.6;
+      s += `<circle cx="${px}" cy="${pyy}" r="5" fill="${col("--bg")}" stroke="${col("--thread")}" stroke-width="2.5"/>
+        <text class="lab" x="${px + (right ? 10 : -10)}" y="${pyy - 10}" text-anchor="${right ? "start" : "end"}" style="fill:${col("--thread")}">${T("巅峰", "Peak")} ${opt.raw ? pk[1] : signed(pk[1])} · ${month(pk[0])}</text>`;
+    }
+    s += `<text class="mark" x="${L + w}" y="${H - 8 - 16}" text-anchor="end">${Site.home()}</text>`;
+    const svg = document.getElementById("chart");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("aria-label", `${name} ${T("生涯曲线", "career curve")}`);
+    svg.innerHTML = s;
+    const desc = [opt.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), opt.raw ? T("原始评分", "raw rating") : T("相对同时代前 20", "relative to era top 20"), opt.band ? T("斜线为不确定范围（±1 个标准差）", "hatching shows ±1 SD") : ""].filter(Boolean);
+    document.getElementById("setsum").innerHTML = `<b>${desc[0]}</b> · ${desc.slice(1).join(" · ")}`;
+    document.getElementById("cap").textContent = T(`图 1　${name}的生涯曲线，每月一个点。`, `Figure 1. ${name}, one point per month.`);
+    document.querySelectorAll(".setbox .seg button").forEach((b) => {
+      const k = b.dataset.k, on = k === "base" ? opt.base === b.dataset.v : k === "raw" ? String(+opt.raw) === b.dataset.v : String(+opt.band) === b.dataset.v;
+      b.setAttribute("aria-pressed", on);
+    });
+  }
+  draw();
+  // ---- Typical path by age: where players of the same age and level stood one to ten
+  // years later, among those still playing. Arithmetic in projection.js. ----
+  const LAST = Proj.mi(latest);
+  const PS = { anchor: null, target: null, pts: [], pr: null };
+  const $ = (x) => document.getElementById(x);
+  const rankRange = (val) => {
+    const r = Proj.rankSpan(career, d, opt.base, LAST, val);
+    if (!r) return null;
+    const [b, w] = r;
+    if (b > 50) return T("50 名以外", "outside top 50");
+    if (w > 50) return T(`约第 ${b} 名以后`, `about #${b} or lower`);
+    return b === w ? T(`约第 ${b} 名`, `about #${b}`) : T(`约第 ${b}–${w} 名`, `about #${b}–${w}`);
+  };
+  const lvRank = (val) => { const r = rankRange(val); return `<b>${signed(val)}</b>${r ? `<span class="rk">${T(`（${r}）`, ` (${r})`)}</span>` : ""}`; };
+  const chanceText = (c) => (c >= 0.95 ? T("95% 以上", "over 95%") : c < 0.05 ? T("不到 5%", "under 5%") : `${T("约 ", "about ")}${Math.round(c * 20) * 5}%`);
+  const sep = " · ";
+  const facts = (rows) => `<dl class="facts">${rows.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl>`;
+  const anchorLabel = (a) => a.kind === "inj" ? T(`${month(a.inj.at)}伤病之前`, `Before ${month(a.inj.at)}`) : a.kind === "peak" ? T("巅峰", "Peak") : a.kind === "now" ? T("现在", "Now") : T("最后一场", "Last match");
+
+  function recText(rc) {
+    if (!rc) return "";
+    if (rc.none) return T("伤后没再比赛。", "No matches after it.");
+    const gone = rc.away >= 6 ? T(`缺赛 ${rc.away} 个月。`, `Out for ${rc.away} months. `) : "";
+    if (rc.fine) return gone + T("复出后水平没有明显下滑。", "No clear drop after the return.");
+    const fell = T(`复出后最低到 ${signed(rc.low.y)}（${month(rc.low.m)}，比伤前低 ${Math.round(rc.L - rc.low.y)}）`, `After the return it fell to ${signed(rc.low.y)} (${month(rc.low.m)}, ${Math.round(rc.L - rc.low.y)} below before)`);
+    if (rc.back !== null) return gone + fell + T(`，伤后 ${rc.back} 个月回到伤前水平。`, `, and was back to the level before ${rc.back} months after the injury.`);
+    return gone + fell + T(`，之后没有回到伤前水平（伤后最好 ${signed(rc.best)}）。`, `, and never got back to it (best after the injury ${signed(rc.best)}).`);
+  }
+
+  function say(pr) {
+    if (!pr) return `<p class="lead">${T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.")}</p>`;
+    const start = [T("起点", "Start"), T(`${Math.floor(pr.a0)} 岁（${month(pr.m)}）`, `Age ${Math.floor(pr.a0)} (${month(pr.m)})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
+      (pr.trend === null ? "" : sep + T(`比半年到一年前 ${signed(pr.trend)}`, `${signed(pr.trend)} on six to twelve months before`))];
+    if (pr.low) return facts([start]) + `<p class="small">${T(`比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `More than ${-PROJ.minLevel} below the era's top 20: too few players that low leave data to fit a typical path.`)}</p>`;
+    if (pr.old || !pr.rows.length) return facts([start]) + `<p class="small">${T("这个年龄还在打的人太少，算不出一般走势。", "Too few players were still playing at this age to fit a typical path.")}</p>`;
+    const rows = pr.rows;
+    const r = [...rows].reverse().find((x) => x.k <= 3 && x.act !== null) || rows[Math.min(2, rows.length - 1)];
+    const out = [start, [T(`${r.k} 年后`, `${r.k} year${r.k > 1 ? "s" : ""} on`),
+      T(`${Math.floor(r.a)} 岁`, `age ${Math.floor(r.a)}`) + sep + T("一般 ", "typically ") + lvRank(r.mean) + sep + T(`一半人在 ${signed(r.q[1])} ~ ${signed(r.q[3])}`, `middle half ${signed(r.q[1])} to ${signed(r.q[3])}`)]];
+    if (r.act !== null) {
+      const where = r.act < r.q[0] ? T("比九成的人都低", "lower than nine in ten of them")
+        : r.act < r.q[1] ? T("比四分之三的人低", "lower than three in four")
+        : r.act > r.q[4] ? T("比九成的人都高", "higher than nine in ten")
+        : r.act > r.q[3] ? T("比四分之三的人高", "higher than three in four") : T("在中间那一半里", "inside the middle half");
+      out.push([T("实际", "Actual"), lvRank(r.act) + sep + where]);
+    }
+    const ahead = pr.ahead ? rows.filter((x) => x.future) : [];
+    if (ahead.length >= 2) {
+      const top = ahead.reduce((b, x) => (x.mean > b.mean ? x : b), ahead[0]);
+      const bestC = ahead.reduce((b, x) => (x.chance > b.chance ? x : b), ahead[0]);
+      out.push([T("往后", "Ahead"), (top.mean > pr.L + 5
+        ? T(`最高在 ${Math.floor(top.a)} 岁左右，约 `, `high point around age ${Math.floor(top.a)}, about `) + lvRank(top.mean)
+        : T("大致持平或往下走", "holds or goes down from here")) + sep +
+        (bestC.chance < 0.05 ? T("到前 20 水平的机会不到 5%", "chance of top-20 level under 5%")
+          : T(`到前 20 水平的机会最大是 ${chanceText(bestC.chance)}（${Math.floor(bestC.a)} 岁）`, `best chance of top-20 level: ${chanceText(bestC.chance)} (age ${Math.floor(bestC.a)})`))]);
+    }
+    const notes = [];
+    if (pr.pooled) notes.push(T("这个年龄的样本少，和相邻年龄合在一起算。", "Few players at this age, so it is pooled with the nearest age."));
+    if (pr.early) notes.push(T("出道还不到两年，评分还在稳定，拟合也没用出道头两年的数据，只能参考。", "Less than two years into the career: the rating is still settling and the fit leaves out the first two years, so take this loosely."));
+    if (pr.capped) notes.push(T("水平比数据里几乎所有人都高，往后按数据里最高的那批人算，可能偏乐观。", "Above almost everyone in the data, so further out it is treated like the highest players there; may be on the hopeful side."));
+    return facts(out) + (notes.length ? `<p class="small">${notes.join(T("", " "))}</p>` : "");
+  }
+  function sayTarget(tg) {
+    const when = Proj.ym(Math.round(Proj.birthIndex(p) + tg.a * 12));
+    return `<p class="lead">${T(`点选的年龄：${Math.floor(tg.a)} 岁（约 ${month(when)}）`, `Picked age: ${Math.floor(tg.a)} (about ${month(when)})`)}</p>` + facts([
+      [T("一般", "Typical"), lvRank(tg.mean)],
+      [T("范围", "Range"), T(`一半人在 ${signed(tg.q[1])} ~ ${signed(tg.q[2])}`, `middle half ${signed(tg.q[1])} to ${signed(tg.q[2])}`) + sep + T(`八成人在 ${signed(tg.q[0])} ~ ${signed(tg.q[3])}`, `middle 80% ${signed(tg.q[0])} to ${signed(tg.q[3])}`)],
+      [T("机会", "Chance"), T(`到前 20 水平${chanceText(tg.chance)}`, `top-20 level: ${chanceText(tg.chance)}`)]]);
+  }
+
+  function renderProj() {
+    const box = $("proj");
+    if (!PROJ || !PROJ[d]) { box.hidden = true; return; }
+    const head = `<h2>${T("按年龄的一般走势", "THE USUAL PATH BY AGE")}</h2>`;
+    if (Proj.birthIndex(p) === null) { box.innerHTML = head + `<p class="small">${T("没有这名球员的出生日期，算不出按年龄的走势。", "No birth date for this player, so there is no path by age.")}</p>`; return; }
+    const pts = Proj.points(p, opt.base);
+    PS.pts = pts;
+    const choices = Proj.anchors(PROJ, p, opt.base, pts, LAST);
+    if (!PS.anchor || !PS.anchor.custom) PS.anchor = (PS.anchor && choices.find((a) => a.key === PS.anchor.key)) || Proj.defaultAnchor(choices, LAST);
+    const pr = PS.anchor ? Proj.projection(PROJ, p, opt.base, pts, PS.anchor.t, LAST) : null;
+    PS.pr = pr;
+    const tg = PS.target !== null ? Proj.readAt(PROJ, pr, PS.target) : null;
+    if (!tg) PS.target = null;
+    const inj = PS.anchor && PS.anchor.inj;
+    const custom = PS.anchor && PS.anchor.custom;
+    box.innerHTML = head + `<p class="intro">${T("同年龄、同水平、后来还在打的球员，从选定的那个月起，一般怎么走。可以换起点，也可以在图上点任意一个月；还在打的球员，点图右边的空白处能看那个年龄。", "How players of the same age and level who kept playing usually went on from the chosen month. Change the starting point, or click any month on the chart; for a player still active, click the space to the right to read that age.")}</p>
+      <div class="anchors"><span>${T("起点", "Start")}</span><div class="seg" role="group" aria-label="${T("起点", "Starting point")}">${choices.map((a) => `<button type="button" data-anchor="${a.key}" aria-pressed="${!custom && PS.anchor && PS.anchor.key === a.key}">${anchorLabel(a)}</button>`).join("")}${custom ? `<button type="button" aria-pressed="true" disabled>${T(`自选 ${month(PS.anchor.m)}`, `Picked ${month(PS.anchor.m)}`)}</button>` : ""}</div></div>
+      ${inj ? `<p class="inj">${month(inj.at)}：${esc(T(inj.zh, inj.en))}（<a href="${esc(inj.src)}" target="_blank" rel="noopener">${T("来源", "source")}</a>）。${recText(Proj.recovery(PROJ, p, pts, inj, pr))}</p>` : ""}
+      <div class="pgrid"><div class="agewrap" id="agewrap"><svg class="chart" id="age" role="img"></svg><div class="tip" id="atip" hidden></div>
+        <p class="key"><span><i class="k-act"></i>${T("实际", "Actual")}</span><span><i class="k-typ"></i>${T("同水平的人一般怎么走", "Usual path at this level")}</span><span><i class="k-50"></i>${T("一半人在这里", "Middle half")}</span><span><i class="k-80"></i>${T("八成人在这里", "Middle 80%")}</span></p>
+        <p class="fig">${T(`图 2　${name}按年龄的生涯走势。`, `Figure 2. ${name} by age.`)}</p></div>
+        <div class="say">${say(pr)}${tg ? `<div class="target">${sayTarget(tg)}</div>` : ""}</div></div>
+      ${pr && pr.rows.length ? `<details class="rows"><summary>${T("逐年数字", "Year by year")}</summary><div class="tw"><table><thead><tr><th class="num">${T("几年后", "Years on")}</th><th class="num">${T("年龄", "Age")}</th><th class="num">${T("一般走势", "Typical")}</th><th class="num">${T("一半人在", "Middle half")}</th><th class="num">${T("八成人在", "Middle 80%")}</th><th class="num">${T("到前 20 水平的机会", "At top-20 level")}</th><th class="num">${T("实际", "Actual")}</th></tr></thead><tbody>` +
+        pr.rows.map((r) => `<tr><td class="num">${r.k}</td><td class="num">${Math.floor(r.a)}</td><td class="num">${lvRank(r.mean)}</td><td class="num">${signed(r.q[1])} ~ ${signed(r.q[3])}</td><td class="num">${signed(r.q[0])} ~ ${signed(r.q[4])}</td><td class="num">${chanceText(r.chance)}</td><td class="num">${r.act !== null ? `<b>${signed(r.act)}</b>` : r.future ? T("还没到", "not yet") : r.gone ? T("已不再比赛", "stopped") : T("这段没比赛", "no matches")}</td></tr>`).join("") + `</tbody></table></div></details>` : ""}`;
+    box.querySelectorAll("[data-anchor]").forEach((b) => b.onclick = () => {
+      PS.anchor = choices.find((a) => a.key === b.dataset.anchor) || PS.anchor;
+      if (PS.anchor.key !== "last") PS.target = null;
+      renderProj();
+    });
+    drawAge();
+    wireAge();
+  }
+
+  function drawAge() {
+    const svg = $("age");
+    if (!svg) return;
+    const css = getComputedStyle(document.documentElement), c = (k) => css.getPropertyValue(k).trim();
+    const pts = PS.pts, pr = PS.pr, rows = pr && pr.rows ? pr.rows : [];
+    const W = Math.max(300, Math.round($("agewrap").clientWidth)), H = W < 640 ? Math.round(W * 0.8) : 380;
+    const M = { l: W < 640 ? 40 : 52, r: 12, t: 22, b: 30 };
+    let x0 = Math.min(...pts.map((r) => r.a)), x1 = Math.max(...pts.map((r) => r.a));
+    if (rows.length) x1 = Math.max(x1, rows[rows.length - 1].a);
+    x0 = Math.floor(x0) - 0.5; x1 = Math.ceil(x1) + 0.5;
+    let lo = Math.min(...pts.map((r) => r.lo)), hi = Math.max(...pts.map((r) => r.hi));
+    for (const r of rows) { lo = Math.min(lo, r.q[0]); hi = Math.max(hi, r.q[4]); }
+    const step = [50, 100, 200, 250, 500].find((s) => (hi - lo) / s <= 7) || 500;
+    lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    const pw = W - M.l - M.r, ph = H - M.t - M.b;
+    const X = (a) => M.l + (a - x0) / (x1 - x0) * pw, Y = (v) => M.t + ph - (v - lo) / (hi - lo) * ph;
+    let s = `<defs><clipPath id="aclip"><rect x="${M.l}" y="${M.t - 4}" width="${pw}" height="${ph + 8}"/></clipPath>
+      <pattern id="ah" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${c("--faint")}" stroke-width="1.2"/></pattern>
+      <pattern id="p80" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="8" stroke="${c("--cork")}" stroke-opacity="0.45" stroke-width="1"/></pattern></defs>`;
+    for (let v = lo; v <= hi; v += step) s += `<line x1="${M.l}" x2="${M.l + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? c("--zero") : c("--line")}"${v === 0 ? ' stroke-dasharray="3 3"' : ""}/><text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${signed(v)}</text>`;
+    const xs = [1, 2, 5].find((k) => (x1 - x0) / k <= pw / 48) || 5;
+    for (let a = Math.ceil(x0 / xs) * xs; a <= x1; a += xs) s += `<text x="${X(a)}" y="${H - 8}" text-anchor="middle">${T(`${a} 岁`, `${a}`)}</text>`;
+    s += `<g clip-path="url(#aclip)">`;
+    const born = Proj.birthIndex(p);
+    for (const j of PROJ.injuries.filter((j) => j.d === d && j.n === n)) {
+      const x = X((Proj.mi(j.at) - born) / 12);
+      s += `<line x1="${x}" x2="${x}" y1="${M.t}" y2="${M.t + ph}" stroke="${c("--cork")}" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${x + 4}" y="${M.t + 10}" style="fill:${c("--cork")}">${month(j.at)}</text>`;
+    }
+    if (rows.length) {
+      const path = (f) => [[pr.a0, pr.L], ...rows.map((r) => [r.a, f(r)])];
+      const area = (a, b) => [...path(a), ...path(b).reverse()].map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
+      s += `<polygon points="${area((r) => r.q[4], (r) => r.q[0])}" fill="url(#p80)"/><polygon points="${area((r) => r.q[3], (r) => r.q[1])}" fill="${c("--cork")}" fill-opacity="0.2"/>`;
+      s += `<polyline fill="none" stroke="${c("--cork")}" stroke-width="2.5" stroke-dasharray="7 4" points="${path((r) => r.mean).map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ")}"/>`;
+    }
+    const segs = [];
+    pts.forEach((r, i) => { if (!i || r.i - pts[i - 1].i > 12) segs.push([]); segs[segs.length - 1].push(r); });
+    for (const g of segs) {
+      if (g.length > 1) s += `<polygon points="${g.map((r) => `${X(r.a).toFixed(1)},${Y(r.hi).toFixed(1)}`).concat(g.slice().reverse().map((r) => `${X(r.a).toFixed(1)},${Y(r.lo).toFixed(1)}`)).join(" ")}" fill="url(#ah)"/>`;
+      s += `<polyline fill="none" stroke="${c("--thread")}" stroke-width="3" stroke-linejoin="round" points="${g.map((r) => `${X(r.a).toFixed(1)},${Y(r.y).toFixed(1)}`).join(" ")}"/>`;
+    }
+    if (pr && !pr.low) s += `<circle cx="${X(pr.a0)}" cy="${Y(pr.L)}" r="5.5" fill="${c("--bg")}" stroke="${c("--cork")}" stroke-width="2.5"/>`;
+    const tg = PS.target !== null ? Proj.readAt(PROJ, pr, PS.target) : null;
+    if (tg) s += `<line x1="${X(tg.a)}" x2="${X(tg.a)}" y1="${Y(tg.q[3])}" y2="${Y(tg.q[0])}" stroke="${c("--cork")}" stroke-width="3"/><circle cx="${X(tg.a)}" cy="${Y(tg.mean)}" r="5" fill="${c("--cork")}" stroke="${c("--bg")}" stroke-width="1.5"/>`;
+    if (Proj.activeLast(pts, LAST) && rows.some((r) => r.future)) s += `<text x="${X(pts[pts.length - 1].a) + 6}" y="${M.t + ph - 8}">${T("往后是预测 →", "forecast →")}</text>`;
+    s += `</g><line id="acur" x1="0" x2="0" y1="${M.t}" y2="${M.t + ph}" stroke="${c("--muted")}" visibility="hidden"/>`;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    svg.setAttribute("aria-label", T(`${name}按年龄的生涯走势和同水平球员的一般走势`, `${name} by age, with the usual path of players at the same level`));
+    svg.innerHTML = s;
+    svg._g = { X, x0, x1, M, W, pw };
+  }
+
+  // Pointer: the tip names the nearest month; a click starts the path there. Past the last
+  // match of a player still playing, a click reads the path at that age.
+  function wireAge() {
+    const svg = $("age"), tip = $("atip");
+    if (!svg) return;
+    const ageAt = (ev) => { const g = svg._g, box = svg.getBoundingClientRect(); return g.x0 + (((ev.clientX - box.left) / box.width) * g.W - g.M.l) / g.pw * (g.x1 - g.x0); };
+    const nearest = (a) => PS.pts.reduce((b, r) => (Math.abs(r.a - a) < Math.abs(b.a - a) ? r : b), PS.pts[0]);
+    const future = (a) => { const last = PS.pts[PS.pts.length - 1]; return Proj.activeLast(PS.pts, LAST) && a > last.a + 1 / 24 ? Math.round(a * 12) / 12 : null; };
+    const show = (ev, html, x) => {
+      const cur = $("acur"); cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
+      tip.innerHTML = html; tip.hidden = false;
+      const wrap = $("agewrap").getBoundingClientRect(), px = ev.clientX - wrap.left, tw = tip.offsetWidth;
+      let left = px + 16; if (left + tw > wrap.width - 4) left = px - tw - 16;
+      tip.style.left = `${Math.max(4, left)}px`;
+      tip.style.top = ev.pointerType === "touch" ? `${-tip.offsetHeight - 8}px` : `${Math.max(4, ev.clientY - wrap.top - 30)}px`;
+    };
+    svg.onpointermove = (ev) => {
+      const a = ageAt(ev), fa = future(a), g = svg._g;
+      if (fa !== null) {
+        const last = PS.pts[PS.pts.length - 1];
+        const pr = PS.anchor && PS.anchor.t === last.i ? PS.pr : Proj.projection(PROJ, p, opt.base, PS.pts, last.i, LAST);
+        const tg = Proj.readAt(PROJ, pr, fa);
+        show(ev, `<div class="when">${T(`${Math.floor(fa)} 岁，约 ${month(Proj.ym(Math.round(Proj.birthIndex(p) + fa * 12)))}`, `Age ${Math.floor(fa)}, about ${month(Proj.ym(Math.round(Proj.birthIndex(p) + fa * 12)))}`)}</div>` +
+          (tg ? `<div class="g2"><span>${T("一般走势", "Typical")}</span><b>${signed(tg.mean)}</b><span>${T("一半人在", "Middle half")}</span><span>${signed(tg.q[1])} ~ ${signed(tg.q[2])}</span><span>${T("到前 20 水平", "Top-20 level")}</span><span>${chanceText(tg.chance)}</span></div><div class="hint">${T("点一下看这个年龄", "Click to read this age")}</div>` : `<div class="hint">${T("这里算不出", "No path here")}</div>`), g.X(fa));
+        return;
+      }
+      const r = nearest(a);
+      show(ev, `<div class="when">${T(`${Math.floor(r.a)} 岁，${month(r.m)}`, `Age ${Math.floor(r.a)}, ${month(r.m)}`)}</div><div class="g2"><span>${T("实际", "Actual")}</span><b>${signed(r.y)}</b></div><div class="hint">${T("点一下从这里算", "Click to start here")}</div>`, g.X(r.a));
+    };
+    svg.onpointerleave = () => { tip.hidden = true; const cur = $("acur"); if (cur) cur.setAttribute("visibility", "hidden"); };
+    svg.onclick = (ev) => {
+      const a = ageAt(ev), fa = future(a);
+      if (fa !== null) {
+        PS.anchor = Proj.anchors(PROJ, p, opt.base, PS.pts, LAST).find((x) => x.key === "last") || PS.anchor;
+        PS.target = fa;
+      } else {
+        const r = nearest(a);
+        PS.anchor = { t: r.i, m: r.m, custom: true, key: "custom" };
+        PS.target = null;
+      }
+      renderProj();
+    };
+  }
+  renderProj();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { draw(); drawAge(); });
+  let lastW = 0, lastA = 0;
+  new ResizeObserver(() => { const w = document.getElementById("chart").parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; draw(); } }).observe(document.getElementById("chart").parentElement);
+  new ResizeObserver(() => { const el = document.getElementById("agewrap"); if (!el) return; const w = el.clientWidth; if (Math.abs(w - lastA) > 4) { lastA = w; drawAge(); } }).observe(document.getElementById("proj"));
+
+  document.querySelectorAll(".setbox .seg button").forEach((b) => b.addEventListener("click", () => {
+    const k = b.dataset.k;
+    if (k === "base") opt.base = b.dataset.v; else opt[k] = b.dataset.v === "1";
+    const u = new URL(location.href);
+    u.searchParams.set("p", id);
+    opt.base === "w" ? u.searchParams.set("base", "w") : u.searchParams.delete("base");
+    opt.raw ? u.searchParams.set("raw", "1") : u.searchParams.delete("raw");
+    opt.band ? u.searchParams.delete("band") : u.searchParams.set("band", "0");
+    history.replaceState(null, "", u);
+    draw();
+    if (k === "base") renderProj();
+  }));
+  // Compare: this player plus the three rivals with the highest peaks.
+  if (d === "MS" || d === "WS") {
+    const who = [n, ...rivals.slice(0, 3).map((x) => x.n)].map((x) => Site.zhOf(x) || x);
+    document.getElementById("cmp").href = `curves.html#${d.toLowerCase()}=${who.map(encodeURIComponent).join(",")}`;
+  } else document.getElementById("cmp").remove();
+  document.getElementById("copy").onclick = (e) => Site.copyLink(e.currentTarget);
+  document.getElementById("save").onclick = () => Site.saveChart(document.getElementById("chart"), {
+    title: `${name} · ${T("生涯曲线", "career curve")}`,
+    caption: document.getElementById("setsum").textContent,
+    file: dn(n).replace(/\s+/g, "-"),
+  });
+})();
+</script>
+</body>
+</html>

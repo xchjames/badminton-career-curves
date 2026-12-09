@@ -488,7 +488,16 @@ details.notes .lede { color: var(--fg); }
   // Surname for tight spots: the all-caps word (POPOV, CHOU), else the first word.
   function short(name) {
     var w = name.split(" "), caps = w.filter(function (x) { return x.length > 1 && x === x.toUpperCase(); });
-    return caps.length ? caps.join(" ") : w[0];
+    return dn(caps.length ? caps.join(" ") : w[0]);
+  }
+  // Display form of a name: all-capital words (BWF surnames) shown in normal case, so
+  // "Victor LAI" and "Morten Frost" read alike. Keys, URLs and search keep the stored name.
+  var NAME_KEEP = { KY: 1, HS: 1 };
+  function dn(n) {
+    return String(n).replace(/[^\s/]+/g, function (w) {
+      if (w.length < 2 || w !== w.toUpperCase() || /[.()\[\]\d]/.test(w) || NAME_KEEP[w]) return w;
+      return w.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, function (m, a, c) { return a + c.toUpperCase(); });
+    });
   }
   function groupOf(name) { var g = S.groups[name]; return g && LETTERS.indexOf(g) >= 0 ? g : "A"; }
   function monthLabel(m) { return m.slice(0, 4) + " 年 " + (+m.slice(5, 7)) + " 月"; }
@@ -645,7 +654,7 @@ details.notes .lede { color: var(--fg); }
     var none = cross() ? (S.career ? "没有匹配的球员（只收打过至少 30 场的）" : "正在读取生涯数据…") : "这个月份没有匹配的球员";
     suggEl.innerHTML = suggItems.length ? suggItems.map(function (c, i) {
       return '<li><button type="button" role="option" data-i="' + i + '" aria-selected="' + (i === suggIndex) + '">' +
-        '<span>' + esc(c.n) + '<span class="cc">' + esc(c.c) + '</span></span>' +
+        '<span>' + esc(dn(c.n)) + '<span class="cc">' + esc(c.c) + '</span></span>' +
         '<span class="meta">' + esc(c.meta) + '</span></button></li>';
     }).join("") : '<li class="status" style="padding:10px">' + none + '</li>';
     suggEl.hidden = false; searchEl.setAttribute("aria-expanded", "true");
@@ -683,7 +692,7 @@ details.notes .lede { color: var(--fg); }
     var f = playerFacts(name), c = nationOf(name);
     return '<button type="button" class="chip' + (f.ok ? "" : " bad") + '" data-pl="' + i + '" aria-haspopup="dialog">' +
       (withNo ? '<span class="no">' + (i + 1) + '</span>' : "") +
-      '<span class="cn" title="' + esc(name) + '">' + esc(short(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</span>' +
+      '<span class="cn" title="' + esc(dn(name)) + '">' + esc(short(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</span>' +
       '<span class="cv">' + esc(f.short) + '</span></button>';
   }
   function renderRoster() {
@@ -721,7 +730,7 @@ details.notes .lede { color: var(--fg); }
     if (i < 0) { $("#pdlg").close(); return; }
     var f = playerFacts(name), c = nationOf(name), e = cross() && careerOf(name), html = "";
     html += '<div class="handle" aria-hidden="true"></div>';
-    html += '<div class="top"><h2>' + esc(name) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>完成</button></div>';
+    html += '<div class="top"><h2>' + esc(dn(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>完成</button></div>';
     html += '<p class="info' + (f.ok ? "" : " warn") + '">' + esc(f.long) + '</p>';
     if (e) {
       var chosen = monthOf(name), peak = peakMonth(e);
@@ -778,9 +787,9 @@ details.notes .lede { color: var(--fg); }
     return fn;
   }
   function bar(p) { return '<div class="bar" aria-hidden="true"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>'; }
-  function nameWithMonth(p) { return esc(p.n) + (cross() ? " " + p.month : ""); }
+  function nameWithMonth(p) { return esc(dn(p.n)) + (cross() ? " " + p.month : ""); }
   function whoHtml(p, tag) {
-    return '<span class="who">' + (tag ? '<span class="tag">' + tag + '</span>' : "") + esc(p.n) +
+    return '<span class="who">' + (tag ? '<span class="tag">' + tag + '</span>' : "") + esc(dn(p.n)) +
       (p.c ? '<span class="cc">' + esc(p.c) + '</span>' : "") + (cross() ? '<span class="cc">' + p.month + '</span>' : "") + '</span>';
   }
 
@@ -799,7 +808,7 @@ details.notes .lede { color: var(--fg); }
 
   function duelHead(a, b, p) {
     var sub = function (x) { return cross() ? '<small>' + x.month + '</small>' : ''; };
-    return '<div class="names"><span>' + esc(a.n) + sub(a) + '</span><span>' + esc(b.n) + sub(b) + '</span></div>' +
+    return '<div class="names"><span>' + esc(dn(a.n)) + sub(a) + '</span><span>' + esc(dn(b.n)) + sub(b) + '</span></div>' +
       '<div class="big"><span>' + pct(p) + '</span><span>' + pct(1 - p) + '</span></div>' +
       '<div class="split" aria-hidden="true"><i style="width:' + (p * 100).toFixed(1) + '%"></i></div>';
   }
@@ -815,7 +824,7 @@ details.notes .lede { color: var(--fg); }
       return extra + '<div class="duel">' + duelHead(a, b, x.p) +
         '<dl class="facts">' +
         '<dt>相对同时代</dt><dd>' + signed(a.rel) + ' ±' + Math.round(a.relSd) + ' 对 ' + signed(b.rel) + ' ±' + Math.round(b.relSd) + '，差 ' + Math.abs(Math.round(x.gap)) + ' 分</dd>' +
-        '<dt>谁更高的把握</dt><dd>' + esc(leader.n) + ' 约 ' + Math.round(sure * 100) + '%' + (sure < 0.75 ? '，分不出高下' : sure < 0.9 ? '，略占上风' : '') + '</dd>' +
+        '<dt>谁更高的把握</dt><dd>' + esc(dn(leader.n)) + ' 约 ' + Math.round(sure * 100) + '%' + (sure < 0.75 ? '，分不出高下' : sure < 0.9 ? '，略占上风' : '') + '</dd>' +
         '<dt>平滑评分</dt><dd>' + Math.round(a.sm) + ' ±' + Math.round(a.smSd) + ' 对 ' + Math.round(b.sm) + ' ±' + Math.round(b.smSd) + '</dd>' +
         '<dt>时代系数</dt><dd>' + a.factor.toFixed(2) + ' 对 ' + b.factor.toFixed(2) + '</dd>' +
         '</dl>' +
@@ -833,7 +842,7 @@ details.notes .lede { color: var(--fg); }
       (S.data.params[S.disc].age_weight ? '<dt>年龄修正</dt><dd>' + ageFix(a, b, f) + '</dd>' : '') +
       (S.month < "2006-08"
         ? '<dt>局分</dt><dd>当时是发球得分制，这里不估局分。</dd>'
-        : '<dt>预测回合胜率</dt><dd>' + esc(a.n) + ' ' + pct(f.rally) + '，常见局分 ' + esc(fav.n) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
+        : '<dt>预测回合胜率</dt><dd>' + esc(dn(a.n)) + ' ' + pct(f.rally) + '，常见局分 ' + esc(dn(fav.n)) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
       '</dl></div>';
   }
 
@@ -955,16 +964,16 @@ details.notes .lede { color: var(--fg); }
       $("#matrixNote").textContent = "行上的球员打赢列上球员的概率。按实力从强到弱排，越往左越难打" + (capped ? "；这里只列最强的 " + MATRIX_TOP + " 人。" : "。");
       $("#matrix").innerHTML = '<thead><tr><th></th>' + shown.map(function (p) { return '<th class="num">' + esc(short(p.n)) + '</th>'; }).join("") + '</tr></thead><tbody>' +
         shown.map(function (a) {
-          return '<tr><td class="nm">' + esc(a.n) + (a.c ? '<span class="cc">' + esc(a.c) + '</span>' : '') + '</td>' + shown.map(function (b) { return a === b ? '<td class="self"></td>' : '<td class="num">' + Math.round(prob(a, b) * 100) + '%</td>'; }).join("") + '</tr>';
+          return '<tr><td class="nm">' + esc(dn(a.n)) + (a.c ? '<span class="cc">' + esc(a.c) + '</span>' : '') + '</td>' + shown.map(function (b) { return a === b ? '<td class="self"></td>' : '<td class="num">' + Math.round(prob(a, b) * 100) + '%</td>'; }).join("") + '</tr>';
         }).join("") + '</tbody>';
     }
     if (!players.some(function (p) { return p.n === S.vs; })) S.vs = order[0].n;
-    $("#vsPick").innerHTML = order.map(function (p) { return '<option' + (p.n === S.vs ? " selected" : "") + '>' + esc(p.n) + '</option>'; }).join("");
+    $("#vsPick").innerHTML = order.map(function (p) { return '<option value="' + esc(p.n) + '"' + (p.n === S.vs ? " selected" : "") + '>' + esc(dn(p.n)) + '</option>'; }).join("");
     var me = players.find(function (p) { return p.n === S.vs; });
     var rivals = order.filter(function (p) { return p !== me; }).map(function (b) { return [b, prob(me, b)]; })
       .sort(function (x, y) { return x[1] - y[1]; });
     var vcap = !S.matrixAll && rivals.length > MATRIX_TOP;
-    $("#vsList").innerHTML = '<p class="status">' + esc(me.n) + ' 对' + (vcap ? "最难打的 " + MATRIX_TOP + " 人" : "每个人") + '的胜率，从最难打排到最好打：</p>' +
+    $("#vsList").innerHTML = '<p class="status">' + esc(dn(me.n)) + ' 对' + (vcap ? "最难打的 " + MATRIX_TOP + " 人" : "每个人") + '的胜率，从最难打排到最好打：</p>' +
       (vcap ? rivals.slice(0, MATRIX_TOP) : rivals)
       .map(function (x) { return '<div class="vrow">' + whoHtml(x[0]) + '<span class="p">' + Math.round(x[1] * 100) + '%</span>' + bar(x[1]) + '</div>'; }).join("");
     $("#matrixMore").innerHTML = order.length > MATRIX_TOP ? '<button type="button" class="btn more" id="matrixAll">' + (S.matrixAll ? "只看前 " + MATRIX_TOP + " 名" : "显示全部 " + order.length + " 人") + '</button>' : "";
