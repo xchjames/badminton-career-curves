@@ -325,10 +325,14 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; }
 .wcard { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding: 16px 18px; }
 .wcard h3 { font: 600 1.3rem var(--display); margin: 0; display: flex; align-items: center; gap: 8px; }
 .wcard .host { color: var(--muted); margin: 2px 0 14px; font-size: 0.86rem; }
-.wbig { display: flex; align-items: baseline; gap: 10px; }
-.wbig b { font: 700 2.6rem/1 var(--display); }
-.wbig span { color: var(--muted); font-size: 0.85rem; }
-.wcard .wbar { max-width: none; margin-top: 8px; height: 8px; border-radius: 4px; }
+.wbigs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.wbig { min-width: 0; }
+.wbig .k { display: block; color: var(--muted); font-size: 0.78rem; }
+.wbig.on .k { color: var(--fg); font-weight: 600; }
+.wbig b { display: block; font: 700 2.4rem/1.1 var(--display); }
+.wbig .wrn { display: block; color: var(--muted); font-size: 0.78rem; }
+.wcard .wbar { max-width: none; margin-top: 6px; height: 8px; border-radius: 4px; }
+.wrows .hard > span:nth-child(2) { font-weight: 600; }
 .wstats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 16px 0 4px; padding: 12px 0; border-block: 1px solid var(--grid); }
 .wstats div { min-width: 0; }
 .wstats .wide { grid-column: 1 / -1; }

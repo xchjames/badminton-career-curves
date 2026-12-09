@@ -337,10 +337,14 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; }
 .wcard { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; padding: 16px 18px; }
 .wcard h3 { font: 600 1.3rem var(--display); margin: 0; display: flex; align-items: center; gap: 8px; }
 .wcard .host { color: var(--muted); margin: 2px 0 14px; font-size: 0.86rem; }
-.wbig { display: flex; align-items: baseline; gap: 10px; }
-.wbig b { font: 700 2.6rem/1 var(--display); }
-.wbig span { color: var(--muted); font-size: 0.85rem; }
-.wcard .wbar { max-width: none; margin-top: 8px; height: 8px; border-radius: 4px; }
+.wbigs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.wbig { min-width: 0; }
+.wbig .k { display: block; color: var(--muted); font-size: 0.78rem; }
+.wbig.on .k { color: var(--fg); font-weight: 600; }
+.wbig b { display: block; font: 700 2.4rem/1.1 var(--display); }
+.wbig .wrn { display: block; color: var(--muted); font-size: 0.78rem; }
+.wcard .wbar { max-width: none; margin-top: 6px; height: 8px; border-radius: 4px; }
+.wrows .hard > span:nth-child(2) { font-weight: 600; }
 .wstats { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 16px; margin: 16px 0 4px; padding: 12px 0; border-block: 1px solid var(--grid); }
 .wstats div { min-width: 0; }
 .wstats .wide { grid-column: 1 / -1; }
@@ -842,22 +846,28 @@ img { max-width: 100%; }
     </section>
   </div>
   <div class="view" id="view-worlds" hidden>
-    <p class="kicker" lang="zh-CN">世锦赛和奥运会，每届难拿的程度不一样：谁来了，来的人当时有多强，每届都在变。这里按赛前的评分给每届打一个含金量分。男单、女单各排各的，世锦赛和奥运会放在一起比，最难拿的一届是 100，最容易的是 0。</p>
-    <p class="kicker" lang="en">Not every World Championships or Olympic Games is equally hard to win: who came, and how strong they were at the time, changes every edition. Each edition gets a score from the ratings just before it. Men's and women's singles are scored separately, with the Worlds and the Olympics on one scale: the hardest edition is 100, the easiest 0.</p>
+    <p class="kicker" lang="zh-CN">世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样。这里每届给两个分。<b>比赛分</b>看开赛前谁来了、当时有多强，说的是这届本来有多难拿。<b>冠军分</b>看冠军实际赢了谁，说的是这个冠军拿得有多硬。都是 0 到 100，男单、女单各排各的，最难的一届是 100。</p>
+    <p class="kicker" lang="en">No two big titles are equally hard to win. Every World Championships, Olympic Games, All England and Finals here gets two scores. The <b>field score</b> looks at who entered and how strong they were going in: how hard the event was to win. The <b>champion score</b> looks at whom the champion actually beat: how hard the title was won. Both run from 0 to 100, men's and women's singles apart, and the hardest edition is 100.</p>
     <div class="controls">
       <div class="seg" role="group" aria-label="项目" data-en-aria="Discipline">
         <button id="w-ms" aria-pressed="true"><span lang="zh-CN">男单</span><span lang="en">Men</span></button>
         <button id="w-ws" aria-pressed="false"><span lang="zh-CN">女单</span><span lang="en">Women</span></button>
       </div>
+      <div class="seg" role="group" aria-label="看哪个分" data-en-aria="Score">
+        <button id="w-mf" aria-pressed="true"><span lang="zh-CN">比赛分</span><span lang="en">Field</span></button>
+        <button id="w-mc" aria-pressed="false"><span lang="zh-CN">冠军分</span><span lang="en">Champion</span></button>
+      </div>
       <div class="seg" role="group" aria-label="赛事" data-en-aria="Event">
-        <button id="w-all" aria-pressed="true"><span lang="zh-CN">全部</span><span lang="en">Both</span></button>
+        <button id="w-all" aria-pressed="true"><span lang="zh-CN">全部</span><span lang="en">All</span></button>
         <button id="w-wc" aria-pressed="false"><span lang="zh-CN">世锦赛</span><span lang="en">Worlds</span></button>
         <button id="w-og" aria-pressed="false"><span lang="zh-CN">奥运会</span><span lang="en">Olympics</span></button>
+        <button id="w-ae" aria-pressed="false"><span lang="zh-CN">全英赛</span><span lang="en">All England</span></button>
+        <button id="w-fin" aria-pressed="false"><span lang="zh-CN">总决赛</span><span lang="en">Finals</span></button>
       </div>
     </div>
     <div class="panel chartbox" id="wbox">
       <div class="wlegend" id="wLegend"></div>
-      <svg id="wChart" viewBox="0 0 800 260" role="img" aria-label="历届世锦赛和奥运会的含金量" data-en-aria="How hard each World Championships and Olympic Games was to win"></svg>
+      <svg id="wChart" viewBox="0 0 800 260" role="img" aria-label="历届大赛的含金量" data-en-aria="How hard each big title was to win"></svg>
       <div class="tip" id="wTip" hidden></div>
     </div>
     <div class="wgrid">
@@ -865,7 +875,7 @@ img { max-width: 100%; }
         <div class="wlist-head">
           <h2 id="wListTitle"><span lang="zh-CN">排名</span><span lang="en">Ranking</span></h2>
           <div class="seg sm" role="group" aria-label="排序" data-en-aria="Sort">
-            <button id="w-sidx" aria-pressed="true"><span lang="zh-CN">按含金量</span><span lang="en">By score</span></button>
+            <button id="w-sidx" aria-pressed="true"><span lang="zh-CN">按分数</span><span lang="en">By score</span></button>
             <button id="w-syear" aria-pressed="false"><span lang="zh-CN">按年份</span><span lang="en">By year</span></button>
           </div>
         </div>
@@ -877,17 +887,25 @@ img { max-width: 100%; }
     </div>
     <section class="prose notes">
       <h2><span lang="zh-CN">怎么算的</span><span lang="en">How it is worked out</span></h2>
-      <p lang="zh-CN">每个参赛者取赛前一个月的水平，也就是生涯曲线上“高出同期前 20 名多少”的那个数。然后假设有一位 +200 的选手来打这一届，大约是世界第二、三名的水平：前两轮碰第 9 到 32 强，后三轮连过三个前八。算出他夺冠的机会，机会越小，这一届越难拿，最后换成 0 到 100 分。</p>
-      <p lang="en">Each entrant is taken at their level the month before, the number on the career curves: how far above that era's top 20 they stood. Then picture a +200 player, about second or third in the world, entering: two early rounds against the entrants ranked 9 to 32, then three straight wins over the top 8. The smaller that player's chance of the title, the harder the edition; the chance is then put on a 0 to 100 scale.</p>
-      <p lang="zh-CN">奥运会也按这五轮算，不管小组赛，比的是签表里都有谁。奥运会每个协会的名额有上限，强国常有人来不了，这一点会体现在分数里。</p>
-      <p lang="en">The Olympics are worked out over the same five rounds, group stage or not, so what is compared is who was in the draw. Each nation has a capped number of Olympic places, so strong nations often leave players at home, and the score shows it.</p>
-      <p lang="zh-CN">“前十到场”：赛前按这里的评分排前十，赛前一年内打过比赛、之后也没退役的人里，有几个来参赛。</p>
-      <p lang="en">"Top 10 present": of the top ten by these ratings before the event (players with a match in the year before who had not retired), how many entered.</p>
+      <p lang="zh-CN">每个参赛者取开赛前一个月的实时评分，也就是生涯曲线上的虚线，换成“高出同期前 20 名多少”。虚线只用到当时为止的比赛。实线不行：它会用到之后的比赛，连这一届自己的结果也算了进去，冠军赛前的水平就被抬高了。</p>
+      <p lang="en">Each entrant is taken at their live rating the month before, the dashed line on the career curves, as a gap above that era's top 20. The live rating knows only the matches played so far. The solid line won't do: it also uses later matches, this event's own results included, so it would lift the champion's level going in.</p>
+      <p lang="zh-CN"><b>比赛分</b>：假设有一位 +200 的选手来打这一届，大约是世界第二、三名的水平，算他夺冠的机会。机会越小，这届越难拿。世锦赛、奥运会、全英赛都按五轮算：前两轮碰第 9 到 32 强，后三轮连过三个前八。奥运会的小组赛也这么算，比的是签表里有谁。这三项放在一起排。</p>
+      <p lang="en"><b>Field score</b>: picture a +200 player, about second or third in the world, entering, and work out their chance of the title. The smaller the chance, the harder the edition. The Worlds, the Olympics and the All England are all worked out over five rounds: two against the entrants ranked 9 to 32, then three straight wins over the top 8. Olympic group stages are treated the same way, so what is compared is who was in the draw. These three share one scale.</p>
+      <p lang="zh-CN">总决赛只有八个人，先分两个四人小组打循环，小组前两名进半决赛。它按自己的赛制算：+200 的选手顶掉八人里最弱的一个，其余七人随机分组，每种分法都算一遍再平均。赛制不一样，所以总决赛的比赛分只和历届总决赛比。</p>
+      <p lang="en">The Finals have only eight players: two round-robin groups of four, the top two of each going into the semi-finals. They are worked out in their own format: the +200 player takes the place of the weakest of the eight, the other seven are drawn into groups every possible way, and the chances are averaged. Since the format differs, a Finals field score is compared only with other Finals.</p>
+      <p lang="zh-CN"><b>冠军分</b>：冠军赢过的最强四个对手，+200 的选手连赢这四个人的机会。只取四个，是因为总决赛冠军最少赢四场就够了，前面几轮的弱对手本来也影响不大。四项赛事放在一起排。</p>
+      <p lang="en"><b>Champion score</b>: the chance the +200 player beats the four strongest opponents the champion beat. Four, because a Finals champion can need only four wins, and the weak early-round opponents hardly matter anyway. All four events share one scale.</p>
+      <p lang="zh-CN">“前十到场”：赛前按这里的评分排前十，赛前一年半内打过比赛、之后也没退役的人里，有几个来参赛。奥运会每个协会的名额有上限，总决赛每个协会最多两人，强国常有人来不了，这些都会体现在分数里。</p>
+      <p lang="en">"Top 10 present": of the top ten by these ratings before the event (players with a match in the 18 months before who had not retired), how many entered. Each nation has capped Olympic places and at most two players at the Finals, so strong nations often leave players at home, and the scores show it.</p>
       <h2><span lang="zh-CN">要注意</span><span lang="en">Caveats</span></h2>
-      <p lang="zh-CN">分数是相对当时的，比的是在那个年代难不难拿，不比哪个年代整体更强。同一个年代前几名挤得很近时，前八比前 20 平均高不了多少，这一届的分也会低一些。</p>
-      <p lang="en">The scores are relative to their time: they say how hard an edition was to win then, not which decade was stronger. When the leading players of an era are close together, the top 8 sit only a little above the top-20 average and the edition scores lower.</p>
-      <p lang="zh-CN">只看签表里有谁，不看冠军碰巧遇到谁，冠军实际碰到的对手放在右边的卡片里。没有评分曲线的球员（正赛不到 30 场）按很弱算。有曲线的参赛者不到 32 人、也不到四分之三的几届（1980 到 1987 年的世锦赛、早年几届奥运会）没有打分，放在名单最后。</p>
-      <p lang="en">Only who was in the draw counts, not whom the champion happened to meet; the champion's actual opponents are on the card. Players without a curve (fewer than 30 main-draw matches) count as weak. Editions where fewer than 32 entrants, and fewer than three quarters of them, have a curve (the Worlds of 1980 to 1987, some early Olympics) are not scored and sit at the end of the list.</p>
+      <p lang="zh-CN">两个分可以差很远。2010 年男单世锦赛签表很难，可陈金一路赢的对手都不算顶尖；2021 年那届签表不难，骆建佑第一轮就赢了安赛龙。</p>
+      <p lang="en">The two scores can be far apart. The men's draw at the 2010 Worlds was very hard, but none of the players Chen Jin beat on the way were the very best; the 2021 draw was easy, yet Loh Kean Yew beat Axelsen in the first round.</p>
+      <p lang="zh-CN">分数是相对当时的，比的是在那个年代难不难拿，不比哪个年代整体更强。实时评分对上升期的新人会偏低一阵，签表里新人多的那几届，比赛分会略低。</p>
+      <p lang="en">The scores are relative to their time: they say how hard a title was to win then, not which decade was stronger. Live ratings run low for a while on rising players, so editions full of newcomers score a little low.</p>
+      <p lang="zh-CN">没有评分曲线的球员（正赛不到 30 场）按很弱算。有曲线的参赛者不到 32 人、也不到四分之三的几届没有打分，放在名单最后：1980 年代的世锦赛和全英赛，90 年代的几届全英赛和奥运会。</p>
+      <p lang="en">Players without a curve (fewer than 30 main-draw matches) count as weak. Editions where fewer than 32 entrants, and fewer than three quarters of them, have a curve are not scored and sit at the end of the list: the Worlds and All England of the 1980s, and a few All Englands and Olympics in the 1990s.</p>
+      <p lang="zh-CN">库里缺 2010 年全英赛和 2009 年总决赛，2007 年女单全英缺决赛，这几届没有列出。总决赛按赛季记，2010 年和 2020 年那两届实际是第二年一月打的。</p>
+      <p lang="en">The data lacks the 2010 All England and the 2009 Finals, and the 2007 women's All England final, so those are not listed. Finals are filed under their season; the 2010 and 2020 editions were played the following January.</p>
     </section>
   </div>
   <footer class="foot"><span lang="zh-CN">实验版 · 赛果来自 BWF 和维基百科（<a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hans" rel="license">CC BY-SA 4.0</a>） · 转载请注明出处</span><span lang="en">Experimental · Results from BWF and Wikipedia (<a href="https://creativecommons.org/licenses/by-sa/4.0/" rel="license">CC BY-SA 4.0</a>) · Please credit the source when sharing</span></footer>
@@ -981,13 +999,13 @@ img { max-width: 100%; }
       <ul lang="zh-CN">
         <li><b>评分方法</b>：分数是怎么算出来的。</li>
         <li><b>按回合与按胜负</b>：两种口径差在哪，哪个预测更准。</li>
-        <li class="hp-worlds" hidden><b>大赛含金量</b>：历届世锦赛和奥运会哪一届最难拿，谁来了、谁没来。</li>
+        <li class="hp-worlds" hidden><b>大赛含金量</b>：历届世锦赛、奥运会、全英赛、总决赛，哪一届最难拿，哪个冠军拿得最硬，谁来了、谁没来。</li>
         <li class="hp-site"><b>最上面一排</b>：单打生涯就是这一页；<span data-page="doubles.html">双打生涯是同样的曲线，换成双打组合；</span>比赛模拟可以选球员、选赛事，模拟一场比赛或一届比赛。</li>
       </ul>
       <ul lang="en">
         <li><b>How ratings work</b>: how the score is computed.</li>
         <li><b>Rallies vs. results</b>: how the two ways of scoring differ and which predicts better.</li>
-        <li class="hp-worlds" hidden><b>How hard the big titles were</b>: which World Championships and Olympic Games were hardest to win, who came and who stayed away.</li>
+        <li class="hp-worlds" hidden><b>How hard the big titles were</b>: which World Championships, Olympic Games, All England and Finals were hardest to win, which champions had the hardest run, who came and who stayed away.</li>
         <li class="hp-site"><b>The top bar</b>: Singles careers is this page; <span data-page="doubles.html">Doubles careers has the same curves for pairs; </span>the match simulator lets you pick players or an event and play out a match or a whole tournament.</li>
       </ul>
     </section>
@@ -2008,10 +2026,11 @@ img { max-width: 100%; }
   });
   if (location.hash === "#help") showHelp();
 
-  // ---- World Championships and Olympics: how hard each edition was to win ----------
+  // ---- Big titles: how hard each edition was to win -------------------------------------
   // worlds-strength.json comes from worlds-strength.py. Without the file (the official
-  // copy) the tab stays hidden and #worlds shows the curves.
-  const WC = { data: null, loading: false, failed: false, d: "MS", ev: "all", sort: "idx", sel: null, pts: [] };
+  // copy) the tab stays hidden and #worlds shows the curves. Two scores per edition:
+  // idx (field) and pidx (champion's run).
+  const WC = { data: null, loading: false, failed: false, d: "MS", ev: "all", m: "idx", sort: "score", sel: null, pts: [] };
   const wsvg = $("wChart"), wtip = $("wTip");
   let WW = 800, WH = 260;
   const WM = { l: 34, r: 14, t: 14, b: 26 };
@@ -2027,28 +2046,38 @@ img { max-width: 100%; }
       if (location.hash === "#worlds") { history.replaceState(null, "", location.pathname + location.search); route(true); }
     });
   }
+  const EVS = { WC: ["Worlds", "var(--s1)"], OG: ["Olympics", "var(--s2)"], AE: ["All England", "var(--s3)"], FIN: ["Finals", "var(--s4)"] };
   const wHost = (r) => T(r.host, r.hostEn);
   const wEv = (k) => { const e = WC.data.events.find((x) => x[0] === k); return e ? T(e[1], e[2]) : k; };
-  const wEvS = (k) => (EN ? (k === "OG" ? "Olympics" : "Worlds") : wEv(k));
-  const wCol = (k) => (k === "OG" ? "var(--s2)" : "var(--s1)");
+  const wEvS = (k) => (EN ? EVS[k][0] : wEv(k));
+  const wCol = (k) => EVS[k][1];
+  const wScale = (k) => WC.data.events.find((x) => x[0] === k)[3];
+  const wOrd = (k) => WC.data.events.findIndex((x) => x[0] === k);
   const wKey = (r) => r.ev + r.y;
-  // Worlds are circles, Olympics diamonds, so the two read apart without color.
+  const wv = (r) => r[WC.m];
+  // Worlds circles, Olympics diamonds, All England squares, Finals triangles, so the
+  // events read apart without color.
   function wMark(k, x, y, s, fill, stroke, sw) {
     const st = `fill="${fill}" stroke="${stroke}" stroke-width="${sw}"`;
-    if (k !== "OG") return `<circle cx="${x}" cy="${y}" r="${s}" ${st}></circle>`;
-    const q = s * 1.3;
-    return `<path d="M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z" ${st}></path>`;
+    if (k === "OG") { const q = s * 1.3; return `<path d="M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z" ${st}></path>`; }
+    if (k === "AE") { const q = s * 0.9; return `<rect x="${x - q}" y="${y - q}" width="${2 * q}" height="${2 * q}" ${st}></rect>`; }
+    if (k === "FIN") { const q = s * 1.25; return `<path d="M${x} ${y - q}L${x + q} ${y + q * 0.8}L${x - q} ${y + q * 0.8}Z" ${st}></path>`; }
+    return `<circle cx="${x}" cy="${y}" r="${s}" ${st}></circle>`;
   }
   const wIcon = (k) => `<svg class="wi" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${wMark(k, 6, 6, 4, wCol(k), "none", 0)}</svg>`;
-  const wRows = () => WC.data[WC.d].filter((r) => WC.ev === "all" || r.ev === WC.ev);
-  const wRank = (r) => 1 + WC.data[WC.d].filter((x) => x.idx !== null && x.idx > r.idx).length;
-  const wScored = () => WC.data[WC.d].filter((x) => x.idx !== null).length;
+  // Finals field scores are on their own scale, so "all" leaves them out of that view.
+  const wFinApart = () => WC.ev === "all" && WC.m === "idx";
+  const wRows = () => WC.data[WC.d].filter((r) => (WC.ev === "all" ? !(wFinApart() && wScale(r.ev) === "fin") : r.ev === WC.ev));
+  // An edition is ranked against the editions on the same scale.
+  const wPeers = (r, m) => WC.data[WC.d].filter((x) => x[m] !== null && (m === "pidx" || wScale(x.ev) === wScale(r.ev)));
+  const wRank = (r, m) => 1 + wPeers(r, m).filter((x) => x[m] > r[m]).length;
+  const byYear = (a, b) => b.y - a.y || wOrd(a.ev) - wOrd(b.ev);
   // The selected edition; by default the latest scored one in view.
   function wSel() {
     const rows = wRows();
     let s = rows.find((r) => wKey(r) === WC.sel);
     if (!s) {
-      s = rows.filter((r) => r.idx !== null).sort((a, b) => b.y - a.y || (a.ev === "WC" ? -1 : 1))[0];
+      s = rows.filter((r) => wv(r) !== null).sort(byYear)[0];
       WC.sel = s ? wKey(s) : null;
     }
     return s;
@@ -2063,7 +2092,7 @@ img { max-width: 100%; }
     if (!WC.data) return;
     const phone = (wsvg.getBoundingClientRect().width || 800) < 640;
     [WW, WH] = fit(wsvg, 800, (w) => (w < 640 ? Math.round(w * 0.66) : 260));
-    const rows = wRows().filter((r) => r.idx !== null).sort((a, b) => a.y - b.y);
+    const rows = wRows().filter((r) => wv(r) !== null).sort((a, b) => a.y - b.y);
     const sel = wSel();
     const y0 = 1988, y1 = 2027;
     const x = (v) => WM.l + ((v - y0) / (y1 - y0)) * (WW - WM.l - WM.r);
@@ -2079,22 +2108,24 @@ img { max-width: 100%; }
     g += `<line id="wcursor" x1="0" x2="0" y1="${WM.t}" y2="${WH - WM.b}" stroke="var(--muted)" stroke-dasharray="2 3" visibility="hidden"></line>`;
     const evs = WC.data.events.map((e) => e[0]).filter((k) => rows.some((r) => r.ev === k));
     for (const k of evs) {
-      const pts = rows.filter((r) => r.ev === k).map((r) => `${x(r.y)},${y(r.idx)}`).join(" ");
+      const pts = rows.filter((r) => r.ev === k).map((r) => `${x(r.y)},${y(wv(r))}`).join(" ");
       g += `<polyline points="${pts}" fill="none" stroke="${wCol(k)}" stroke-width="1.5" stroke-opacity="0.45" stroke-linejoin="round"></polyline>`;
     }
     for (const r of rows) {
       if (sel && wKey(r) === wKey(sel)) continue;
-      g += wMark(r.ev, x(r.y), y(r.idx), phone ? 3.5 : 4.5, wCol(r.ev), "var(--panel)", 1.5);
+      g += wMark(r.ev, x(r.y), y(wv(r)), phone ? 3.5 : 4.5, wCol(r.ev), "var(--panel)", 1.5);
     }
-    if (sel && sel.idx !== null && rows.includes(sel)) {
-      const sx = x(sel.y), sy = y(sel.idx), right = sx < WW * 0.72;
+    if (sel && wv(sel) !== null && rows.includes(sel)) {
+      const v = wv(sel), sx = x(sel.y), sy = y(v), right = sx < WW * 0.72;
       g += wMark(sel.ev, sx, sy, 7, "var(--panel)", wCol(sel.ev), 3);
-      g += `<text class="wsl" x="${sx + (right ? 12 : -12)}" y="${sel.idx > 85 ? sy + 18 : sy - 10}" text-anchor="${right ? "start" : "end"}">${sel.y} ${esc(wHost(sel))} · ${sel.idx}</text>`;
+      g += `<text class="wsl" x="${sx + (right ? 12 : -12)}" y="${v > 85 ? sy + 18 : sy - 10}" text-anchor="${right ? "start" : "end"}">${sel.y} ${esc(wEvS(sel.ev))} · ${v}</text>`;
     }
     wsvg.innerHTML = g;
-    WC.pts = rows.map((r) => ({ r, cx: x(r.y), cy: y(r.idx) }));
+    WC.pts = rows.map((r) => ({ r, cx: x(r.y), cy: y(wv(r)) }));
     $("wLegend").innerHTML = evs.map((k) => `<span>${wIcon(k)}${esc(wEv(k))}</span>`).join("") +
-      `<span class="ax">${T("纵轴：含金量，100 = 最难拿", "Up the side: score, 100 = hardest to win")}</span>`;
+      (wFinApart() ? `<span>${T("总决赛赛制不同，比赛分单独排", "Finals have their own field scale")}</span>` : "") +
+      `<span class="ax">${WC.m === "idx" ? T("纵轴：比赛分，100 = 最难拿", "Up the side: field score, 100 = hardest to win")
+        : T("纵轴：冠军分，100 = 冠军拿得最硬", "Up the side: champion score, 100 = hardest run")}</span>`;
   }
   function wNear(ev) {
     const box = wsvg.getBoundingClientRect();
@@ -2113,7 +2144,8 @@ img { max-width: 100%; }
     const r = p.r;
     c.setAttribute("x1", p.cx); c.setAttribute("x2", p.cx); c.setAttribute("visibility", "visible");
     wtip.innerHTML = `<div class="lbl">${r.y} ${esc(wEv(r.ev))} · ${esc(wHost(r))}</div>` +
-      `<div class="row"><span>${T("含金量", "Score")}</span><b>${r.idx}</b></div>` +
+      `<div class="row"><span>${T("比赛分", "Field score")}</span><b>${r.idx}</b></div>` +
+      `<div class="row"><span>${T("冠军分", "Champion score")}</span><b>${r.pidx}</b></div>` +
       `<div class="row"><span>${T("前十到场", "Top 10 present")}</span><b>${r.att}/10</b></div>` +
       `<div class="row"><span>${T("冠军", "Champion")}</span><span class="nm">${esc(r.champ)}</span></div>`;
     wtip.hidden = false;
@@ -2132,15 +2164,14 @@ img { max-width: 100%; }
     if (innerWidth <= 860) $("wCard").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   function listWorlds() {
-    const rows = wRows(), sel = wSel(), selK = sel ? wKey(sel) : null;
-    const scored = rows.filter((r) => r.idx !== null)
-      .sort(WC.sort === "idx" ? (a, b) => b.idx - a.idx || b.y - a.y : (a, b) => b.y - a.y || (a.ev === "WC" ? -1 : 1));
-    const thin = rows.filter((r) => r.idx === null).sort((a, b) => b.y - a.y);
+    const rows = wRows(), sel = wSel(), selK = sel ? wKey(sel) : null, m = WC.m;
+    const scored = rows.filter((r) => r[m] !== null).sort(WC.sort === "score" ? (a, b) => b[m] - a[m] || byYear(a, b) : byYear);
+    const thin = rows.filter((r) => r[m] === null).sort(byYear);
     const item = (r) => {
-      const score = r.idx === null ? `<span class="wsc">${T("没打分", "Not scored")}</span>` :
-        `<span class="wsc"><span class="wbar"><i style="width:${Math.max(r.idx, 2)}%;background:${wCol(r.ev)}"></i></span><b>${r.idx}</b></span>`;
+      const score = r[m] === null ? `<span class="wsc">${T("没打分", "Not scored")}</span>` :
+        `<span class="wsc"><span class="wbar"><i style="width:${Math.max(r[m], 2)}%;background:${wCol(r.ev)}"></i></span><b>${r[m]}</b></span>`;
       return `<li><button type="button" data-k="${wKey(r)}" aria-current="${wKey(r) === selK}">` +
-        `<span class="wrk">${r.idx === null ? "" : wRank(r)}</span>` +
+        `<span class="wrk">${r[m] === null ? "" : wRank(r, m)}</span>` +
         `<span class="wed"><b>${r.y}</b><span>${wIcon(r.ev)}${esc(wEvS(r.ev))} · ${esc(wHost(r))}</span></span>` +
         `${score}<span class="wch">${esc(r.champ)}</span></button></li>`;
     };
@@ -2152,14 +2183,21 @@ img { max-width: 100%; }
   function cardWorlds() {
     const r = wSel(), card = $("wCard");
     if (!r) { card.innerHTML = ""; return; }
-    const d = WC.d, has = (n) => !!(data[d] && data[d][n]), ref = WC.data.ref;
+    const d = WC.d, has = (n) => !!(data[d] && data[d][n]), ref = WC.data.ref, N = WC.data.pathN;
     const who = (n) => (has(n) ? `<button type="button" class="wp" data-n="${esc(n)}">${esc(n)}</button>` : esc(n));
     const lv = (v) => (v === null || v === undefined ? "—" : pn(v));
     const disc = d === "MS" ? T("男单", "men's singles") : T("女单", "women's singles");
     let h = `<h3>${wIcon(r.ev)}${r.y} ${esc(wEv(r.ev))}</h3><p class="host">${esc(wHost(r))} · ${disc} · ${T(`${r.n} 人参赛`, `${r.n} entrants`)}</p>`;
+    const big = (m, zh, en) => {
+      const v = r[m], n = wPeers(r, m).length, rk = wRank(r, m);
+      const scope = m === "pidx" ? T("四项大赛", "big-title") : wScale(r.ev) === "fin" ? T("总决赛", "Finals")
+        : T("世锦赛、奥运会、全英赛", "Worlds, Olympics and All England");
+      return `<div class="wbig${WC.m === m ? " on" : ""}"><span class="k">${T(zh, en)}</span><b>${v}</b>` +
+        `<span class="wrn">${T(`${n} 届${scope}里排第 ${rk}`, `#${rk} of ${n} ${scope} editions`)}</span>` +
+        `<div class="wbar"><i style="width:${Math.max(v, 1)}%;background:${wCol(r.ev)}"></i></div></div>`;
+    };
     if (r.idx !== null) {
-      h += `<div class="wbig"><b>${r.idx}</b><span>${T(`含金量，${disc}${wScored()} 届里排第 ${wRank(r)}`, `score; #${wRank(r)} of ${wScored()} editions in ${disc}`)}</span></div>` +
-        `<div class="wbar"><i style="width:${Math.max(r.idx, 1)}%;background:${wCol(r.ev)}"></i></div>`;
+      h += `<div class="wbigs">${big("idx", "比赛分", "Field score")}${big("pidx", "冠军分", "Champion score")}</div>`;
     } else {
       h += `<p class="wnote">${T(`没有打分：${r.n} 名参赛者里只有 ${r.cover} 人有评分曲线，太少了。`, `Not scored: only ${r.cover} of the ${r.n} entrants have a curve, too few.`)}</p>`;
     }
@@ -2168,11 +2206,16 @@ img { max-width: 100%; }
       `<div><dt>${T("前十到场", "Top 10 present")}</dt><dd>${r.att}/10<span class="wdots" aria-hidden="true">${dots}</span></dd></div>` +
       `<div><dt>${T("前八平均水平", "Top-8 average")}</dt><dd>${pn(r.depth)}</dd></div>` +
       `<div><dt>${T(`+${ref} 的选手夺冠机会`, `A +${ref} player's title chance`)}</dt><dd>${Math.round(r.chance * 100)}%</dd></div>` +
-      `<div><dt>${T("冠军水平", "Champion's level")}</dt><dd>${lv(r.champLv)}</dd></div>` +
+      `<div><dt>${T("冠军赛前水平", "Champion going in")}</dt><dd>${lv(r.champLv)}</dd></div>` +
       `<div class="wide"><dt>${T("冠军", "Champion")}</dt><dd>${who(r.champ)}</dd></div></dl>`;
+    // The champion score counts the strongest N wins; those rows are in bold.
+    const hard = new Set(r.beat.map((b, i) => [i, b[1] === null ? -1e9 : b[1]]).sort((a, b) => b[1] - a[1]).slice(0, N).map((x) => x[0]));
+    const few = r.beat.length <= N;
     h += `<h4>${T("冠军一路赢了", "The champion beat")}</h4><ol class="wrows">` +
-      r.beat.map(([n, v, rd]) => `<li><span class="r">${esc(wRd(rd))}</span><span>${who(n)}</span><span class="v">${lv(v)}</span></li>`).join("") + `</ol>` +
-      `<p class="wnote">${T(`一位 +${ref} 的选手连赢这几个人的机会约 ${Math.round(r.path * 100)}%。`, `A +${ref} player would beat all of them about ${Math.round(r.path * 100)}% of the time.`)}</p>`;
+      r.beat.map(([n, v, rd], i) => `<li class="${hard.has(i) && !few ? "hard" : ""}"><span class="r">${esc(wRd(rd))}</span><span>${who(n)}</span><span class="v">${lv(v)}</span></li>`).join("") + `</ol>` +
+      `<p class="wnote">${few
+        ? T(`一位 +${ref} 的选手连赢这 ${r.beat.length} 个人的机会约 ${Math.round(r.path * 100)}%。`, `A +${ref} player would beat all ${r.beat.length} about ${Math.round(r.path * 100)}% of the time.`)
+        : T(`加粗的是最强的 ${N} 个。一位 +${ref} 的选手连赢这 ${N} 个人的机会约 ${Math.round(r.path * 100)}%。`, `The ${N} strongest are in bold. A +${ref} player would beat all ${N} about ${Math.round(r.path * 100)}% of the time.`)}</p>`;
     h += `<h4>${T("最强的八个人", "The strongest eight")}</h4><ul class="wrows nr">` +
       r.top8.map(([n, v]) => `<li><span class="${n === r.champ ? "champ" : ""}">${who(n)}${n === r.champ ? `<span class="wtag">${T("冠军", "champion")}</span>` : ""}</span><span class="v">${lv(v)}</span></li>`).join("") + `</ul>`;
     h += `<h4>${T("没来的前十", "Top 10 not there")}</h4>` + (r.miss.length ?
@@ -2189,10 +2232,13 @@ img { max-width: 100%; }
   }
   const wDisc = (k) => () => { WC.d = k; WC.sel = null; press(["w-ms", "w-ws"], k === "MS" ? "w-ms" : "w-ws"); renderWorlds(); };
   $("w-ms").onclick = wDisc("MS"); $("w-ws").onclick = wDisc("WS");
-  for (const [id, k] of [["w-all", "all"], ["w-wc", "WC"], ["w-og", "OG"]]) {
-    $(id).onclick = () => { WC.ev = k; press(["w-all", "w-wc", "w-og"], id); renderWorlds(); };
+  $("w-mf").onclick = () => { WC.m = "idx"; press(["w-mf", "w-mc"], "w-mf"); renderWorlds(); };
+  $("w-mc").onclick = () => { WC.m = "pidx"; press(["w-mf", "w-mc"], "w-mc"); renderWorlds(); };
+  const W_EVS = [["w-all", "all"], ["w-wc", "WC"], ["w-og", "OG"], ["w-ae", "AE"], ["w-fin", "FIN"]];
+  for (const [id, k] of W_EVS) {
+    $(id).onclick = () => { WC.ev = k; press(W_EVS.map((x) => x[0]), id); renderWorlds(); };
   }
-  $("w-sidx").onclick = () => { WC.sort = "idx"; press(["w-sidx", "w-syear"], "w-sidx"); renderWorlds(); };
+  $("w-sidx").onclick = () => { WC.sort = "score"; press(["w-sidx", "w-syear"], "w-sidx"); renderWorlds(); };
   $("w-syear").onclick = () => { WC.sort = "year"; press(["w-sidx", "w-syear"], "w-syear"); renderWorlds(); };
 
   function route(scroll) {
