@@ -76,7 +76,8 @@
       try { localStorage.setItem("lang", EN ? "zh" : "en"); } catch (e) {}
       const u = new URL(location.href);
       u.searchParams.delete("lang");
-      location.replace(u);
+      // Same address apart from the #part: replace() would only jump within the page, so reload.
+      if (u.href === location.href) location.reload(); else location.replace(u);
     };
     wireSearch(document.getElementById("q"), document.getElementById("hits"));
   }
