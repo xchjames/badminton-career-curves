@@ -14,6 +14,7 @@
 </script>
 <link rel="stylesheet" href="site.css">
 <style>
+.cut { font-size: 13px; color: var(--muted); margin: 8px 0 0; padding-left: 10px; border-left: 3px solid var(--cork); max-width: 46em; line-height: 1.7; }
 .crumb { font-size: 13px; color: var(--muted); margin-top: 30px; }
 .crumb a { color: var(--cork); font-weight: 800; letter-spacing: 0.12em; }
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 10px; padding-bottom: 16px; border-bottom: 3px double var(--thread); }
@@ -140,6 +141,19 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   ].filter(Boolean);
   const sub = [EN_NAME(), me.c, p.b ? T(`${p.b.slice(0, 4)} 年生`, `born ${p.b.slice(0, 4)}`) : ""].filter(Boolean).join(" · ");
   function EN_NAME() { return Site.EN || !Site.zhOf(n) ? "" : dn(n); }
+  // The data has a first month. A player already playing in its first year had a career
+  // before it that the curve cannot show, and a peak at its start may not be the real one.
+  const pool = index.filter((x) => x.d === d);
+  const start = pool.reduce((m, x) => (x.first < m ? x.first : m), "9999");
+  const mo = (t) => +t.slice(0, 4) * 12 + +t.slice(5, 7);
+  let cut = "";
+  if (mo(p.first) - mo(start) < 12) {
+    const atStart = mo(p.r.peakRelAt) - mo(start) < 24;
+    cut = T(`曲线从 ${start.slice(0, 4)} 年开始。更早的只有 1970 年代的全英赛和 1977 年世锦赛，只用来定 ${start.slice(0, 4)} 年的起点，不算进巅峰和排名。${name}${/[　-鿿]$/.test(name) ? "" : " "}那时已经在打球，更早的成绩不在图上` +
+        (atStart ? "；图上的巅峰就落在曲线开头，真正的巅峰可能更早、更高。" : "。"),
+      `The curves start in ${start.slice(0, 4)}. Before that there are only the 1970s All Englands and the 1977 World Championships, which set where players start in ${start.slice(0, 4)} but count for no peak or ranking. ${name} was already playing then, so the earlier career is not on the chart` +
+        (atStart ? ", and the peak shown sits at the start of the curve: the real one may have come earlier, and higher." : "."));
+  }
 
   const best = tops.length ? Math.min(...tops.map((t) => t[1])) : null;
   const v = p[opt.base];
@@ -149,7 +163,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
 
   main.innerHTML = `
     <div class="crumb"><a href="curves.html">${T("球员", "Players")}</a>　/　${esc(discName(d))}</div>
-    <div class="head"><div><h1>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</h1><p class="sum">${parts.join(" · ")}</p></div>
+    <div class="head"><div><h1>${esc(name)}${sub ? `<small>${esc(sub)}</small>` : ""}</h1><p class="sum">${parts.join(" · ")}</p>${cut ? `<p class="cut">${esc(cut)}</p>` : ""}</div>
       <div class="acts"><a class="btn" id="cmp" href="#">＋${T("加人对比", "Compare")}</a><button class="btn" id="copy" type="button">${T("复制链接", "Copy link")}</button><button class="btn" id="save" type="button">${T("存图", "Save image")}</button></div></div>
     <div class="grid">
       <section aria-label="${T("生涯曲线", "Career curve")}">

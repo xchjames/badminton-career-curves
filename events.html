@@ -30,7 +30,7 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; vertical-
 .tip .when { color: var(--muted); margin-bottom: 2px; }
 .tip .r { display: flex; justify-content: space-between; gap: 16px; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 48px; margin-top: 36px; align-items: start; }
-.head { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; padding-bottom: 6px; border-bottom: 3px double var(--thread); }
+.head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 8px 16px; padding-bottom: 6px; border-bottom: 3px double var(--thread); }
 .head h2, .card h2 { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; margin: 0; }
 .list { list-style: none; margin: 0; padding: 0; }
 .list li { display: grid; grid-template-columns: 2.2em 6.5em minmax(0, 1fr) 150px minmax(0, 11em); align-items: center; gap: 12px; padding: 0 8px 0 0; border-bottom: 1px solid var(--line); min-height: 48px; cursor: pointer; }
@@ -50,6 +50,10 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; vertical-
 .list .ch a:hover { color: var(--thread); }
 .list button.pick { all: unset; }
 .sub { font-size: 13px; color: var(--muted); margin: 22px 0 4px; }
+.list li.grp { display: block; min-height: 0; cursor: default; border-bottom: 0; padding: 18px 0 4px; font-size: 13px; color: var(--muted); }
+.list li.grp:hover { background: none; }
+.list li.grp:first-child { padding-top: 4px; }
+.list .ed .thn { font-size: 12px; color: var(--cork); flex: none; }
 .card { position: sticky; top: 16px; }
 .card h3 { font-size: 26px; font-weight: 800; margin: 12px 0 0; display: flex; align-items: center; gap: 10px; }
 .card .host { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
@@ -119,8 +123,8 @@ details.read p { margin: 8px 0; line-height: 1.8; }
 <main class="wrap" id="main">
   <div class="title">
     <h1><span lang="zh-CN">每届大赛有多难拿</span><span lang="en">How hard each big title was to win</span></h1>
-    <p lang="zh-CN">世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样。这里每届给两个分。<b>比赛分</b>看开赛前谁来了、当时有多强，说的是这届本来有多难拿。<b>冠军分</b>看冠军实际赢了谁，说的是这个冠军拿得有多硬。都是 0 到 100，男单、女单各排各的，最难的一届是 100。点开一届，还能看到冠军自己这届打得怎么样。</p>
-    <p lang="en">No two big titles are equally hard to win. Every World Championships, Olympic Games, All England and Finals here gets two scores. The <b>field score</b> looks at who entered and how strong they were going in: how hard the event was to win. The <b>champion score</b> looks at whom the champion actually beat: how hard the title was won. Both run from 0 to 100, men's and women's ranked separately, and the hardest edition is 100. Open an edition to see how well the champion played.</p>
+    <p lang="zh-CN">世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样。这里每届给两个分。<b>比赛分</b>看开赛前谁来了、当时有多强，说的是这届本来有多难拿。<b>冠军分</b>看冠军实际赢了谁，说的是这个冠军拿得有多硬。都是 0 到 100，男单、女单各排各的；发球得分制和每球得分制两个时期也各排各的，每个时期最难的一届是 100。切到“合并”，就是 1980 年以来所有届次放在一起排。点开一届，还能看到冠军自己这届打得怎么样。</p>
+    <p lang="en">No two big titles are equally hard to win. Every World Championships, Olympic Games, All England and Finals here gets two scores. The <b>field score</b> looks at who entered and how strong they were going in: how hard the event was to win. The <b>champion score</b> looks at whom the champion actually beat: how hard the title was won. Both run from 0 to 100, men's and women's ranked separately, and so are the side-out and rally-scoring eras: each era's hardest edition is 100. Switch to "All years" to rank every edition since 1980 together. Open an edition to see how well the champion played.</p>
   </div>
   <div id="app">
     <div class="ctl">
@@ -128,6 +132,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       <div class="seg" role="group" id="g-v"></div>
       <div class="seg" role="group" id="g-m"></div>
       <div class="seg" role="group" id="g-ev"></div>
+      <div class="seg" role="group" id="g-sc"></div>
     </div>
     <div class="chartwrap" id="wbox">
       <p class="legend" id="legend"></p>
@@ -168,8 +173,10 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       <p lang="en">The scores are relative to their time: they say how hard a title was to win then, not which decade was stronger. Live ratings run low for a while on rising players, so editions full of newcomers score a little low.</p>
       <p lang="zh-CN">“这届打得”只分三档，因为一届只有几百分，算出来的水平误差大约正负 200。离分界线近的几届，放到旁边一档也说得通。</p>
       <p lang="en">"How the champion played" has only three bands because one edition is a few hundred points, and the level it gives is good to about ±200. Editions near a boundary could sit in the next band.</p>
-      <p lang="zh-CN">没有评分曲线的球员（正赛不到 30 场）按很弱算。有曲线的参赛者不到 32 人、也不到四分之三的几届没有打分，放在名单最后：1980 年代的世锦赛和全英赛，90 年代的几届全英赛和奥运会。</p>
-      <p lang="en">Players without a curve (fewer than 30 main-draw matches) count as weak. Editions where fewer than 32 entrants, and fewer than three quarters of them, have a curve are not scored and sit at the end of the list: the Worlds and All England of the 1980s, and a few All Englands and Olympics in the 1990s.</p>
+      <p lang="zh-CN"><b>分赛制排</b>：2006 年全英赛以前是发球得分制，从 2006 年世锦赛起是每球得分制。默认两个时期各排各的，每个时期最难的一届是 100，所以 1995 年的 80 分和 2015 年的 80 分，说的都是“在自己那个年代算难”。切到“合并”，所有届次放在一把尺子上排，可以跨年代比。总决赛从 2008 年才有，全在每球得分制时期。</p>
+      <p lang="en"><b>By era</b>: scoring was side-out up to the 2006 All England and rally scoring from the 2006 World Championships. By default each era is ranked on its own, its hardest edition at 100, so an 80 in 1995 and an 80 in 2015 both mean hard for their time. "All years" puts every edition on one scale, for comparing across the change. The Finals began in 2008, all in the rally era.</p>
+      <p lang="zh-CN">赛前不到 5 场比赛的球员按很弱算（1970 年代的全英赛也算场数）。早年很多参赛者没有评分，这时要看八强：拿 2000 年以后数据齐全的几十届来试，只删签表后面的人，比赛分最多偏低十几分；八强也删掉的话，会偏低七八十分。所以有评分的参赛者不到 32 人、也不到四分之三时，八强里至少 7 人有评分才打比赛分，冠军从八强起的对手都有评分、赢的人里至少 4 个有评分才打冠军分。这样打分的届次标“数据少”，比赛分大约偏低 10 分，只供参考。两条都不满足的放在名单最后，主要是 1980 年前后和中国队刚回到国际羽联那几届。</p>
+      <p lang="en">Players with fewer than 5 matches before the event count as weak (the 1970s All Englands count towards the five). Many early entrants have no rating, and then the quarter-finalists decide it: in dozens of well-covered editions since 2000, removing players from the bottom of the draw lowered the field score by at most a dozen or so points, but removing the top eight lowered it by seventy or eighty. So where fewer than 32 entrants, and fewer than three quarters of them, have a rating, an edition gets a field score only if at least 7 of the 8 quarter-finalists have one, and a champion score only if every opponent the champion beat from the quarter-finals on has one, and at least four in all do. Those editions are marked "thin": their field scores run about 10 points low, so take them as rough. Editions that meet neither rule sit at the end of the list, mostly around 1980 and the years China rejoined the world body.</p>
       <p lang="zh-CN">总决赛按赛季记，2010 年和 2020 年那两届实际是第二年一月打的。东京奥运会推迟到 2021 年举行，这里仍按届名记作 2020 年。</p>
       <p lang="en">Finals are filed under their season; the 2010 and 2020 editions were played the following January. The Tokyo Olympics were put back to 2021 but are listed as the 2020 Games.</p>
       <p lang="zh-CN">评分本身怎么算，见<a href="method.html">方法</a>。</p>
@@ -192,7 +199,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   catch (e) { $("app").innerHTML = `<p class="msg">${T("大赛的数据没有载入，请刷新再试。", "The big-title data did not load. Please reload.")}</p>`; return; }
 
   // State in the address: #d=WS&v=both&m=pidx&ev=OG&sort=year&sel=OG2016. Defaults are left out.
-  const S = { d: "MS", v: "year", m: "idx", ev: "all", sort: "score", sel: null };
+  const S = { d: "MS", v: "year", m: "idx", ev: "all", sc: "era", sort: "score", sel: null };
   let picked = /(^|[#&])sel=/.test(location.hash);
   const DEF = { ...S };
   for (const kv of location.hash.slice(1).split("&")) {
@@ -203,6 +210,12 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   if (!["idx", "pidx"].includes(S.m)) S.m = "idx";
   if (!["year", "both"].includes(S.v)) S.v = "year";
   if (!["all", "WC", "OG", "AE", "FIN"].includes(S.ev)) S.ev = "all";
+  if (!["era", "all"].includes(S.sc)) S.sc = "era";
+  // Scores within each scoring era (idx, pidx) or over all years (idxAll, pidxAll): the
+  // page reads r.idx and r.pidx, set here from whichever is chosen.
+  for (const d of ["MS", "WS"]) for (const r of W[d]) { r.idxEra = r.idx; r.pidxEra = r.pidx; }
+  const applySc = () => { for (const d of ["MS", "WS"]) for (const r of W[d]) { r.idx = S.sc === "all" ? r.idxAll : r.idxEra; r.pidx = S.sc === "all" ? r.pidxAll : r.pidxEra; } };
+  const ERA = { so: ["发球得分制", "side-out"], ra: ["每球得分制", "rally scoring"] };
   const save = () => {
     const h = Object.keys(S).filter((k) => S[k] !== null && S[k] !== DEF[k] && (k !== "sel" || picked)).map((k) => `${k}=${encodeURIComponent(S[k])}`).join("&");
     history.replaceState(null, "", location.pathname + location.search + (h ? `#${h}` : ""));
@@ -233,7 +246,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   const v = (r) => r[S.m];
   const finApart = () => S.ev === "all" && (S.m === "idx" || S.v === "both");
   const rows = () => W[S.d].filter((r) => (S.ev === "all" ? !(finApart() && scale(r.ev) === "fin") : r.ev === S.ev));
-  const peers = (r, m) => W[S.d].filter((x) => x[m] !== null && (m === "pidx" || scale(x.ev) === scale(r.ev)));
+  const peers = (r, m) => W[S.d].filter((x) => x[m] !== null && (m === "pidx" || scale(x.ev) === scale(r.ev)) && (S.sc === "all" || x.era === r.era));
   const rank = (r, m) => 1 + peers(r, m).filter((x) => x[m] > r[m]).length;
   const byYear = (a, b) => ey(b) - ey(a) || ord(a.ev) - ord(b.ev);
   const has = (n) => index.some((p) => p.d === S.d && p.n === n);
@@ -261,9 +274,10 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   seg("g-v", [["year", "按年份", "Over time"], ["both", "两分对照", "Both scores"]], "v", T("怎么画", "View"));
   seg("g-m", [["idx", "比赛分", "Field score"], ["pidx", "冠军分", "Champion score"]], "m", T("看哪个分", "Score"));
   seg("g-ev", [["all", "全部", "All"], ["WC", "世锦赛", "Worlds"], ["OG", "奥运会", "Olympics"], ["AE", "全英赛", "All England"], ["FIN", "总决赛", "Finals"]], "ev", T("赛事", "Event"));
+  seg("g-sc", [["era", "分赛制", "By era"], ["all", "合并", "All years"]], "sc", T("怎么排", "Ranked"));
   seg("g-sort", [["score", "按分数", "By score"], ["year", "按年份", "By year"]], "sort", T("排序", "Sort"));
   const pressAll = () => {
-    for (const [id, k] of [["g-d", "d"], ["g-v", "v"], ["g-m", "m"], ["g-ev", "ev"], ["g-sort", "sort"]])
+    for (const [id, k] of [["g-d", "d"], ["g-v", "v"], ["g-m", "m"], ["g-ev", "ev"], ["g-sc", "sc"], ["g-sort", "sort"]])
       $(id).querySelectorAll("button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === S[k])));
   };
 
@@ -275,14 +289,22 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     const c = css(), cv = (k) => c.getPropertyValue(k).trim();
     const Wd = Math.max(300, Math.round($("wbox").clientWidth)), phone = Wd < 640, H = phone ? Math.round(Wd * 0.7) : 300;
     if (S.v === "both") return drawBoth(cv, Wd, phone);
-    const M = { l: phone ? 30 : 40, r: 14, t: 14, b: 28 };
+    // By era, the top margin holds the two era names.
+    const M = { l: phone ? 30 : 40, r: 14, t: S.sc === "era" ? 30 : 14, b: 28 };
     const rs = rows().filter((r) => v(r) !== null).sort((a, b) => ey(a) - ey(b)), s = sel();
-    const y0 = 1988, y1 = 2027;
+    const y0 = 1979, y1 = 2027;
     const x = (t) => M.l + ((t - y0) / (y1 - y0)) * (Wd - M.l - M.r);
     const y = (t) => M.t + (1 - t / 100) * (H - M.t - M.b);
     let g = "";
     for (let t = 0; t <= 100; t += 25) g += `<line x1="${M.l}" x2="${Wd - M.r}" y1="${y(t)}" y2="${y(t)}" stroke="${cv("--line")}"/><text x="${M.l - 8}" y="${y(t) + 4}" text-anchor="end">${t}</text>`;
-    for (let t = 1990; t <= 2025; t += phone ? 10 : 5) g += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+    for (let t = 1980; t <= 2025; t += phone ? 10 : 5) g += `<text x="${x(t)}" y="${H - 8}" text-anchor="middle">${t}</text>`;
+    // By era, the two eras are two scales: a line marks the change, and no event line crosses it.
+    if (S.sc === "era") {
+      const cx = x(2006);
+      g += `<line x1="${cx}" x2="${cx}" y1="${M.t - 24}" y2="${H - M.b}" stroke="${cv("--zero")}" stroke-dasharray="4 3"/>` +
+        `<text x="${cx - 6}" y="${M.t - 12}" text-anchor="end" style="fill:${cv("--muted")}">${T("← 发球得分制", "← side-out")}</text>` +
+        `<text x="${cx + 6}" y="${M.t - 12}" text-anchor="start" style="fill:${cv("--muted")}">${T("每球得分制 →", "rally →")}</text>`;
+    }
     g += `<line id="cur" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="${cv("--zero")}" stroke-dasharray="2 3" visibility="hidden"/>`;
     const evs = W.events.map((e) => e[0]).filter((k) => rs.some((r) => r.ev === k));
     for (const k of evs) {
@@ -292,10 +314,10 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       const mine = rs.filter((r) => r.ev === k);
       let seg = [];
       const flush = () => { if (seg.length > 1) g += `<polyline points="${seg.join(" ")}" fill="none" stroke="${col(k)}" stroke-width="1.5" stroke-opacity="0.5" stroke-linejoin="round"/>`; seg = []; };
-      mine.forEach((r, i) => { if (i && ey(r) - ey(mine[i - 1]) > usual) flush(); seg.push(`${x(ey(r)).toFixed(1)},${y(v(r)).toFixed(1)}`); });
+      mine.forEach((r, i) => { if (i && (ey(r) - ey(mine[i - 1]) > usual || (S.sc === "era" && r.era !== mine[i - 1].era))) flush(); seg.push(`${x(ey(r)).toFixed(1)},${y(v(r)).toFixed(1)}`); });
       flush();
     }
-    for (const r of rs) if (!s || key(r) !== key(s)) g += mark(r.ev, x(ey(r)), y(v(r)), phone ? 3.5 : 4.5, col(r.ev), cv("--bg"), 1.5);
+    for (const r of rs) if (!s || key(r) !== key(s)) g += r.thin ? mark(r.ev, x(ey(r)), y(v(r)), phone ? 3 : 4, cv("--bg"), col(r.ev), 1.5) : mark(r.ev, x(ey(r)), y(v(r)), phone ? 3.5 : 4.5, col(r.ev), cv("--bg"), 1.5);
     if (s && v(s) !== null && rs.includes(s)) {
       const t = v(s), sx = x(ey(s)), sy = y(t), right = sx < Wd * 0.72;
       g += mark(s.ev, sx, sy, 7, cv("--bg"), col(s.ev), 3);
@@ -308,6 +330,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     G = { Wd, H, M, both: false };
     $("legend").innerHTML = evs.map((k) => `<span>${icon(k)}${esc(evName(k))}</span>`).join("") +
       (finApart() ? `<span>${T("总决赛赛制不同，比赛分单独排", "Finals have their own field scale")}</span>` : "") +
+      (rs.some((r) => r.thin) ? `<span>${T("空心：数据少，仅供参考", "Hollow: thin data, rough")}</span>` : "") +
       `<span class="ax">${S.m === "idx" ? T("纵轴：比赛分，100 = 最难拿", "Up the side: field score, 100 = hardest to win") : T("纵轴：冠军分，100 = 冠军拿得最硬", "Up the side: champion score, 100 = hardest run")}</span>`;
   }
   // Both scores: field score across, champion score up. Top right, a hard draw and a hard
@@ -331,7 +354,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       q(x(0), M.t - 10, "start", "↖ 签表不难，冠军硬", "↖ Easy draw, hard run") +
       q(Wd - M.r, H - 6, "end", "↘ 签表难，冠军软", "↘ Hard draw, soft run") +
       q(x(0), H - 6, "start", "↙ 两项都软", "↙ Both soft");
-    for (const r of rs) if (!s || key(r) !== key(s)) g += mark(r.ev, x(r.idx), y(r.pidx), phone ? 3.5 : 4.5, col(r.ev), cv("--bg"), 1.5);
+    for (const r of rs) if (!s || key(r) !== key(s)) g += r.thin ? mark(r.ev, x(r.idx), y(r.pidx), phone ? 3 : 4, cv("--bg"), col(r.ev), 1.5) : mark(r.ev, x(r.idx), y(r.pidx), phone ? 3.5 : 4.5, col(r.ev), cv("--bg"), 1.5);
     const name = (r) => `${ey(r)} ${evShort(r.ev)} ${label(r.champ)}`;
     // Labels go right of the point, or left where they would run past the edge.
     const wide = (t) => [...t].reduce((a, ch) => a + (/[　-鿿]/.test(ch) ? 13 : 7.5), 0);
@@ -358,6 +381,9 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     $("legend").innerHTML = evs.map((k) => `<span>${icon(k)}${esc(evName(k))}</span>`).join("") +
       (finApart() ? `<span>${T("总决赛赛制不同，单独看", "Finals apart: their own field scale")}</span>` : "") +
       (S.ev === "FIN" ? `<span>${T("总决赛的比赛分只和历届总决赛比", "Finals field scores rank among Finals only")}</span>` : "") +
+      (S.sc === "era" ? `<span>${T("两个赛制时期各排各的", "Each scoring era on its own scale")}</span>` : "") +
+      (rs.some((r) => r.thin) ? `<span>${T("空心：数据少，仅供参考", "Hollow: thin data, rough")}</span>` : "") +
+      
       `<span class="ax">${T("横轴：比赛分　纵轴：冠军分", "Across: field score · Up: champion score")}</span>`;
   }
   function near(ev) {
@@ -376,7 +402,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     const r = p.r;
     if (cur) { cur.setAttribute("x1", p.cx); cur.setAttribute("x2", p.cx); cur.setAttribute("visibility", "visible"); }
     tip.innerHTML = `<div class="when">${ey(r)} ${esc(evName(r.ev))} · ${esc(host(r))}</div>` +
-      `<div class="r"><span>${T("比赛分", "Field score")}</span><b>${r.idx}</b></div><div class="r"><span>${T("冠军分", "Champion score")}</span><b>${r.pidx}</b></div>` +
+      `<div class="r"><span>${T("比赛分", "Field score")}</span><b>${r.idx ?? "—"}</b></div><div class="r"><span>${T("冠军分", "Champion score")}</span><b>${r.pidx ?? "—"}</b></div>` +
       `<div class="r"><span>${T("前十到场", "Top 10 present")}</span><b>${r.att}/10</b></div><div class="r"><span>${T("冠军", "Champion")}</span><span>${esc(label(r.champ))}</span></div>`;
     tip.hidden = false;
     const wrap = $("wbox").getBoundingClientRect(), px = ev.clientX - wrap.left;
@@ -400,15 +426,20 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     const thin = rs.filter((r) => r[m] === null).sort(byYear);
     const item = (r) => `<li data-k="${key(r)}" aria-current="${key(r) === sk}" tabindex="0">` +
       `<span class="rk">${r[m] === null ? "" : rank(r, m)}</span><span class="yr">${ey(r)}</span>` +
-      `<span class="ed">${icon(r.ev)}<span>${esc(evShort(r.ev))} · ${esc(host(r))}</span></span>` +
-      `<span class="sc">${r[m] === null ? `<span class="ns">${T("没打分", "not scored")}</span>` : `<span class="bar"><i style="width:${Math.max(r[m], 2)}%;background:${col(r.ev)}"></i></span><b>${r[m]}</b>`}</span>` +
+      `<span class="ed">${icon(r.ev)}<span>${esc(evShort(r.ev))} · ${esc(host(r))}</span>${r.thin && r[m] !== null ? `<span class="thn">${T("数据少", "thin")}</span>` : ""}</span>` +
+      `<span class="sc">${r[m] === null ? `<span class="ns">${T("没打分", "n/a")}</span>` : `<span class="bar"><i style="width:${Math.max(r[m], 2)}%;background:${col(r.ev)}"></i></span><b>${r[m]}</b>`}</span>` +
       `<span class="ch">${who(r.champ, "")}</span></li>`;
-    $("list").innerHTML = scored.map(item).join("");
+    // By era and by score: the rally era, then the side-out era, each under its own heading.
+    const grp = (era) => `<li class="grp">${T(era === "ra" ? "每球得分制时期（2006 年世锦赛起）" : "发球得分制时期（1980 年至 2006 年全英赛）", era === "ra" ? "Rally-scoring era (from the 2006 Worlds)" : "Side-out era (1980 to the 2006 All England)")}</li>`;
+    const eras = [...new Set(scored.map((r) => r.era))];
+    $("list").innerHTML = S.sc === "era" && S.sort === "score" && eras.length > 1
+      ? ["ra", "so"].map((e) => grp(e) + scored.filter((r) => r.era === e).map(item).join("")).join("")
+      : scored.map(item).join("");
     $("thin").innerHTML = thin.map(item).join("");
     $("thin").hidden = $("thinHead").hidden = !thin.length;
     $("thinHead").textContent = T("数据太少，没有打分", "Too few data to score");
     $("lt").textContent = T(`${S.d === "MS" ? "男单" : "女单"} · ${S.m === "idx" ? "按比赛分" : "按冠军分"}`, `${S.d === "MS" ? "MEN" : "WOMEN"} · ${S.m === "idx" ? "FIELD SCORE" : "CHAMPION SCORE"}`);
-    for (const li of document.querySelectorAll(".list li")) {
+    for (const li of document.querySelectorAll(".list li[data-k]")) {
       li.onclick = (e) => { if (!e.target.closest("a")) pick(li.dataset.k); };
       li.onkeydown = (e) => { if (e.key === "Enter" && !e.target.closest("a")) pick(li.dataset.k); };
     }
@@ -428,10 +459,14 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     const big = (m, zh, en) => {
       const n = peers(r, m).length, rk = rank(r, m);
       const scope = m === "pidx" ? T("四项大赛", "big-title") : scale(r.ev) === "fin" ? T("总决赛", "Finals") : T("世锦赛、奥运会、全英赛", "Worlds, Olympics and All England");
-      return `<div class="big${S.m === m ? " on" : ""}"><span class="k">${T(zh, en)}</span><b>${r[m]}</b><span class="rn">${T(`${n} 届${scope}里排第 ${rk}`, `#${rk} of ${n} ${scope} editions`)}</span></div>`;
+      const era = S.sc === "era" && (m === "pidx" || scale(r.ev) !== "fin") ? T(`${ERA[r.era][0]}时期的 `, `${ERA[r.era][1]}-era `) : "";
+      if (r[m] === null) return `<div class="big${S.m === m ? " on" : ""}"><span class="k">${T(zh, en)}</span><b>—</b><span class="rn">${T("数据太少，没打分", "Too few data")}</span></div>`;
+      return `<div class="big${S.m === m ? " on" : ""}"><span class="k">${T(zh, en)}</span><b>${r[m]}</b><span class="rn">${T(`${era}${n} 届${scope}里排第 ${rk}`, `#${rk} of ${n} ${era}${scope} editions`)}</span></div>`;
     };
-    if (r.idx !== null) h += `<div class="bigs">${big("idx", "比赛分", "Field score")}${big("pidx", "冠军分", "Champion score")}</div>`;
-    else h += `<p class="note">${T(`没有打分：${r.n} 名参赛者里只有 ${r.cover} 人有评分曲线，太少了。`, `Not scored: only ${r.cover} of the ${r.n} entrants have a curve, too few.`)}</p>`;
+    if (r.idx !== null || r.pidx !== null) {
+      h += `<div class="bigs">${big("idx", "比赛分", "Field score")}${big("pidx", "冠军分", "Champion score")}</div>`;
+      if (r.thin) h += `<p class="note">${T(`数据少：${r.n} 名参赛者里 ${r.cover} 人有评分，八强里 ${r.qfK} 人有。比赛分大约偏低 10 分，只供参考。`, `Thin data: ${r.cover} of the ${r.n} entrants have a rating, ${r.qfK} of the last eight. The field score runs about 10 points low; take it as rough.`)}</p>`;
+    } else h += `<p class="note">${T(`没有打分：${r.n} 名参赛者里只有 ${r.cover} 人有评分，八强里只有 ${r.qfK} 人有，看不出这届有多难。`, `Not scored: only ${r.cover} of the ${r.n} entrants have a rating, and ${r.qfK} of the last eight, too few to tell how hard it was.`)}</p>`;
     const dots = Array.from({ length: 10 }, (_, i) => `<i class="${i < r.att ? "on" : ""}"></i>`).join("");
     h += `<dl class="stats"><div><dt>${T("前十到场", "Top 10 present")}</dt><dd>${r.att}/10<span class="dots" aria-hidden="true">${dots}</span></dd></div>` +
       `<div><dt>${T("前八平均水平", "Top-8 average")}</dt><dd>${signed(r.depth)}</dd></div>` +
@@ -455,7 +490,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     el.innerHTML = h;
   }
 
-  function render() { pressAll(); draw(); list(); card(); save(); }
+  function render() { applySc(); pressAll(); draw(); list(); card(); save(); }
   render();
   let lastW = 0;
   new ResizeObserver(() => { const w = $("wbox").clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; draw(); } }).observe($("wbox"));
