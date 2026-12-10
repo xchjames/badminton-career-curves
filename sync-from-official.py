@@ -6,7 +6,9 @@ Data files are copied as they are.
 
 Experiments kept here on top of the official page:
   doubles.html       the doubles page. Its first <style> block is replaced with the
-                     singles page's, so both pages keep one look.
+                     singles page's, so both pages keep one look. Once site-v2 has
+                     its own doubles.html (a redirect: doubles now live in the player
+                     and compare pages), that copy replaces it.
   doubles-data.json  copied from badminton-singles-ratings/reports (doubles-curves.py).
   index.html         gets a 单打生涯 / 双打生涯 / 比赛模拟 switch above its tabs, so
                      the three pages sit one level above each one's own tabs;
@@ -161,7 +163,7 @@ if V2.is_dir():
                           '<script src="site.js"></script>' + snl + '<script>Site.header("simulate");</script>' + snl +
                           '<script src="sim-engine.js"></script>', 1)
         (HERE / "simulate.html").write_text(sim, encoding="utf-8", newline="")
-    for name in ["names-zh.json", "players-index.json"]:
+    for name in ["names-zh.json", "players-index.json", "doubles-index.json"]:
         shutil.copyfile(RATINGS / "site" / name, HERE / name)
         v2.append(name)
     if not (HERE / "site-config.js").exists():

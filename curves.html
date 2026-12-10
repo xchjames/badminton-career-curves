@@ -18,6 +18,7 @@
 .title h1 { font-size: 40px; font-weight: 800; }
 .title p { margin: 6px 0 0; color: var(--muted); font-size: 16px; }
 .acts { display: flex; gap: 10px; flex: none; }
+.vis { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 18px; }
 .row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px; margin-top: 18px; }
 .picks summary { display: none; }
 .chips { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
@@ -97,10 +98,11 @@ details.read li { margin: 6px 0; }
     <div><h1 id="h1"></h1><p id="lede"></p></div>
     <div class="acts"><button class="btn" id="copy" type="button"></button><button class="btn" id="save" type="button"></button></div>
   </div>
+  <div class="vis" id="vis"></div>
   <div class="row">
     <details class="picks" id="picks" open><summary class="btn" id="picksum"></summary><div class="chips" id="chips"></div></details>
     <div class="add" id="add"></div>
-    <div class="sumrow"><div class="seg" id="bseg" role="group"></div><span id="setsum"></span><button class="reset" id="reset" type="button" hidden></button></div>
+    <div class="sumrow"><span id="setsum"></span><button class="reset" id="reset" type="button" hidden></button></div>
   </div>
   <details class="set" id="set"><summary id="setlabel"></summary><div class="setbox" id="setbox"></div></details>
   <div class="chartwrap" id="chartwrap"><svg class="chart" id="chart" role="img"></svg><div class="tip" id="tip" hidden></div></div>
@@ -123,8 +125,10 @@ details.read li { margin: 6px 0; }
     MS: ["Morten Frost", "Yang Yang", "LIN Dan", "LEE Chong Wei", "Viktor AXELSEN"],
     WS: ["Li Lingwei", "Susi Susanti", "ZHANG Ning", "TAI Tzu Ying", "AN Se Young"],
   };
-  const DEF = { base: "r", rel: true, x: "year", band: false, live: false };
-  const st = { d: "MS", ...DEF, picks: [], slot: {}, era: "all" };
+  const DEF = { base: "r", u: "team", rel: true, x: "year", band: false, live: false };
+  const st = { d: "MS", ...DEF, picks: [], slot: {}, era: "all", sex: "M" };
+  const SHORT = { MS: ["男单", "men's singles"], WS: ["女单", "women's singles"], MD: ["男双", "men's doubles"], WD: ["女双", "women's doubles"], XD: ["混双", "mixed doubles"] };
+  const short = (d) => T(SHORT[d][0], SHORT[d][1]);
 
   $("h1").textContent = T("生涯曲线对比", "Career curves compared");
   $("lede").textContent = T("几名球员放在一张图上，每月一个点。默认看比同时代前 20 名高出多少，不同年代的人可以直接比。",
@@ -136,36 +140,63 @@ details.read li { margin: 6px 0; }
   let career;
   try { [career] = await Promise.all([Site.load("career-data.json"), Site.ready]); }
   catch (e) { $("chart").outerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
-  const byD = { MS: new Map(), WS: new Map() };
+  const byD = { MS: new Map(), WS: new Map(), MD: new Map(), WD: new Map(), XD: new Map() };
+  const byT = { MD: new Map(), WD: new Map(), XD: new Map() };
   for (const p of career) if (byD[p.d]) byD[p.d].set(p.n, p);
+  // Doubles load on first use: pairs (组合) and players (个人) for each event.
+  let dbl = null;
+  async function ensureDoubles() {
+    if (dbl) return;
+    dbl = await Site.loadDoubles();
+    for (const p of dbl.players) byD[p.d].set(p.n, p);
+    for (const t of dbl.teams) byT[t.d].set(t.n, t);
+  }
+  const isD = (d = st.d) => Site.DOUBLES.has(d);
+  const pool = (d = st.d, u = st.u) => (isD(d) && u === "team" ? byT[d] : byD[d]);
+  const what = () => (isD() ? (st.u === "team" ? T("组合", "pairs") : T("球员", "players")) : T("球员", "players"));
   const latest = Site.index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
   const mi = (s) => (+s.slice(0, 4) - 1980) * 12 + (+s.slice(5, 7) - 1);
   const LAST = mi(latest);
   const monthName = (i) => month(`${1980 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`);
 
   // --- State in the address: #ms=林丹,李宗伟&base=result&rel=0&x=age&band=1&live=1 ---
-  const nameKey = (n) => Site.zhOf(n) || n;
+  // A pair is written with each name in Chinese where we have it: 郑思维 / 黄雅琼.
+  const nameKey = (n) => n.split(" / ").map((x) => Site.zhOf(x) || x).join(" / ");
   function resolve(d, s) {
     s = s.trim();
     const low = s.toLowerCase();
-    for (const n of byD[d].keys()) if (n.toLowerCase() === low || Site.zhOf(n) === s) return n;
+    for (const n of pool(d).keys()) if (n.toLowerCase() === low || nameKey(n) === s) return n;
     return null;
   }
-  function readHash() {
+  // Singles start with a fixed set; doubles with the two best of each scoring era and the
+  // best pair (or player) still playing.
+  function defaults() {
+    if (!isD()) return DEFAULTS[st.d].filter((n) => byD[st.d].has(n));
+    const all = [...pool().values()].sort((a, b) => b.r.peakRel - a.r.peakRel);
+    const recent = latest.slice(0, 4) - 1 + latest.slice(4);
+    const now = all.filter((p) => p.last >= recent).sort((a, b) => b.r.c[b.r.c.length - 1][5] - a.r.c[a.r.c.length - 1][5]);
+    const out = [...all.filter((p) => p.r.peakRelAt < "2007").slice(0, 2), ...all.filter((p) => p.r.peakRelAt >= "2007").slice(0, 2), ...now.slice(0, 1)];
+    return [...new Set(out.map((p) => p.n))];
+  }
+  async function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
-    const key = h.has("ws") ? "ws" : h.has("ms") ? "ms" : null;
-    st.d = key === "ws" ? "WS" : "MS";
-    const list = key ? h.get(key).split(",").map((s) => resolve(st.d, s)).filter(Boolean) : DEFAULTS[st.d].filter((n) => byD[st.d].has(n));
+    const key = ["ms", "ws", "md", "wd", "xd"].find((k) => h.has(k));
+    st.d = key ? key.toUpperCase() : "MS";
+    if (isD()) await ensureDoubles();
+    st.u = h.get("u") === "player" ? "player" : "team";
+    let list = key ? h.get(key).split(",").map((s) => resolve(st.d, s)).filter(Boolean) : [];
+    if (!list.length) list = defaults();
     setPicks([...new Set(list)].slice(0, MAX));
-    st.base = h.get("base") === "result" ? "w" : "r";
+    st.base = !isD() && h.get("base") === "result" ? "w" : "r";
     st.rel = h.get("rel") !== "0";
-    st.x = h.get("x") === "age" ? "age" : "year";
+    st.x = !isD() && h.get("x") === "age" ? "age" : "year";
     st.band = h.get("band") === "1";
     st.live = h.get("live") === "1";
   }
   function writeHash() {
     const parts = [`${st.d.toLowerCase()}=${st.picks.map(nameKey).join(",")}`];
     if (st.base === "w") parts.push("base=result");
+    if (isD() && st.u === "player") parts.push("u=player");
     if (!st.rel) parts.push("rel=0");
     if (st.x === "age") parts.push("x=age");
     if (st.band) parts.push("band=1");
@@ -216,15 +247,22 @@ details.read li { margin: 6px 0; }
     const box = $("add");
     box.innerHTML = `<button class="btn" type="button" id="addbtn">＋${T("加人", "Add player")}</button>`;
     $("addbtn").onclick = () => {
-      box.innerHTML = `<input id="addq" type="search" autocomplete="off" placeholder="${T(`加${st.d === "MS" ? "男单" : "女单"}球员`, `Add a ${st.d === "MS" ? "men's" : "women's"} player`)}"><ul class="hits" id="addhits" hidden></ul>`;
+      box.innerHTML = `<input id="addq" type="search" autocomplete="off" placeholder="${T(`加${short(st.d)}${what()}`, `Add ${short(st.d)} ${what()}`)}"><ul class="hits" id="addhits" hidden></ul>`;
       const q = $("addq"), list = $("addhits");
       let hits = [], at = 0;
       const show = () => {
         list.hidden = !hits.length;
-        list.innerHTML = hits.map((p, i) => `<li><a href="#" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && p.zh ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
+        list.innerHTML = hits.map((p, i) => `<li><a href="#" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && label(p.n) !== dn(p.n) ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
       };
       const pick = (p) => { if (p) { addPick(p.n); update(); } addBox(); };
-      q.oninput = () => { hits = Site.find(q.value, 40).filter((p) => p.d === st.d && !st.picks.includes(p.n)).slice(0, 8); at = 0; show(); };
+      const findHere = (v) => {
+        if (!isD()) return Site.find(v, 40).filter((p) => p.d === st.d && !st.picks.includes(p.n)).slice(0, 8);
+        const k = v.trim().toLowerCase(), z = v.trim();
+        if (!k) return [];
+        return [...pool().values()].filter((p) => !st.picks.includes(p.n) && (p.n.toLowerCase().includes(k) || nameKey(p.n).includes(z)))
+          .sort((a, b) => b.r.peakRel - a.r.peakRel).slice(0, 8);
+      };
+      q.oninput = () => { hits = findHere(q.value); at = 0; show(); };
       q.onkeydown = (e) => {
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); e.preventDefault(); }
         else if (e.key === "Enter") { e.preventDefault(); pick(hits[at]); }
@@ -236,14 +274,19 @@ details.read li { margin: 6px 0; }
     };
   }
   // The header search adds the player here instead of leaving the page.
-  Site.onPick = (p) => {
-    if (p.d !== "MS" && p.d !== "WS") { location.href = playerUrl(p.d, p.n); return; }
-    if (p.d !== st.d) { st.d = p.d; setPicks([]); }
+  Site.onPick = async (p) => {
+    if (!byD[p.d]) { location.href = playerUrl(p.d, p.n); return; }
+    if (p.d !== st.d || (isD(p.d) && st.u !== "player")) {
+      st.d = p.d;
+      if (isD()) { await ensureDoubles(); st.u = "player"; st.x = "year"; st.base = "r"; }
+      setPicks([]);
+    }
     addPick(p.n); update();
   };
 
   const SETS = [
-    ["d", T("项目", "Event"), [["MS", T("男单", "Men")], ["WS", T("女单", "Women")]]],
+    ["d", T("项目", "Event"), ["MS", "WS", "MD", "WD", "XD"].map((d) => [d, T(SHORT[d][0], { MS: "MS", WS: "WS", MD: "MD", WD: "WD", XD: "XD" }[d])])],
+    ["u", T("看", "Show"), [["team", T("组合", "Pairs")], ["player", T("个人", "Players")]]],
     ["base", T("算法", "Basis"), [["r", T("按回合", "By rallies")], ["w", T("按胜负", "By results")]]],
     ["rel", T("纵轴", "Scale"), [[true, T("相对同时代前 20", "vs. era top 20")], [false, T("原始评分", "Raw rating")]]],
     ["x", T("横轴", "Axis"), [["year", T("按年份", "By year")], ["age", T("按年龄", "By age")]]],
@@ -253,27 +296,31 @@ details.read li { margin: 6px 0; }
   function settings() {
     // The basis switch sits in the summary row, the rest in the folded settings.
     const btns = (k, opts) => opts.map(([v, t], i) => `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${st[k] === v}">${t}</button>`).join("");
-    $("setbox").innerHTML = SETS.filter(([k]) => k !== "base").map(([k, name, opts]) => `<div class="opt"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div></div>`).join("");
-    const [, bname, bopts] = SETS.find(([k]) => k === "base");
-    $("bseg").setAttribute("aria-label", bname);
-    $("bseg").innerHTML = btns("base", bopts);
-    document.querySelectorAll("#setbox button, #bseg button").forEach((b) => b.onclick = () => {
+    // Event and basis (or pairs / players for doubles) sit above the chart, the rest folded away.
+    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base"].concat(isD() ? ["x"] : []);
+    $("vis").innerHTML = shown.map((k) => { const [, name, opts] = SETS.find((x) => x[0] === k); return `<div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div>`; }).join("");
+    $("setbox").innerHTML = SETS.filter(([k]) => !hidden.includes(k)).map(([k, name, opts]) => `<div class="opt"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div></div>`).join("");
+    document.querySelectorAll("#setbox button, #vis button").forEach((b) => b.onclick = async () => {
       const [k, , opts] = SETS.find((s) => s[0] === b.dataset.k);
       const v = opts[+b.dataset.i][0];
-      if (k === "d" && v !== st.d) { st.d = v; setPicks(DEFAULTS[v].filter((n) => byD[v].has(n))); }
+      if (k === "d" && v !== st.d) {
+        st.d = v;
+        if (isD()) { b.closest(".seg").setAttribute("aria-busy", "true"); await ensureDoubles(); st.x = "year"; st.base = "r"; }
+        setPicks(defaults());
+      } else if (k === "u" && v !== st.u) { st.u = v; setPicks(defaults()); }
       else st[k] = v;
       update();
     });
-    const on = [st.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), st.rel ? T("相对同时代前 20", "vs. era top 20") : T("原始评分", "raw rating"), st.x === "year" ? T("按年份", "by year") : T("按年龄", "by age")];
+    const on = [short(st.d), isD() ? (st.u === "team" ? T("组合", "pairs") : T("个人", "players")) : st.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), st.rel ? T("相对同时代前 20", "vs. era top 20") : T("原始评分", "raw rating"), st.x === "year" ? T("按年份", "by year") : T("按年龄", "by age")];
     if (st.band) on.push(T("不确定范围", "uncertainty"));
     if (st.live) on.push(T("实时评分", "live rating"));
-    $("setsum").textContent = on.slice(1).join(" · ");
+    $("setsum").textContent = on.slice(2).join(" · ");
     $("setsum").dataset.full = on.join(" · ");
-    const changed = Object.keys(DEF).some((k) => st[k] !== DEF[k]);
+    const changed = Object.keys(DEF).filter((k) => k !== "u" && k !== "base").some((k) => st[k] !== DEF[k]);
     $("reset").hidden = !changed;
     $("reset").textContent = T("改回默认", "Reset");
   }
-  $("reset").onclick = () => { Object.assign(st, DEF); update(); };
+  $("reset").onclick = () => { Object.assign(st, { rel: DEF.rel, x: DEF.x, band: DEF.band, live: DEF.live }); update(); };
 
   // --- Chart ---
   let geo = null;
@@ -282,8 +329,9 @@ details.read li { margin: 6px 0; }
     const W = Math.max(300, Math.round($("chartwrap").clientWidth));
     const narrow = W < 640;
     const H = narrow ? Math.round(W * 0.95) : 480;
-    const M = { l: narrow ? 40 : 52, r: narrow ? 74 : 136, t: 18, b: 30 };
-    const players = st.picks.map((n) => byD[st.d].get(n)).filter(Boolean);
+    const pairs = isD() && st.u === "team";
+    const M = { l: narrow ? 48 : 52, r: narrow ? 74 : pairs ? 230 : 136, t: 18, b: 30 };
+    const players = st.picks.map((n) => pool().get(n)).filter(Boolean);
     const rows = players.map((p) => [p, series(p)]);
     const all = rows.flatMap(([, r]) => r);
     const age = st.x === "age";
@@ -340,14 +388,25 @@ details.read li { margin: 6px 0; }
     const labs = rows.filter(([, r]) => r.length).map(([p, r]) => {
       const e = r[r.length - 1];
       let t = label(p.n);
-      if (narrow && EN) t = dn(p.n).split(" ").pop();
-      return { p, x: X(e.v) + 8, y: Y(e.y) + 4, t };
-    }).sort((a, b) => a.y - b.y);
+      // Pairs on a phone: Chinese names, or family names where the results mark them in
+      // capitals (CAI Yun); otherwise no label, and the legend above names the pair.
+      const fam = (m) => { const f = m.match(/(?<!\p{L})\p{Lu}{2,}(?!\p{L})/u); return (!EN && Site.zhOf(m)) || (f ? dn(f[0]) : ""); };
+      if (p.team && narrow) t = p.members.every(fam) ? p.members.map(fam).join(" / ") : "";
+      else if (narrow && EN) t = dn(p.n).split(" ").pop();
+      // A name that would run past the right edge goes on the left of the line end, just above it.
+      const w = [...t].reduce((a, ch) => a + (/[　-鿿]/.test(ch) ? 13 : 7.5), 0);
+      const flip = X(e.v) + 10 + w > W - 2;
+      return { p, x: flip ? X(e.v) - 4 : X(e.v) + 8, y: Y(e.y) + (flip ? -12 : 4), t, flip };
+    }).filter((l) => l.t).sort((a, b) => a.y - b.y);
     for (let k = 1; k < labs.length; k++) {
       for (let j = 0; j < k; j++) if (Math.abs(labs[k].x - labs[j].x) < 110 && labs[k].y - labs[j].y < 16) labs[k].y = labs[j].y + 16;
     }
     labs.forEach((l) => {
-      s += `<a href="${playerUrl(st.d, l.p.n)}"><line x1="${l.x - 6}" x2="${l.x - 1}" y1="${l.y - 4}" y2="${l.y - 4}" stroke="${col(l.p.n)}" stroke-width="3"/><text class="lab" x="${l.x + 2}" y="${l.y}" style="fill:${c.ink}">${esc(l.t)}</text></a>`;
+      // A ring of background colour keeps a name readable where it crosses another line.
+      const ts = `fill:${c.ink};stroke:${c.bg};stroke-width:4px;stroke-linejoin:round;paint-order:stroke`;
+      s += l.flip
+        ? `<a href="${playerUrl(st.d, l.p.n)}"><text class="lab" x="${l.x - 8}" y="${l.y}" text-anchor="end" style="${ts}">${esc(l.t)}</text><line x1="${l.x - 5}" x2="${l.x}" y1="${l.y - 4}" y2="${l.y - 4}" stroke="${col(l.p.n)}" stroke-width="3"/></a>`
+        : `<a href="${playerUrl(st.d, l.p.n)}"><line x1="${l.x - 6}" x2="${l.x - 1}" y1="${l.y - 4}" y2="${l.y - 4}" stroke="${col(l.p.n)}" stroke-width="3"/><text class="lab" x="${l.x + 2}" y="${l.y}" style="${ts}">${esc(l.t)}</text></a>`;
     });
     s += `<text class="mark" x="${M.l + pw - 6}" y="${M.t + ph - 8}" text-anchor="end">${Site.home()}</text>`;
     s += `<line id="cur" x1="0" x2="0" y1="${M.t}" y2="${M.t + ph}" stroke="${c.muted}" visibility="hidden"/><g id="dots"></g>`;
@@ -393,7 +452,17 @@ details.read li { margin: 6px 0; }
   $("chart").addEventListener("pointerleave", leave);
 
   // --- How to read, leaderboard ---
-  $("read").innerHTML = `<summary>${T("怎么看这张图", "How to read this chart")}</summary><ol>${(EN ? [
+  function readNotes() {
+  const DBL = isD() ? (EN ? [
+    "A pair's curve is the average of the two players' ratings, drawn only for months they played together, measured against the top 20 pairs of that month.",
+    "A player's curve starts from the pair he or she played with most that month, then adds half of the gap between the two partners. When a pair almost never split up, that half is cut down, since the results cannot tell the two apart.",
+    "Doubles have one rating, so there is no by-rallies / by-results switch, and no birth dates for an age axis.",
+  ] : [
+    "组合曲线取两人评分的平均，只画两人一起打的月份，再跟当月前 20 对组合的平均比。",
+    "个人曲线从他（她）当月主要搭档的这对组合出发，再加上两人差距的一半（比搭档弱就减）。两人几乎不拆开打的，比分分不清谁强，这一半会打折。",
+    "双打只有一套评分，没有“按回合 / 按胜负”之分；也没有出生日期，不能按年龄看。",
+  ]) : [];
+  $("read").innerHTML = `<summary>${T("怎么看这张图", "How to read this chart")}</summary><ol>${DBL.concat(EN ? [
     "The vertical axis is how far a player sits above or below that month's top-20 average. At 0 a player is exactly that average; +200 means about a 76% chance of beating it.",
     "The solid line looks back with hindsight and also uses later matches. Turn on the live rating for a dashed line built only from matches played so far.",
     "Hatching is the uncertainty, one standard deviation either way. It widens when a player has few matches and near the start and end of a career. A break in a line means more than a year without a match.",
@@ -405,19 +474,22 @@ details.read li { margin: 6px 0; }
     "斜线是不确定范围，上下各一个标准差。比赛少的时候、生涯刚开始和快结束的时候会变宽。线断开，是一年以上没有比赛。",
     "2007 年以前的赛果从维基百科补录，只有胜负，图上用浅斜线底标出。",
     "横轴换成“按年龄”，能看不同年代的人在同一年龄打到什么水平。没有出生日期的球员不画。",
-  ]).map((t) => `<li>${t}</li>`).join("")}</ol><p class="fig"><a href="${Site.url(Site.LINKS.method)}">${T("评分方法的完整说明", "Full method")}</a></p>`;
+  ]).filter((t) => !isD() || !/年龄|age/.test(t)).map((t) => `<li>${t}</li>`).join("")}</ol><p class="fig"><a href="${Site.url(Site.LINKS.method)}">${T("评分方法的完整说明", "Full method")}</a></p>`;
+  }
 
   function board() {
     const v = (p) => p[st.base];
-    const list = [...byD[st.d].values()].sort((a, b) => v(b).peakRel - v(a).peakRel);
+    // Mixed-doubles players are ranked men and women apart, as the old doubles page did.
+    const sexed = st.d === "XD" && st.u === "player";
+    const list = [...pool().values()].filter((p) => !sexed || p.sex === st.sex).sort((a, b) => v(b).peakRel - v(a).peakRel);
     const eraOf = (p) => (v(p).peakRelAt < "2007" ? "old" : "new");
     const eraRank = new Map(), cnt = { old: 0, new: 0 };
     list.forEach((p) => eraRank.set(p.n, ++cnt[eraOf(p)]));
     const rows = list.map((p, i) => [p, i + 1]).filter(([p]) => st.era === "all" || eraOf(p) === st.era).slice(0, 20);
     const eraName = (e) => (e === "old" ? T("发球制", "side-out") : T("回合制", "rally"));
     const ERAS = [["all", T("全部", "All")], ["old", T("发球制时代", "Side-out era")], ["new", T("回合制时代", "Rally era")]];
-    $("board").innerHTML = `<h2><span>${T(`${st.d === "MS" ? "男单" : "女单"}历代巅峰`, `${st.d === "MS" ? "MEN'S" : "WOMEN'S"} SINGLES, BEST PEAKS`)}</span><span class="seg" role="group" aria-label="${T("巅峰所在时代", "Era of the peak")}">${ERAS.map(([k, t]) => `<button type="button" data-era="${k}" aria-pressed="${st.era === k}">${t}</button>`).join("")}</span></h2>
-      <table><thead><tr><th class="rk">#</th><th>${T("球员", "Player")}</th><th class="num">${T("巅峰", "Peak")}</th><th class="num">${T("最好两年平均", "Best two years")}</th><th class="num hide-n">${T("年终前十", "Year-end top 10")}</th></tr></thead><tbody>${rows.map(([p, overall]) => {
+    $("board").innerHTML = `<h2><span>${T(`${short(st.d)}${isD() ? (st.u === "team" ? "组合" : sexed ? (st.sex === "M" ? "男选手" : "女选手") : "个人") : ""}历代巅峰`, `${short(st.d).toUpperCase()}${isD() ? (st.u === "team" ? " PAIRS" : sexed ? (st.sex === "M" ? ", MEN" : ", WOMEN") : " PLAYERS") : ""}, BEST PEAKS`)}</span><span class="seg" role="group" aria-label="${T("巅峰所在时代", "Era of the peak")}">${ERAS.map(([k, t]) => `<button type="button" data-era="${k}" aria-pressed="${st.era === k}">${t}</button>`).join("")}</span>${sexed ? `<span class="seg" role="group" aria-label="${T("男女", "Men or women")}">${[["M", T("男", "Men")], ["W", T("女", "Women")]].map(([k, t]) => `<button type="button" data-sex="${k}" aria-pressed="${st.sex === k}">${t}</button>`).join("")}</span>` : ""}</h2>
+      <table><thead><tr><th class="rk">#</th><th>${isD() && st.u === "team" ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("巅峰", "Peak")}</th><th class="num">${T("最好两年平均", "Best two years")}</th><th class="num hide-n">${T("年终前十", "Year-end top 10")}</th></tr></thead><tbody>${rows.map(([p, overall]) => {
         const x = v(p), on = st.picks.includes(p.n), e = eraOf(p);
         const tops = x.top10 ? x.top10.split(" ").filter((t) => t.slice(0, 4) >= "1980").length : 0;
         return `<tr class="${on ? "on" : ""}"><td class="rk">${st.era === "all" ? overall : eraRank.get(p.n)}</td><td><span class="who"><button class="n" type="button" data-n="${esc(p.n)}" aria-pressed="${on}"><i style="${on ? `background:${col(p.n)}` : ""}"></i>${esc(label(p.n))}</button>${st.era === "all" ? `<span class="era hide-n">${EN ? `${eraName(e)} #${eraRank.get(p.n)}` : `${eraName(e)}第 ${eraRank.get(p.n)}`}</span>` : ""}<a class="det" href="${playerUrl(p.d, p.n)}">${T("球员页", "Page")} ›</a></span></td><td class="num">${signed(x.peakRel)}<small class="hide-n">${month(x.peakRelAt)}</small></td><td class="num">${signed(x.best2Rel)}${x.best2Span < 24 ? "*" : ""}</td><td class="num hide-n">${tops}</td></tr>`;
@@ -425,6 +497,7 @@ details.read li { margin: 6px 0; }
       <p class="note">${T("点名字把球员加到图上或拿掉。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。最好两年平均带 * 的，不满两年，只平均了较短的一段。",
         "Click a name to add it to the chart or take it off. A peak before 2007 counts as the side-out era; from 2007, the rally era. A * on the best two years means less than two full years were averaged.")}</p>`;
     $("board").querySelectorAll("button[data-era]").forEach((b) => b.onclick = () => { st.era = b.dataset.era; board(); });
+    $("board").querySelectorAll("button[data-sex]").forEach((b) => b.onclick = () => { st.sex = b.dataset.sex; board(); });
     $("board").querySelectorAll("button[data-n]").forEach((b) => b.onclick = () => {
       const n = b.dataset.n, top = b.getBoundingClientRect().top;
       st.picks.includes(n) ? removePick(n) : addPick(n);
@@ -434,12 +507,12 @@ details.read li { margin: 6px 0; }
     });
   }
 
-  function update() { writeHash(); chips(); settings(); draw(); board(); }
-  readHash();
+  function update() { const open = $("read").open; writeHash(); chips(); settings(); draw(); board(); readNotes(); $("read").open = open; }
+  await readHash();
   if (matchMedia("(max-width: 760px)").matches) $("picks").open = false;
   addBox();
   update();
-  window.addEventListener("hashchange", () => { readHash(); update(); });
+  window.addEventListener("hashchange", () => { readHash().then(update); });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
   let lastW = 0;
   new ResizeObserver(() => { const w = $("chartwrap").clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; draw(); } }).observe($("chartwrap"));

@@ -77,7 +77,7 @@ section.blk { margin-top: 56px; }
 .rank .spark { width: 84px; height: 24px; display: block; }
 .rank .when { display: block; font-size: 12px; color: var(--muted); }
 .note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-.doors { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0 40px; }
+.doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 40px; }
 .doors a { display: block; padding: 20px 0 6px; color: var(--ink); }
 .doors a:hover { text-decoration: none; }
 .doors b { font-size: 20px; font-weight: 800; }
@@ -129,7 +129,7 @@ section.blk { margin-top: 56px; }
   const $ = (id) => document.getElementById(id);
   Site.header("home");
   Site.footer();
-  $("kick").textContent = T("1980 — 2026 · 男女单打", "1980 — 2026 · MEN'S AND WOMEN'S SINGLES");
+  $("kick").textContent = T("1980 — 2026 · 单打 · 双打", "1980 — 2026 · SINGLES AND DOUBLES");
   $("h1").innerHTML = T("一千多名单打球员，<br>每人一条生涯曲线", "A thousand singles players, one career curve each");
   $("lede").textContent = T("用 1980 年以来的比赛结果（生涯至少 30 场正赛的球员），给每名球员每个月算一个评分，再跟同时代前 20 名比。不同年代的人，可以放在一张图上看。",
     "From results since 1980 (players with at least 30 main-draw matches), every player gets a rating each month, measured against the era's top 20. Players from different decades fit on one chart.");
@@ -248,6 +248,7 @@ section.blk { margin-top: 56px; }
   lists();
 
   const DOORS = [
+    [Site.url("curves.html#md="), T("双打", "Doubles"), T("男双、女双、混双，看组合，也看每名球员自己的曲线。", "Men's, women's and mixed doubles: pairs, and each player's own curve.")],
     [Site.LINKS.events, T("大赛", "Big titles"), T("世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样，每届给两个分。", "World Championships, Olympics, All England and Finals: how hard each edition was to win, scored two ways.")],
     [Site.LINKS.simulate, T("比赛模拟", "Simulator"), T("选一个月份、几名球员，算单场胜率，或者一届淘汰赛、小组赛里每人打到哪一轮的概率。", "Pick a month and some players for head-to-head odds, or how far each would go in a knockout or group draw.")],
     [Site.LINKS.method, T("方法", "Method"), T("评分怎么算，按回合和按胜负有什么不同，为什么要跟同时代前 20 名比。", "How the ratings work, rallies versus results, and why players are measured against the era's top 20.")],

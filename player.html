@@ -14,7 +14,6 @@
 </script>
 <link rel="stylesheet" href="site.css">
 <style>
-.cut { font-size: 13px; color: var(--muted); margin: 8px 0 0; padding-left: 10px; border-left: 3px solid var(--cork); max-width: 46em; line-height: 1.7; }
 .crumb { font-size: 13px; color: var(--muted); margin-top: 30px; }
 .crumb a { color: var(--cork); font-weight: 800; letter-spacing: 0.12em; }
 .head { display: flex; justify-content: space-between; align-items: flex-end; gap: 24px; margin-top: 10px; padding-bottom: 16px; border-bottom: 3px double var(--thread); }
@@ -88,6 +87,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   .pgrid { grid-template-columns: 1fr; gap: 16px; }
   .anchors .seg { flex-wrap: wrap; }
 }
+.cut { font-size: 13px; color: var(--muted); margin: 8px 0 0; padding-left: 10px; border-left: 3px solid var(--cork); max-width: 46em; line-height: 1.7; }
 </style>
 </head>
 <body>
@@ -107,11 +107,14 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const id = params.get("p") || "";
   if (!id) { location.replace("curves.html"); return; }
   const d = id.slice(0, 2), n = id.slice(3);
-  const opt = { base: params.get("base") === "w" ? "w" : "r", raw: params.get("raw") === "1", band: params.get("band") !== "0" };
+  // Doubles: a player, or a pair written "A / B"; both come from doubles-data.json.
+  const DBL = Site.DOUBLES.has(d), TEAM = DBL && n.includes(" / ");
+  const opt = { base: !DBL && params.get("base") === "w" ? "w" : "r", raw: params.get("raw") === "1", band: params.get("band") !== "0" };
 
-  let career, index, PROJ;
-  try { [career, index, PROJ] = await Promise.all([Site.load("career-data.json"), Site.ready, Site.load("career-projection.json").catch(() => null)]); }
-  catch (e) { main.innerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
+  let career, index, PROJ, dbl = null;
+  try {
+    [career, index, PROJ] = await Promise.all([DBL ? Site.loadDoubles().then((x) => { dbl = x; return TEAM ? x.teams : x.players; }) : Site.load("career-data.json"), Site.ready, DBL ? null : Site.load("career-projection.json").catch(() => null)]);
+  } catch (e) { main.innerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
   const p = career.find((x) => x.d === d && x.n === n);
   if (!p) {
     main.innerHTML = `<p class="msg">${T("没有找到这名球员。可以在右上角搜一下中文名或英文名。", "No player by that name. Try the search box above.")}</p>`;
@@ -122,10 +125,13 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   document.title = `${name} · ${T("羽毛球生涯曲线", "Badminton Career Curves")}`;
 
   // Summary line.
-  const same = index.filter((x) => x.d === d).sort((a, b) => b.peak - a.peak);
+  // Who this one is ranked against: the singles index, or for doubles the same event's
+  // pairs or players (mixed-doubles players by sex).
+  const same = (DBL ? career.filter((x) => x.d === d && (TEAM || d !== "XD" || x.sex === p.sex)).map((x) => ({ d, n: x.n, peak: x.r.peakRel, peakAt: x.r.peakRelAt }))
+    : index.filter((x) => x.d === d)).sort((a, b) => b.peak - a.peak);
   const rank = same.findIndex((x) => x.n === n) + 1;
   const tops = (p.r.top10 || "").split(" ").filter((t) => t && t.slice(0, 4) >= "1980").map((t) => [+t.slice(0, 4), +t.slice(5)]);
-  const latest = index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
+  const latest = DBL ? dbl.asOf.slice(0, 7) : index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
   const gone = (+latest.slice(0, 4) * 12 + +latest.slice(5)) - (+p.last.slice(0, 4) * 12 + +p.last.slice(5)) >= 6;
   let run = "";
   if (tops.length) {
@@ -135,15 +141,17 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       : T(`<b>${ys.length}</b> 次年终进前十`, `<b>${ys.length}</b> year-end top-10 finishes`);
   }
   const parts = [
-    T(`${same.length} 名${{ MS: "男单", WS: "女单" }[d] || discName(d)}里巅峰排第 <b>${rank}</b>`, `No. <b>${rank}</b> of ${same.length} by peak`),
+    TEAM ? T(`${same.length} 对${{ MD: "男双", WD: "女双", XD: "混双" }[d]}组合里巅峰排第 <b>${rank}</b>`, `No. <b>${rank}</b> of ${same.length} pairs by peak`)
+      : T(`${same.length} 名${{ MS: "男单", WS: "女单", MD: "男双", WD: "女双", XD: p.sex === "W" ? "混双女选手" : "混双男选手" }[d] || discName(d)}里巅峰排第 <b>${rank}</b>`, `No. <b>${rank}</b> of ${same.length} by peak`),
     run,
     gone ? T(`${month(p.last)}最后一场`, `last match ${month(p.last)}`) : T("仍在比赛", "still playing"),
   ].filter(Boolean);
   const sub = [EN_NAME(), me.c, p.b ? T(`${p.b.slice(0, 4)} 年生`, `born ${p.b.slice(0, 4)}`) : ""].filter(Boolean).join(" · ");
-  function EN_NAME() { return Site.EN || !Site.zhOf(n) ? "" : dn(n); }
+  function EN_NAME() { return Site.EN || label(n) === dn(n) ? "" : dn(n); }
+
   // The data has a first month. A player already playing in its first year had a career
   // before it that the curve cannot show, and a peak at its start may not be the real one.
-  const pool = index.filter((x) => x.d === d);
+  const pool = DBL ? career.filter((x) => x.d === d) : index.filter((x) => x.d === d);
   const start = pool.reduce((m, x) => (x.first < m ? x.first : m), "9999");
   const mo = (t) => +t.slice(0, 4) * 12 + +t.slice(5, 7);
   let cut = "";
@@ -154,7 +162,6 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       `The curves start in ${start.slice(0, 4)}. Before that there are only the 1970s All Englands and the 1977 World Championships, which set where players start in ${start.slice(0, 4)} but count for no peak or ranking. ${name} was already playing then, so the earlier career is not on the chart` +
         (atStart ? ", and the peak shown sits at the start of the curve: the real one may have come earlier, and higher." : "."));
   }
-
   const best = tops.length ? Math.min(...tops.map((t) => t[1])) : null;
   const v = p[opt.base];
   const stat = (k, val, s, id) => `<div class="st"${id ? ` id="${id}"` : ""}><span>${k}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
@@ -167,7 +174,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       <div class="acts"><a class="btn" id="cmp" href="#">＋${T("加人对比", "Compare")}</a><button class="btn" id="copy" type="button">${T("复制链接", "Copy link")}</button><button class="btn" id="save" type="button">${T("存图", "Save image")}</button></div></div>
     <div class="grid">
       <section aria-label="${T("生涯曲线", "Career curve")}">
-        <div class="ctl"><div class="seg opts" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按回合", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div><span id="setsum"></span></div>
+        <div class="ctl">${DBL ? "<span></span>" : `<div class="seg opts" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按回合", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div>`}<span id="setsum"></span></div>
         <details class="set"><summary>${T("图表设置", "Chart settings")}</summary><div class="setbox">
           <div class="seg" role="group" aria-label="${T("刻度", "Scale")}"><button type="button" data-k="raw" data-v="0">${T("相对同时代前 20", "Relative to era top 20")}</button><button type="button" data-k="raw" data-v="1">${T("原始评分", "Raw rating")}</button></div>
           <div class="seg" role="group" aria-label="${T("不确定范围", "Uncertainty")}"><button type="button" data-k="band" data-v="1">${T("显示不确定范围", "Show uncertainty")}</button><button type="button" data-k="band" data-v="0">${T("不显示", "Hide")}</button></div>
@@ -181,10 +188,20 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
         ${stat(T("正赛场次", "Matches"), p.m, `${p.first.slice(0, 4)}–${p.last.slice(0, 4)}`)}
       </div></aside>
     </div>
+    ${DBL ? `<section class="more"><h2>${TEAM ? T("两名队员", "THE TWO PLAYERS") : T("搭档", "PARTNERS")}</h2><div class="rivals" id="mates"></div>
+      <p class="fig">${TEAM ? T("点名字看各自的个人曲线。", "Open either player's own curve.") : T("一起打过的场数，点名字看这对组合的曲线。", "Matches played together; open a pair's own curve.")}</p></section>` : ""}
     <section class="more proj" id="proj"></section>
     <section class="more"><h2>${T("同时代的对手", "RIVALS OF THE SAME ERA")}</h2><div class="rivals" id="rivals"></div>
-      <p class="fig">${T("巅峰在前后 3 年内的球员，按巅峰高低排。", "Players who peaked within three years of this one, by peak.")}</p></section>`;
+      <p class="fig">${TEAM ? T("巅峰在前后 3 年内的组合，按巅峰高低排。", "Pairs who peaked within three years of this one, by peak.") : T("巅峰在前后 3 年内的球员，按巅峰高低排。", "Players who peaked within three years of this one, by peak.")}</p></section>`;
 
+  // Doubles: the pair's two players, or a player's partners with a link to each pair.
+  if (DBL) {
+    const pairOf = (a, b) => dbl.teams.find((t) => t.d === d && t.members.includes(a) && t.members.includes(b));
+    const tile = (href, nm, sm, b) => `<a class="rv" href="${href}"><span><b>${esc(nm)}</b><small>${sm}</small></span><b>${b}</b></a>`;
+    document.getElementById("mates").innerHTML = TEAM
+      ? p.members.map((m) => { const x = dbl.players.find((q) => q.d === d && q.n === m); return x ? tile(playerUrl(d, m), label(m), T(`巅峰 ${month(x.r.peakRelAt)}`, `peak ${month(x.r.peakRelAt)}`), signed(x.r.peakRel)) : ""; }).join("")
+      : p.partners.slice(0, 8).map(([m, k]) => { const t = pairOf(n, m); return tile(t ? playerUrl(d, t.n) : playerUrl(d, m), label(m), T(`一起打 ${k} 场`, `${k} matches together`), t ? signed(t.r.peakRel) : ""); }).join("");
+  }
   // Rivals: peaked within three years of this player.
   const py = +p.r.peakRelAt.slice(0, 4);
   const rivals = same.filter((x) => x.n !== n && Math.abs(+x.peakAt.slice(0, 4) - py) <= 3).slice(0, 6);
@@ -241,7 +258,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("aria-label", `${name} ${T("生涯曲线", "career curve")}`);
     svg.innerHTML = s;
-    const desc = [opt.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), opt.raw ? T("原始评分", "raw rating") : T("相对同时代前 20", "relative to era top 20"), opt.band ? T("斜线为不确定范围（±1 个标准差）", "hatching shows ±1 SD") : ""].filter(Boolean);
+    const desc = [DBL ? discName(d) : opt.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), opt.raw ? T("原始评分", "raw rating") : T("相对同时代前 20", "relative to era top 20"), opt.band ? T("斜线为不确定范围（±1 个标准差）", "hatching shows ±1 SD") : ""].filter(Boolean);
     document.getElementById("setsum").textContent = desc.slice(1).join(" · ");
     document.getElementById("setsum").dataset.full = desc.join(" · ");
     document.getElementById("cap").textContent = T(`图 1　${name}的生涯曲线，每月一个点。`, `Figure 1. ${name}, one point per month.`);
@@ -495,10 +512,11 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     if (k === "base") renderProj();
   }));
   // Compare: this player plus the three rivals with the highest peaks.
-  if (d === "MS" || d === "WS") {
-    const who = [n, ...rivals.slice(0, 3).map((x) => x.n)].map((x) => Site.zhOf(x) || x);
-    document.getElementById("cmp").href = `curves.html#${d.toLowerCase()}=${who.map(encodeURIComponent).join(",")}`;
-  } else document.getElementById("cmp").remove();
+  {
+    const key = (x) => x.split(" / ").map((m) => Site.zhOf(m) || m).join(" / ");
+    const who = [n, ...rivals.slice(0, 3).map((x) => x.n)].map(key);
+    document.getElementById("cmp").href = `curves.html#${d.toLowerCase()}=${who.map(encodeURIComponent).join(",")}${DBL && !TEAM ? "&u=player" : ""}`;
+  }
   document.getElementById("copy").onclick = (e) => Site.copyLink(e.currentTarget);
   document.getElementById("save").onclick = () => Site.saveChart(document.getElementById("chart"), {
     title: `${name} · ${T("生涯曲线", "career curve")}`,

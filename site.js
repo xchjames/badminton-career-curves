@@ -33,7 +33,23 @@
   });
   const zhOf = (n) => zhNames[n] || "";
   // The name a visitor reads: Chinese where we have it, otherwise the English name.
-  const label = (n) => (EN ? dn(n) : zhOf(n) || dn(n));
+  // A doubles pair is written "A / B" and each name is shown on its own.
+  const label = (n) => (n.includes(" / ") ? n.split(" / ").map(label).join(" / ") : EN ? dn(n) : zhOf(n) || dn(n));
+  const DOUBLES = new Set(["MD", "WD", "XD"]);
+
+  // Doubles: the search box loads a short list on first use; the doubles pages load the
+  // full file, with pairs and players given the same shape as a singles entry (r and w
+  // are the same curve, as doubles have one rating).
+  let dindex = null, dloading = null;
+  const loadDoublesIndex = () => (dloading = dloading || load("doubles-index.json").then((rows) => (dindex = rows)).catch(() => (dindex = [])));
+  let dfull = null;
+  const loadDoubles = () => (dfull = dfull || load("doubles-data.json").then((raw) => {
+    const norm = (x, team) => {
+      const v = { peak: x.peak, peakAt: x.peakAt, peakRel: x.peakRel, peakRelAt: x.peakRelAt, best2Rel: x.best2Rel, best2Span: x.best2Span, top10: x.top10 || "", c: x.c };
+      return { d: x.d, n: x.n, m: x.m, first: x.first.slice(0, 7), last: x.last.slice(0, 7), sex: x.sex, team, members: x.p, partners: x.partners || [], r: v, w: v };
+    };
+    return { players: raw.players.map((x) => norm(x, false)), teams: raw.teams.map((x) => norm(x, true)), pairs: raw.pairs || [], asOf: raw.asOf };
+  }));
   const playerUrl = (d, n) => url(`player.html?p=${encodeURIComponent(`${d}:${n}`)}`);
 
   // Month "2019-08" -> "2019 年 8 月" / "Aug 2019".
@@ -70,7 +86,7 @@
     const k = key(q);
     if (!k || !index) return [];
     const hits = [];
-    for (const p of index) {
+    for (const p of dindex ? index.concat(dindex) : index) {
       const en = key(p.n), zh = p.zh || "";
       const score = en === k || zh === q.trim() ? 0 : en.startsWith(k) || zh.startsWith(q.trim()) ? 1 : en.includes(k) || (zh && zh.includes(q.trim())) ? 2 : -1;
       if (score >= 0) hits.push([score, -p.peak, p]);
@@ -88,7 +104,10 @@
       list.hidden = !hits.length;
       list.innerHTML = hits.map((p, i) => `<li><a href="${playerUrl(p.d, p.n)}" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && p.zh ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${esc(discName(p.d))} · ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
     };
-    input.addEventListener("input", () => { ready.then(() => { hits = find(input.value); at = 0; show(); }); });
+    const refresh = () => ready.then(() => { hits = find(input.value); at = 0; show(); });
+    input.addEventListener("input", refresh);
+    // Doubles names join the search once their list has arrived.
+    input.addEventListener("focus", () => { if (!dindex) loadDoublesIndex().then(() => { if (input.value) refresh(); }); });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); e.preventDefault(); }
       else if (e.key === "Enter" && hits[at]) { e.preventDefault(); list.hidden = true; input.value = ""; site.onPick(hits[at]); }
@@ -152,7 +171,7 @@
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
   }
 
-  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, playerUrl, month, signed, home, header, footer, copyLink, saveChart });
+  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, DOUBLES, loadDoubles, loadDoublesIndex, playerUrl, month, signed, home, header, footer, copyLink, saveChart });
   Object.defineProperty(site, "index", { get: () => index });
   window.Site = site;
 })();
