@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="description" content="1980 年以来一千多名羽毛球男女单打球员的生涯评分曲线：每人每月一个评分，再跟同时代前 20 名比。">
+<meta name="description" content="1980 年以来羽毛球单打、双打球员和双打组合的生涯评分曲线：每人每月一个评分，再跟同时代前 20 名比。">
 <title>羽毛球生涯曲线</title>
 <script>
 // Old addresses keep working: #player=… opens the player page, #curves the comparison
@@ -130,9 +130,9 @@ section.blk { margin-top: 56px; }
   Site.header("home");
   Site.footer();
   $("kick").textContent = T("1980 — 2026 · 单打 · 双打", "1980 — 2026 · SINGLES AND DOUBLES");
-  $("h1").innerHTML = T("一千多名单打球员，<br>每人一条生涯曲线", "A thousand singles players, one career curve each");
-  $("lede").textContent = T("用 1980 年以来的比赛结果（生涯至少 30 场正赛的球员），给每名球员每个月算一个评分，再跟同时代前 20 名比。不同年代的人，可以放在一张图上看。",
-    "From results since 1980 (players with at least 30 main-draw matches), every player gets a rating each month, measured against the era's top 20. Players from different decades fit on one chart.");
+  $("h1").innerHTML = T("单打、双打，<br>每名球员一条生涯曲线", "Singles and doubles: one career curve for every player");
+  $("lede").textContent = T("用 1980 年以来的比赛结果，给每名球员每个月算一个评分，再跟同时代前 20 名比。单打有一千多人，双打有一千六百多人，另有一千五百多对组合。球员打满 30 场、组合打满 20 场才收进来。不同年代的人，可以放在一张图上看。",
+    "From results since 1980, every player gets a rating each month, measured against the era's top 20: over a thousand singles players, more than 1,600 doubles players and over 1,500 doubles pairs. Players need 30 matches, pairs 20. Players from different decades fit on one chart.");
   $("bq").placeholder = T("输入球员名字，中文英文都行", "Type a player's name");
   $("bq").setAttribute("aria-label", T("搜球员", "Find a player"));
   $("go").textContent = T("查看", "Go");
