@@ -149,8 +149,10 @@ section.blk { margin-top: 56px; }
   const POP = [["MS", "LIN Dan"], ["MS", "LEE Chong Wei"], ["MS", "Kento MOMOTA"], ["MS", "Viktor AXELSEN"], ["WS", "AN Se Young"]];
   $("pop").innerHTML = `<span>${T("大家常看：", "Popular:")}</span>` + POP.filter(([d, n]) => get(d, n)).map(([d, n]) => `<a href="${playerUrl(d, n)}">${esc(label(n))}</a>`).join("");
   const years = +latest.slice(0, 4) - 1980 + 1;
-  $("facts").innerHTML = [[index.length, T("名单打球员", "singles players")], [years, T("年比赛结果", "years of results")], [T("每月", "Monthly"), T("一个评分", "rating")]]
-    .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join("");
+  const facts = (nd) => { $("facts").innerHTML = [[index.length, T("名单打球员", "singles players")], [nd, T("名双打球员", "doubles players")], [years, T("年比赛结果", "years of results")]]
+    .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join(""); };
+  facts("…");
+  Site.loadDoublesIndex().then((rows) => facts(rows && rows.length ? new Set(rows.map((r) => r.n)).size : "—"));
 
   // Figure 1: four men's singles greats, yearly averages; Lin Dan in the thread blue.
   let HB = "r";
