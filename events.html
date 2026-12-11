@@ -54,7 +54,8 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; vertical-
 .list li.grp:hover { background: none; }
 .list li.grp:first-child { padding-top: 4px; }
 .list .ed .thn { font-size: 12px; color: var(--cork); flex: none; }
-.card { position: sticky; top: 16px; }
+/* Sticky, but never taller than the window: a long card scrolls inside itself, so its foot stays reachable. */
+.card { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 6px; }
 .card h3 { font-size: 26px; font-weight: 800; margin: 12px 0 0; display: flex; align-items: center; gap: 10px; }
 .card .host { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
 .bigs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
@@ -97,7 +98,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
 .msg { margin: 60px 0; font-size: 17px; }
 @media (max-width: 1100px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
-  .card { position: static; order: -1; }
+  .card { position: static; order: -1; max-height: none; overflow: visible; padding-right: 0; }
 }
 @media (max-width: 760px) {
   .title { margin-top: 16px; }
