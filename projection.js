@@ -113,7 +113,10 @@
     const end = back ? back.i : Math.min(later[0].i + 18, cap);
     const after = later.filter((r) => r.i <= end);
     const low = after.reduce((b, r) => (r.y < b.y ? r : b), after[0]);
-    return { away, low, L, back: back ? back.i - at : null, best: Math.max(...later.map((r) => r.y)), fine: low.y >= L - 10 };
+    // "Best after" stops where "back" stops looking: at the next listed injury.
+    const upto = later.filter((r) => r.i < cap);
+    const next1 = cap < 1e9 ? ym(cap) : null;
+    return { away, low, L, back: back ? back.i - at : null, best: upto.length ? Math.max(...upto.map((r) => r.y)) : null, next: next1, fine: low.y >= L - 10 };
   }
 
   // The rank a score would hold. For every month from 2008-09 (after the era-factor

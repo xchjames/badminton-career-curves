@@ -238,10 +238,13 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       const dn2 = series.slice().reverse().map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) - r[2]).toFixed(1)}`);
       s += `<polygon points="${up.concat(dn2).join(" ")}" fill="url(#hatch)"/>`;
     }
-    for (const j of ((PROJ && PROJ.injuries) || []).filter((j) => j.d === d && j.n === n)) {
+    const injs = ((PROJ && PROJ.injuries) || []).filter((j) => j.d === d && j.n === n).sort((a, b) => (a.at < b.at ? -1 : 1));
+    for (const j of injs) {
       const x = X(ym(j.at));
-      s += `<line x1="${x}" x2="${x}" y1="${TOP}" y2="${TOP + h}" stroke="${col("--cork")}" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${x + 4}" y="${TOP + 12}" style="fill:${col("--cork")}">${esc(T(j.zh, j.en).split(/[，,;；]/)[0])}</text>`;
+      s += `<line x1="${x}" x2="${x}" y1="${TOP}" y2="${TOP + h}" stroke="${col("--cork")}" stroke-width="1.2" stroke-dasharray="4 3"/>`;
     }
+    // Along the foot of the plot, clear of the peak label; on a phone only the month fits.
+    s += injLabels(injs.map((j) => ({ x: X(ym(j.at)), text: W < 600 ? month(j.at) : T(j.zh, j.en).split(/[，,;；（(]/)[0] })), L + w, TOP + h - 22, col("--cork"), -1);
     s += `<polyline fill="none" stroke="${col("--thread")}" stroke-width="3" stroke-linejoin="round" points="${series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r)).toFixed(1)}`).join(" ")}"/>`;
     const pk = opt.raw ? [v.peakAt, v.peak] : [v.peakRelAt, v.peakRel];
     const pkRow = series.find((r) => r[0] === pk[0]);
@@ -315,6 +318,21 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const facts = (rows) => `<dl class="facts">${rows.map(([k, x]) => `<dt>${k}</dt><dd>${x}</dd>`).join("")}</dl>`;
   const anchorLabel = (a) => a.kind === "inj" ? T(`${month(a.inj.at)}伤病之前`, `Before ${month(a.inj.at)}`) : a.kind === "peak" ? T("巅峰", "Peak") : a.kind === "now" ? T("现在", "Now") : T("最后一场", "Last match");
 
+  // Injury labels along the top of a chart: a label that would run into the one before drops
+  // a row, and one that would run off the right edge sits to the left of its line.
+  function injLabels(items, right, top, fill, dir = 1) {
+    const wide = (t) => [...t].reduce((w, ch) => w + (/[　-鿿＀-￯]/.test(ch) ? 12 : 6.8), 0);
+    const ends = [];
+    return items.map(({ x, text }) => {
+      const w = wide(text), flip = x + 4 + w > right;
+      const x0 = flip ? x - 4 - w : x + 4;
+      let row = ends.findIndex((e) => x0 > e + 6);
+      if (row < 0) { row = ends.length; ends.push(0); }
+      ends[row] = x0 + w;
+      return `<text x="${flip ? x - 4 : x + 4}" y="${top + dir * row * 15}"${flip ? ' text-anchor="end"' : ""} style="fill:${fill}">${esc(text)}</text>`;
+    }).join("");
+  }
+
   function recText(rc) {
     if (!rc) return "";
     if (rc.none) return T("伤后没再比赛。", "No matches after it.");
@@ -322,7 +340,9 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     if (rc.fine) return gone + T("复出后水平没有明显下滑。", "No clear drop after the return.");
     const fell = T(`复出后最低到 ${signed(rc.low.y)}（${month(rc.low.m)}，比伤前低 ${Math.round(rc.L - rc.low.y)}）`, `After the return it fell to ${signed(rc.low.y)} (${month(rc.low.m)}, ${Math.round(rc.L - rc.low.y)} below before)`);
     if (rc.back !== null) return gone + fell + T(`，伤后 ${rc.back} 个月回到伤前水平。`, `, and was back to the level before ${rc.back} months after the injury.`);
-    return gone + fell + T(`，之后没有回到伤前水平（伤后最好 ${signed(rc.best)}）。`, `, and never got back to it (best after the injury ${signed(rc.best)}).`);
+    const best = rc.best === null ? "" : rc.next ? T(`（这段最好 ${signed(rc.best)}）`, ` (best in between ${signed(rc.best)})`) : T(`（伤后最好 ${signed(rc.best)}）`, ` (best after the injury ${signed(rc.best)})`);
+    if (rc.next) return gone + fell + T(`，到下一次伤病（${month(rc.next)}）之前没有回到伤前水平${best}。`, `, and was not back to the level before by the next injury (${month(rc.next)})${best}.`);
+    return gone + fell + T(`，之后没有回到伤前水平${best}。`, `, and never got back to it${best}.`);
   }
 
   function say(pr) {
@@ -423,10 +443,12 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     for (let a = Math.ceil(x0 / xs) * xs; a <= x1; a += xs) s += `<text x="${X(a)}" y="${H - 8}" text-anchor="middle">${T(`${a} 岁`, `${a}`)}</text>`;
     s += `<g clip-path="url(#aclip)">`;
     const born = Proj.birthIndex(p);
-    for (const j of PROJ.injuries.filter((j) => j.d === d && j.n === n)) {
+    const injs = PROJ.injuries.filter((j) => j.d === d && j.n === n).sort((a, b) => (a.at < b.at ? -1 : 1));
+    for (const j of injs) {
       const x = X((Proj.mi(j.at) - born) / 12);
-      s += `<line x1="${x}" x2="${x}" y1="${M.t}" y2="${M.t + ph}" stroke="${c("--cork")}" stroke-width="1.2" stroke-dasharray="4 3"/><text x="${x + 4}" y="${M.t + 10}" style="fill:${c("--cork")}">${month(j.at)}</text>`;
+      s += `<line x1="${x}" x2="${x}" y1="${M.t}" y2="${M.t + ph}" stroke="${c("--cork")}" stroke-width="1.2" stroke-dasharray="4 3"/>`;
     }
+    s += injLabels(injs.map((j) => ({ x: X((Proj.mi(j.at) - born) / 12), text: month(j.at) })), M.l + pw, M.t + 10, c("--cork"));
     if (rows.length) {
       const path = (f) => [[pr.a0, pr.L], ...rows.map((r) => [r.a, f(r)])];
       const area = (a, b) => [...path(a), ...path(b).reverse()].map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ");
