@@ -46,7 +46,7 @@
   const loadDoubles = () => (dfull = dfull || load("doubles-data.json").then((raw) => {
     const norm = (x, team) => {
       const v = { peak: x.peak, peakAt: x.peakAt, peakRel: x.peakRel, peakRelAt: x.peakRelAt, best2Rel: x.best2Rel, best2Span: x.best2Span, top10: x.top10 || "", c: x.c };
-      return { d: x.d, n: x.n, m: x.m, first: x.first.slice(0, 7), last: x.last.slice(0, 7), sex: x.sex, team, members: x.p, partners: x.partners || [], r: v, w: v };
+      return { d: x.d, n: x.n, b: x.b || "", gap: x.gap, m: x.m, first: x.first.slice(0, 7), last: x.last.slice(0, 7), sex: x.sex, team, members: x.p, partners: x.partners || [], r: v, w: v };
     };
     return { players: raw.players.map((x) => norm(x, false)), teams: raw.teams.map((x) => norm(x, true)), pairs: raw.pairs || [], asOf: raw.asOf };
   }));

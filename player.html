@@ -113,13 +113,19 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
 
   let career, index, PROJ, dbl = null;
   try {
-    [career, index, PROJ] = await Promise.all([DBL ? Site.loadDoubles().then((x) => { dbl = x; return TEAM ? x.teams : x.players; }) : Site.load("career-data.json"), Site.ready, DBL ? null : Site.load("career-projection.json").catch(() => null)]);
+    [career, index, PROJ] = await Promise.all([DBL ? Site.loadDoubles().then((x) => { dbl = x; return TEAM ? x.teams : x.players; }) : Site.load("career-data.json"), Site.ready, Site.load(DBL ? "doubles-projection.json" : "career-projection.json").catch(() => null)]);
   } catch (e) { main.innerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
   const p = career.find((x) => x.d === d && x.n === n);
   if (!p) {
     main.innerHTML = `<p class="msg">${T("没有找到这名球员。可以在右上角搜一下中文名或英文名。", "No player by that name. Try the search box above.")}</p>`;
     return;
   }
+  // Doubles: the typical path of this event; in mixed doubles, of this player's sex (each
+  // sex has its own top-20 baseline there, and is fitted and ranked apart). A pair has its
+  // own, by the two players' mean age, for five years at most, with the share of pairs
+  // still playing together.
+  if (DBL && PROJ) PROJ = Object.assign({}, PROJ, { [d]: PROJ[TEAM ? d + "pair" : d === "XD" ? (p.sex === "M" ? "XDM" : "XDW") : d] });
+  const WHO = TEAM ? T("组合", "pairs") : T("人", "players");
   const me = index.find((x) => x.d === d && x.n === n) || {};
   const name = label(n);
   document.title = `${name} · ${T("羽毛球生涯曲线", "Badminton Career Curves")}`;
@@ -305,7 +311,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     svg.addEventListener("pointerleave", hide);
   })();
   const rankRange = (val) => {
-    const r = Proj.rankSpan(career, d, opt.base, LAST, val);
+    const r = Proj.rankSpan(DBL && !TEAM && d === "XD" ? career.filter((x) => x.sex === p.sex) : career, d, opt.base, LAST, val);
     if (!r) return null;
     const [b, w] = r;
     if (b > 50) return T("50 名以外", "outside top 50");
@@ -347,20 +353,28 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
 
   function say(pr) {
     if (!pr) return `<p class="lead">${T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.")}</p>`;
-    const start = [T("起点", "Start"), T(`${Math.floor(pr.a0)} 岁（${month(pr.m)}）`, `Age ${Math.floor(pr.a0)} (${month(pr.m)})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
+    const start = [T("起点", "Start"), T(`${TEAM ? "平均 " : ""}${Math.floor(pr.a0)} 岁（${month(pr.m)}）`, `${TEAM ? "Mean age" : "Age"} ${Math.floor(pr.a0)} (${month(pr.m)})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
       (pr.trend === null ? "" : sep + T(`比半年到一年前 ${signed(pr.trend)}`, `${signed(pr.trend)} on six to twelve months before`))];
     if (pr.low) return facts([start]) + `<p class="small">${T(`比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `More than ${-PROJ.minLevel} below the era's top 20: too few players that low leave data to fit a typical path.`)}</p>`;
-    if (pr.old || !pr.rows.length) return facts([start]) + `<p class="small">${T("这个年龄还在打的人太少，算不出一般走势。", "Too few players were still playing at this age to fit a typical path.")}</p>`;
+    if (pr.old || !pr.rows.length) return facts([start]) + `<p class="small">${T(`这个年龄还在打的${WHO}太少，算不出一般走势。`, `Too few ${WHO} were still playing at this age to fit a typical path.`)}</p>`;
     const rows = pr.rows;
     const r = [...rows].reverse().find((x) => x.k <= 3 && x.act !== null) || rows[Math.min(2, rows.length - 1)];
     const out = [start, [T(`${r.k} 年后`, `${r.k} year${r.k > 1 ? "s" : ""} on`),
-      T(`${Math.floor(r.a)} 岁`, `age ${Math.floor(r.a)}`) + sep + T("一般 ", "typically ") + lvRank(r.mean) + sep + T(`一半人在 ${signed(r.q[1])} ~ ${signed(r.q[3])}`, `middle half ${signed(r.q[1])} to ${signed(r.q[3])}`)]];
+      T(`${TEAM ? "平均 " : ""}${Math.floor(r.a)} 岁`, `${TEAM ? "mean age" : "age"} ${Math.floor(r.a)}`) + sep + T("一般 ", "typically ") + lvRank(r.mean) + sep + T(`一半${WHO}在 ${signed(r.q[1])} ~ ${signed(r.q[3])}`, `middle half ${signed(r.q[1])} to ${signed(r.q[3])}`)]];
     if (r.act !== null) {
-      const where = r.act < r.q[0] ? T("比九成的人都低", "lower than nine in ten of them")
-        : r.act < r.q[1] ? T("比四分之三的人低", "lower than three in four")
-        : r.act > r.q[4] ? T("比九成的人都高", "higher than nine in ten")
-        : r.act > r.q[3] ? T("比四分之三的人高", "higher than three in four") : T("在中间那一半里", "inside the middle half");
+      const where = r.act < r.q[0] ? T(`比九成的${WHO}都低`, "lower than nine in ten of them")
+        : r.act < r.q[1] ? T(`比四分之三的${WHO}低`, "lower than three in four")
+        : r.act > r.q[4] ? T(`比九成的${WHO}都高`, "higher than nine in ten")
+        : r.act > r.q[3] ? T(`比四分之三的${WHO}高`, "higher than three in four") : T("在中间那一半里", "inside the middle half");
       out.push([T("实际", "Actual"), lvRank(r.act) + sep + where]);
+    }
+    // Pairs: how many pairs at this level still played together k years on.
+    const tog = TEAM && PROJ[d].together;
+    if (tog) {
+      const band = PROJ.bands.filter((b) => pr.L >= b).length;
+      const share = (k) => tog[k - 1] && tog[k - 1].band[band] !== null ? Math.round(tog[k - 1].band[band] * 100) : null;
+      const ks = [1, 3, 5].filter((k) => k <= tog.length && share(k) !== null);
+      if (ks.length) out.push([T("还在一起", "Still together"), T("同水平的组合，", "Pairs at this level: ") + ks.map((k) => T(`${k} 年后约 ${share(k)}%`, `${share(k)}% after ${k} year${k > 1 ? "s" : ""}`)).join(T("，", ", ")) + T(" 还在一起打", "")]);
     }
     const ahead = pr.ahead ? rows.filter((x) => x.future) : [];
     if (ahead.length >= 2) {
@@ -374,7 +388,8 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     }
     const notes = [];
     if (pr.pooled) notes.push(T("这个年龄的样本少，和相邻年龄合在一起算。", "Few players at this age, so it is pooled with the nearest age."));
-    if (pr.early) notes.push(T("出道还不到两年，评分还在稳定，拟合也没用出道头两年的数据，只能参考。", "Less than two years into the career: the rating is still settling and the fit leaves out the first two years, so take this loosely."));
+    if (pr.early && TEAM) notes.push(T("两人搭档还不到两年，拟合只用了搭档满两年以后的数据，只能参考。", "Less than two years together; the fit only uses pairs past their first two years, so take this loosely."));
+    else if (pr.early) notes.push(T("出道还不到两年，评分还在稳定，拟合也没用出道头两年的数据，只能参考。", "Less than two years into the career: the rating is still settling and the fit leaves out the first two years, so take this loosely."));
     if (pr.capped) notes.push(T("水平比数据里几乎所有人都高，往后按数据里最高的那批人算，可能偏乐观。", "Above almost everyone in the data, so further out it is treated like the highest players there; may be on the hopeful side."));
     return facts(out) + (notes.length ? `<p class="small">${notes.join(T("", " "))}</p>` : "");
   }
@@ -390,7 +405,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     const box = $("proj");
     if (!PROJ || !PROJ[d]) { box.hidden = true; return; }
     const head = `<h2>${T("按年龄的一般走势", "THE USUAL PATH BY AGE")}</h2>`;
-    if (Proj.birthIndex(p) === null) { box.innerHTML = head + `<p class="small">${T("没有这名球员的出生日期，算不出按年龄的走势。", "No birth date for this player, so there is no path by age.")}</p>`; return; }
+    if (Proj.birthIndex(p) === null) { box.innerHTML = head + `<p class="small">${TEAM ? T("两人里有人查不到出生日期，算不出按年龄的走势。", "A birth date is missing for one of the two, so there is no path by age.") : T("没有这名球员的出生日期，算不出按年龄的走势。", "No birth date for this player, so there is no path by age.")}</p>`; return; }
     const pts = Proj.points(p, opt.base);
     PS.pts = pts;
     const choices = Proj.anchors(PROJ, p, opt.base, pts, LAST);
@@ -401,12 +416,15 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     if (!tg) PS.target = null;
     const inj = PS.anchor && PS.anchor.inj;
     const custom = PS.anchor && PS.anchor.custom;
-    box.innerHTML = head + `<p class="intro">${T("同年龄、同水平、后来还在打的球员，从选定的那个月起，一般怎么走。可以换起点，也可以在图上点任意一个月；还在打的球员，点图右边的空白处能看那个年龄。", "How players of the same age and level who kept playing usually went on from the chosen month. Change the starting point, or click any month on the chart; for a player still active, click the space to the right to read that age.")}</p>
+    box.innerHTML = head + `<p class="intro">${TEAM
+      ? T(`平均年龄和水平都相近、后来还在一起打的组合，从选定的那个月起，一般怎么走。年龄取两人的平均${p.gap >= 0.5 ? `（这两人相差 ${Math.round(p.gap)} 岁）` : ""}。组合大多几年就拆，所以只看 ${PROJ[d].r.length} 年。可以换起点，也可以在图上点任意一个月。`,
+          `How pairs of the same mean age${p.gap >= 0.5 ? ` (the two are ${Math.round(p.gap)} years apart)` : ""} and level who stayed together usually went on from the chosen month; most pairs split within a few years, so this looks ${PROJ[d].r.length} years ahead. Change the starting point, or click any month on the chart.`)
+      : T("同年龄、同水平、后来还在打的球员，从选定的那个月起，一般怎么走。可以换起点，也可以在图上点任意一个月；还在打的球员，点图右边的空白处能看那个年龄。", "How players of the same age and level who kept playing usually went on from the chosen month. Change the starting point, or click any month on the chart; for a player still active, click the space to the right to read that age.")}</p>
       <div class="anchors"><span>${T("起点", "Start")}</span><div class="seg" role="group" aria-label="${T("起点", "Starting point")}">${choices.map((a) => `<button type="button" data-anchor="${a.key}" aria-pressed="${!custom && PS.anchor && PS.anchor.key === a.key}">${anchorLabel(a)}</button>`).join("")}${custom ? `<button type="button" aria-pressed="true" disabled>${T(`自选 ${month(PS.anchor.m)}`, `Picked ${month(PS.anchor.m)}`)}</button>` : ""}</div></div>
       ${inj ? `<p class="inj">${month(inj.at)}：${esc(T(inj.zh, inj.en))}（<a href="${esc(inj.src)}" target="_blank" rel="noopener">${T("来源", "source")}</a>）。${recText(Proj.recovery(PROJ, p, pts, inj, pr))}</p>` : ""}
       <div class="pgrid"><div class="agewrap" id="agewrap"><svg class="chart" id="age" role="img"></svg><div class="tip" id="atip" hidden></div>
-        <p class="key"><span><i class="k-act"></i>${T("实际", "Actual")}</span><span><i class="k-typ"></i>${T("同水平的人一般怎么走", "Usual path at this level")}</span><span><i class="k-50"></i>${T("一半人在这里", "Middle half")}</span><span><i class="k-80"></i>${T("八成人在这里", "Middle 80%")}</span></p>
-        <p class="fig">${T(`图 2　${name}按年龄的生涯走势。`, `Figure 2. ${name} by age.`)}</p></div>
+        <p class="key"><span><i class="k-act"></i>${T("实际", "Actual")}</span><span><i class="k-typ"></i>${T(`同水平的${WHO}一般怎么走`, "Usual path at this level")}</span><span><i class="k-50"></i>${T("一半人在这里", "Middle half")}</span><span><i class="k-80"></i>${T("八成人在这里", "Middle 80%")}</span></p>
+        <p class="fig">${TEAM ? T(`图 2　${name}按两人平均年龄的走势。`, `Figure 2. ${name} by the two players' mean age.`) : T(`图 2　${name}按年龄的生涯走势。`, `Figure 2. ${name} by age.`)}</p></div>
         <div class="say">${say(pr)}${tg ? `<div class="target">${sayTarget(tg)}</div>` : ""}</div></div>
       ${pr && pr.rows.length ? `<details class="rows"><summary>${T("逐年数字", "Year by year")}</summary><div class="tw"><table><thead><tr><th class="num">${T("几年后", "Years on")}</th><th class="num">${T("年龄", "Age")}</th><th class="num">${T("一般走势", "Typical")}</th><th class="num">${T("一半人在", "Middle half")}</th><th class="num">${T("八成人在", "Middle 80%")}</th><th class="num">${T("到前 20 水平的机会", "At top-20 level")}</th><th class="num">${T("实际", "Actual")}</th></tr></thead><tbody>` +
         pr.rows.map((r) => `<tr><td class="num">${r.k}</td><td class="num">${Math.floor(r.a)}</td><td class="num">${lvRank(r.mean)}</td><td class="num">${signed(r.q[1])} ~ ${signed(r.q[3])}</td><td class="num">${signed(r.q[0])} ~ ${signed(r.q[4])}</td><td class="num">${chanceText(r.chance)}</td><td class="num">${r.act !== null ? `<b>${signed(r.act)}</b>` : r.future ? T("还没到", "not yet") : r.gone ? T("已不再比赛", "stopped") : T("这段没比赛", "no matches")}</td></tr>`).join("") + `</tbody></table></div></details>` : ""}`;

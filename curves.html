@@ -189,7 +189,7 @@ details.read li { margin: 6px 0; }
     setPicks([...new Set(list)].slice(0, MAX));
     st.base = !isD() && h.get("base") === "result" ? "w" : "r";
     st.rel = h.get("rel") !== "0";
-    st.x = !isD() && h.get("x") === "age" ? "age" : "year";
+    st.x = (!isD() || st.u === "player") && h.get("x") === "age" ? "age" : "year";
     st.band = h.get("band") === "1";
     st.live = h.get("live") === "1";
   }
@@ -278,7 +278,7 @@ details.read li { margin: 6px 0; }
     if (!byD[p.d]) { location.href = playerUrl(p.d, p.n); return; }
     if (p.d !== st.d || (isD(p.d) && st.u !== "player")) {
       st.d = p.d;
-      if (isD()) { await ensureDoubles(); st.u = "player"; st.x = "year"; st.base = "r"; }
+      if (isD()) { await ensureDoubles(); st.u = "player"; st.base = "r"; }
       setPicks([]);
     }
     addPick(p.n); update();
@@ -297,7 +297,7 @@ details.read li { margin: 6px 0; }
     // The basis switch sits in the summary row, the rest in the folded settings.
     const btns = (k, opts) => opts.map(([v, t], i) => `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${st[k] === v}">${t}</button>`).join("");
     // Event and basis (or pairs / players for doubles) sit above the chart, the rest folded away.
-    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base"].concat(isD() ? ["x"] : []);
+    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base"].concat(isD() && st.u === "team" ? ["x"] : []);
     $("vis").innerHTML = shown.map((k) => { const [, name, opts] = SETS.find((x) => x[0] === k); return `<div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div>`; }).join("");
     $("setbox").innerHTML = SETS.filter(([k]) => !hidden.includes(k)).map(([k, name, opts]) => `<div class="opt"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div></div>`).join("");
     document.querySelectorAll("#setbox button, #vis button").forEach((b) => b.onclick = async () => {
@@ -305,9 +305,9 @@ details.read li { margin: 6px 0; }
       const v = opts[+b.dataset.i][0];
       if (k === "d" && v !== st.d) {
         st.d = v;
-        if (isD()) { b.closest(".seg").setAttribute("aria-busy", "true"); await ensureDoubles(); st.x = "year"; st.base = "r"; }
+        if (isD()) { b.closest(".seg").setAttribute("aria-busy", "true"); await ensureDoubles(); if (st.u !== "player") st.x = "year"; st.base = "r"; }
         setPicks(defaults());
-      } else if (k === "u" && v !== st.u) { st.u = v; setPicks(defaults()); }
+      } else if (k === "u" && v !== st.u) { st.u = v; if (v === "team") st.x = "year"; setPicks(defaults()); }
       else st[k] = v;
       update();
     });
@@ -456,11 +456,11 @@ details.read li { margin: 6px 0; }
   const DBL = isD() ? (EN ? [
     "A pair's curve is the average of the two players' ratings, drawn only for months they played together, measured against the top 20 pairs of that month.",
     "A player's curve starts from the pair he or she played with most that month, then adds half of the gap between the two partners. When a pair almost never split up, that half is cut down, since the results cannot tell the two apart.",
-    "Doubles have one rating, so there is no by-rallies / by-results switch, and no birth dates for an age axis.",
+    "Doubles have one rating, so there is no by-rallies / by-results switch. Players can be laid out by age; pairs cannot.",
   ] : [
     "组合曲线取两人评分的平均，只画两人一起打的月份，再跟当月前 20 对组合的平均比。",
     "个人曲线从他（她）当月主要搭档的这对组合出发，再加上两人差距的一半（比搭档弱就减）。两人几乎不拆开打的，比分分不清谁强，这一半会打折。",
-    "双打只有一套评分，没有“按回合 / 按胜负”之分；也没有出生日期，不能按年龄看。",
+    "双打只有一套评分，没有“按回合 / 按胜负”之分。个人可以按年龄看，组合不行。",
   ]) : [];
   $("read").innerHTML = `<summary>${T("怎么看这张图", "How to read this chart")}</summary><ol>${DBL.concat(EN ? [
     "The vertical axis is how far a player sits above or below that month's top-20 average. At 0 a player is exactly that average; +200 means about a 76% chance of beating it.",
@@ -474,7 +474,7 @@ details.read li { margin: 6px 0; }
     "斜线是不确定范围，上下各一个标准差。比赛少的时候、生涯刚开始和快结束的时候会变宽。线断开，是一年以上没有比赛。",
     "2007 年以前的赛果从维基百科补录，只有胜负，图上用浅斜线底标出。",
     "横轴换成“按年龄”，能看不同年代的人在同一年龄打到什么水平。没有出生日期的球员不画。",
-  ]).filter((t) => !isD() || !/年龄|age/.test(t)).map((t) => `<li>${t}</li>`).join("")}</ol><p class="fig"><a href="${Site.url(Site.LINKS.method)}">${T("评分方法的完整说明", "Full method")}</a></p>`;
+  ]).filter((t) => !isD() || st.u === "player" || !/年龄|age/.test(t)).map((t) => `<li>${t}</li>`).join("")}</ol><p class="fig"><a href="${Site.url(Site.LINKS.method)}">${T("评分方法的完整说明", "Full method")}</a></p>`;
   }
 
   function board() {
