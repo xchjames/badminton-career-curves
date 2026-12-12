@@ -358,7 +358,7 @@ details.notes .lede { color: var(--fg); }
         <div class="phead"><h2 id="pcount">球员</h2><button type="button" class="btn small" id="clear">清空</button></div>
         <p class="status" id="eventNote" hidden></p>
         <div class="searchbox">
-          <input type="search" id="search" placeholder="搜索球员（英文名）" autocomplete="off" enterkeyhint="search"
+          <input type="search" id="search" placeholder="搜索球员（中文名或英文名）" autocomplete="off" enterkeyhint="search"
                  role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
           <ul class="sugg" id="sugg" role="listbox" hidden></ul>
         </div>
@@ -490,13 +490,18 @@ details.notes .lede { color: var(--fg); }
   function nationOf(name) { var p = S.sim.player(S.disc, name); return p ? p.c : ""; }
   // Surname for tight spots: the all-caps word (POPOV, CHOU), else the first word.
   function short(name) {
+    if (ZH[name]) return ZH[name];
     var w = name.split(" "), caps = w.filter(function (x) { return x.length > 1 && x === x.toUpperCase(); });
     return dn(caps.length ? caps.join(" ") : w[0]);
   }
   // Display form of a name: all-capital words (BWF surnames) shown in normal case, so
   // "Victor LAI" and "Morten Frost" read alike. Keys, URLs and search keep the stored name.
   var NAME_KEEP = { KY: 1, HS: 1 };
-  function dn(n) {
+  // Chinese names from names-zh.json (the same table the rest of the site uses);
+  // a player without one keeps the English name.
+  var ZH = {};
+  function dn(n) { return ZH[n] || en(n); }
+  function en(n) {
     return String(n).replace(/[^\s/]+/g, function (w) {
       if (w.length < 2 || w !== w.toUpperCase() || /[.()\[\]\d]/.test(w) || NAME_KEEP[w]) return w;
       return w.toLowerCase().replace(/(^|[-'’])(\p{L})/gu, function (m, a, c) { return a + c.toUpperCase(); });
@@ -651,13 +656,13 @@ details.notes .lede { color: var(--fg); }
     var text = searchEl.value.trim().toLowerCase();
     if (!text) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); return; }
     suggItems = candidates().filter(function (c) {
-      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || c.c.toLowerCase() === text);
+      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || (ZH[c.n] || "").indexOf(text) >= 0 || c.c.toLowerCase() === text);
     }).slice(0, 12);
     suggIndex = suggItems.length ? 0 : -1;
     var none = cross() ? (S.career ? "没有匹配的球员（只收打过至少 30 场的）" : "正在读取生涯数据…") : "这个月份没有匹配的球员";
     suggEl.innerHTML = suggItems.length ? suggItems.map(function (c, i) {
       return '<li><button type="button" role="option" data-i="' + i + '" aria-selected="' + (i === suggIndex) + '">' +
-        '<span>' + esc(dn(c.n)) + '<span class="cc">' + esc(c.c) + '</span></span>' +
+        '<span>' + esc(dn(c.n)) + (ZH[c.n] ? '<span class="cc">' + esc(en(c.n)) + '</span>' : '') + '<span class="cc">' + esc(c.c) + '</span></span>' +
         '<span class="meta">' + esc(c.meta) + '</span></button></li>';
     }).join("") : '<li class="status" style="padding:10px">' + none + '</li>';
     suggEl.hidden = false; searchEl.setAttribute("aria-expanded", "true");
@@ -695,7 +700,7 @@ details.notes .lede { color: var(--fg); }
     var f = playerFacts(name), c = nationOf(name);
     return '<button type="button" class="chip' + (f.ok ? "" : " bad") + '" data-pl="' + i + '" aria-haspopup="dialog">' +
       (withNo ? '<span class="no">' + (i + 1) + '</span>' : "") +
-      '<span class="cn" title="' + esc(dn(name)) + '">' + esc(short(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</span>' +
+      '<span class="cn" title="' + esc(en(name)) + '">' + esc(short(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</span>' +
       '<span class="cv">' + esc(f.short) + '</span></button>';
   }
   function renderRoster() {
@@ -733,7 +738,7 @@ details.notes .lede { color: var(--fg); }
     if (i < 0) { $("#pdlg").close(); return; }
     var f = playerFacts(name), c = nationOf(name), e = cross() && careerOf(name), html = "";
     html += '<div class="handle" aria-hidden="true"></div>';
-    html += '<div class="top"><h2>' + esc(dn(name)) + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>完成</button></div>';
+    html += '<div class="top"><h2>' + esc(dn(name)) + (ZH[name] ? '<span class="cc">' + esc(en(name)) + '</span>' : "") + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>完成</button></div>';
     html += '<p class="info' + (f.ok ? "" : " warn") + '">' + esc(f.long) + '</p>';
     if (e) {
       var chosen = monthOf(name), peak = peakMonth(e);
@@ -1433,9 +1438,10 @@ details.notes .lede { color: var(--fg); }
   document.addEventListener("click", function (e) { if (!e.target.closest(".searchbox")) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); } });
 
   // ---- Load -------------------------------------------------------------------------
+  var zhLoad = fetch("names-zh.json").then(function (r) { return r.json(); }).then(function (z) { ZH = z || {}; }).catch(function () {});
   var drawsLoad = fetch("sim-draws.json").then(function (r) { return r.json(); }).catch(function () { return null; });
   fetch("sim-data.json").then(function (r) { return r.json(); }).then(function (data) {
-    return drawsLoad.then(function (draws) { S.draws = draws; return data; });
+    return Promise.all([drawsLoad, zhLoad]).then(function (r) { S.draws = r[0]; return data; });
   }).then(function (data) {
     S.data = data; S.sim = new Sim(data);
     monthEl.min = "1980-02"; monthEl.max = nextMonth(data.lastMatch);
