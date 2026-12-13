@@ -507,13 +507,16 @@ details.read li { margin: 6px 0; }
     wireBoard();
   }
   // The board's title ("男单历代巅峰"), its era and men/women switches, and their clicks.
+  // Singles say which basis the ranking follows: the rallies / results switch above the chart.
   function who(sexed, zh, en) {
-    return T(`${short(st.d)}${isD() ? (st.u === "team" ? "组合" : sexed ? (st.sex === "M" ? "男选手" : "女选手") : "个人") : ""}${zh}`,
-      `${short(st.d).toUpperCase()}${isD() ? (st.u === "team" ? " PAIRS" : sexed ? (st.sex === "M" ? ", MEN" : ", WOMEN") : " PLAYERS") : ""}, ${en}`);
+    const basis = isD() ? ["", ""] : st.base === "w" ? ["（按胜负）", " (BY RESULTS)"] : ["（按回合）", " (BY RALLIES)"];
+    return T(`${short(st.d)}${isD() ? (st.u === "team" ? "组合" : sexed ? (st.sex === "M" ? "男选手" : "女选手") : "个人") : ""}${zh}${basis[0]}`,
+      `${short(st.d).toUpperCase()}${isD() ? (st.u === "team" ? " PAIRS" : sexed ? (st.sex === "M" ? ", MEN" : ", WOMEN") : " PLAYERS") : ""}, ${en}${basis[1]}`);
   }
   function segs(sexed, ERAS) {
     return `<span class="seg" role="group" aria-label="${T("巅峰所在时代，或者只看现役", "Era of the peak, or active players only")}">${ERAS.map(([k, t]) => `<button type="button" data-era="${k}" aria-pressed="${st.era === k}">${t}</button>`).join("")}</span>${sexed ? `<span class="seg" role="group" aria-label="${T("男女", "Men or women")}">${[["M", T("男", "Men")], ["W", T("女", "Women")]].map(([k, t]) => `<button type="button" data-sex="${k}" aria-pressed="${st.sex === k}">${t}</button>`).join("")}</span>` : ""}`;
   }
+
   function wireBoard() {
     $("board").querySelectorAll("button[data-era]").forEach((b) => b.onclick = () => { st.era = b.dataset.era; board(); });
     $("board").querySelectorAll("button[data-sex]").forEach((b) => b.onclick = () => { st.sex = b.dataset.sex; board(); });

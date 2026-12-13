@@ -196,7 +196,7 @@ section.blk { margin-top: 56px; }
     $("hseg").innerHTML = [["r", T("按回合", "By rallies")], ["w", T("按胜负", "By results")]].map(([k, t]) => `<button type="button" data-b="${k}" aria-pressed="${HB === k}">${t}</button>`).join("");
   }
   hero();
-  $("hseg").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b && b.dataset.b !== HB) { HB = b.dataset.b; hero(); } });
+  $("hseg").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b && b.dataset.b !== HB) { HB = b.dataset.b; hero(); lists(); } });
   // Hover or drag along Figure 1: a cursor line and each player's value that year.
   (function () {
     const svg = $("hero"), tip = $("htip");
@@ -226,8 +226,10 @@ section.blk { margin-top: 56px; }
   new ResizeObserver(() => { const w = $("hero").parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; hero(); } }).observe($("hero").parentElement);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { hero(); lists(); });
 
+  // Both lists follow Figure 1's rallies / results switch (HB).
+  const V = (p) => (HB === "w" ? { peak: p.peakW ?? p.peak, peakAt: p.peakWAt ?? p.peakAt, now: p.nowW ?? p.now, y: p.yw } : { peak: p.peak, peakAt: p.peakAt, now: p.now, y: p.y });
   function spark(p, whole) {
-    const ys = whole ? p.y : p.y.slice(-10);
+    const yy = V(p).y, ys = whole ? yy : yy.slice(-10);
     if (ys.length < 2) return `<svg class="spark" aria-hidden="true"></svg>`;
     const lo = Math.min(...ys.map((q) => q[1])), hi = Math.max(...ys.map((q) => q[1])) || 1;
     const X = (i) => 2 + i / (ys.length - 1) * 80, Y = (v) => 21 - (v - lo) / (hi - lo || 1) * 18;
@@ -237,17 +239,18 @@ section.blk { margin-top: 56px; }
     return `<li><a href="${playerUrl(p.d, p.n)}"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(label(p.n))}</b>${!EN && p.zh ? `<small>${esc(dn(p.n))}</small>` : p.c ? `<small>${esc(p.c)}</small>` : ""}${when ? `<span class="when">${when}</span>` : ""}</span><span class="v">${val}</span>${spark(p, whole)}</a></li>`;
   }
   function lists() {
+    const tag = HB === "w" ? T("（按胜负）", " (BY RESULTS)") : T("（按回合）", " (BY RALLIES)");
     // Current form: players with a match in the last 12 months, by their latest score.
     const cut = mi(latest) - 11;
-    const now = (d) => index.filter((p) => p.d === d && mi(p.last) >= cut).sort((a, b) => b.now - a.now).slice(0, 10);
+    const now = (d) => index.filter((p) => p.d === d && mi(p.last) >= cut).sort((a, b) => V(b).now - V(a).now).slice(0, 10);
     const bwf = (p) => { const x = ((BWF && BWF[p.d]) || []).find((y) => y.n === p.n); return x ? T(`BWF 第 ${x.r}`, `BWF No. ${x.r}`) : ""; };
     const quiet = (p) => [bwf(p), mi(latest) - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : ""].filter(Boolean).join(T("，", ", "));
-    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${Site.help(T(`分数是比当月世界第六、七名高出多少（准确说，0 分是前 20 名的平均水平）；小曲线是近十年每年的平均。${BWF ? `BWF 排名是 ${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日的世界排名（维基百科，只有前 20），按过去 52 周的积分排，和这里的顺序不一样，只作参考。` : ""}`, `The score is how far above that month's sixth or seventh best player in the world (strictly, 0 is the top-20 average); the small line is the yearly average over the last ten years.${BWF ? ` The BWF rank is the world ranking of ${BWF.asOf} (Wikipedia, top 20 only), by points over the last 52 weeks, so its order differs; take it as a reference.` : ""}`))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
-      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(p.now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
-    const best = (d) => index.filter((p) => p.d === d).sort((a, b) => b.peak - a.peak).slice(0, 10);
-    const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}`;
-    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}</span><small>${T("每人生涯最高的那个月；小曲线是整个生涯", "each player's best month; the small line is the whole career")}</small></h2>
-      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, signed(p.peak), month(p.peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
+    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${tag}${Site.help(T(`分数是比当月世界第六、七名高出多少（准确说，0 分是前 20 名的平均水平）；小曲线是近十年每年的平均。${BWF ? `BWF 排名是 ${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日的世界排名（维基百科，只有前 20），按过去 52 周的积分排，和这里的顺序不一样，只作参考。` : ""}`, `The score is how far above that month's sixth or seventh best player in the world (strictly, 0 is the top-20 average); the small line is the yearly average over the last ten years.${BWF ? ` The BWF rank is the world ranking of ${BWF.asOf} (Wikipedia, top 20 only), by points over the last 52 weeks, so its order differs; take it as a reference.` : ""}`))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
+      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(V(p).now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
+    const best = (d) => index.filter((p) => p.d === d).sort((a, b) => V(b).peak - V(a).peak).slice(0, 10);
+    const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}${HB === "w" ? "&base=result" : ""}`;
+    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}${tag}</span><small>${T("每人生涯最高的那个月；小曲线是整个生涯", "each player's best month; the small line is the whole career")}</small></h2>
+      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, signed(V(p).peak), month(V(p).peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
   }
   lists();
 
