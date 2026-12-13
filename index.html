@@ -239,9 +239,8 @@ section.blk { margin-top: 56px; }
     const cut = mi(latest) - 11;
     const now = (d) => index.filter((p) => p.d === d && mi(p.last) >= cut).sort((a, b) => b.now - a.now).slice(0, 10);
     const quiet = (p) => mi(latest) - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : "";
-    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
-      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(p.now), quiet(p))).join("")}</ol></div>`).join("")}</div>
-      <p class="note">${T("分数是比当月前 20 名的平均水平高出多少；小曲线是近十年每年的平均。", "The score is the gap above that month's top-20 average; the small line is the yearly average over the last ten years.")}</p>`;
+    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${Site.help(T("分数是比当月前 20 名的平均水平高出多少；小曲线是近十年每年的平均。", "The score is the gap above that month's top-20 average; the small line is the yearly average over the last ten years."))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
+      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(p.now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
     const best = (d) => index.filter((p) => p.d === d).sort((a, b) => b.peak - a.peak).slice(0, 10);
     const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}`;
     $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}</span><small>${T("每人生涯最高的那个月；小曲线是整个生涯", "each player's best month; the small line is the whole career")}</small></h2>

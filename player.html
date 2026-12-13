@@ -170,9 +170,9 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   }
   const best = tops.length ? Math.min(...tops.map((t) => t[1])) : null;
   const v = p[opt.base];
-  const stat = (k, val, s, id) => `<div class="st"${id ? ` id="${id}"` : ""}><span>${k}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
+  const stat = (k, val, s, id, tip) => `<div class="st"${id ? ` id="${id}"` : ""}${tip ? " data-help-box" : ""}><span>${k}${tip ? Site.help(tip) : ""}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
   // Peak and best two years follow the basis switch; draw() refreshes them.
-  const peakStats = (v) => [stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt), "st-peak"), stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2")];
+  const peakStats = (v) => [stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt), "st-peak", T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。", "How far above the era's top-20 average, in the best month of the career.")), stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2", T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))];
 
   main.innerHTML = `
     <div class="crumb"><a href="curves.html">${T("球员", "Players")}</a>　/　${esc(discName(d))}</div>
@@ -354,7 +354,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   function say(pr) {
     if (!pr) return `<p class="lead">${T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.")}</p>`;
     const start = [T("起点", "Start"), T(`${TEAM ? "平均 " : ""}${Math.floor(pr.a0)} 岁（${month(pr.m)}）`, `${TEAM ? "Mean age" : "Age"} ${Math.floor(pr.a0)} (${month(pr.m)})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
-      (Math.abs(pr.Lf - pr.L) < 5 ? "" : sep + T(`当时实时 ${signed(pr.Lf)}`, `live then ${signed(pr.Lf)}`)) +
+      (Math.abs(pr.Lf - pr.L) < 5 ? "" : sep + T(`当时实时 ${signed(pr.Lf)}`, `live then ${signed(pr.Lf)}`) + Site.help(T("曲线上的实线用到了后来的比赛，那时候其实还不知道。一般走势从当时的实时评分（虚线，近 4 个月的平均）算起，所以和实线的数可能不一样。", "The solid line uses later matches, which nobody knew then. The usual path starts from the live rating at the time (the dashed line, averaged over four months), so it can differ from the solid line."))) +
       (pr.trend === null ? "" : sep + T(`比半年到一年前 ${signed(pr.trend)}`, `${signed(pr.trend)} on six to twelve months before`))];
     if (pr.low) return facts([start]) + `<p class="small">${T(`比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `More than ${-PROJ.minLevel} below the era's top 20: too few players that low leave data to fit a typical path.`)}</p>`;
     if (pr.old || !pr.rows.length) return facts([start]) + `<p class="small">${T(`这个年龄还在打的${WHO}太少，算不出一般走势。`, `Too few ${WHO} were still playing at this age to fit a typical path.`)}</p>`;

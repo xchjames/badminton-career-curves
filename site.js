@@ -172,7 +172,61 @@
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(new XMLSerializer().serializeToString(clone))}`;
   }
 
-  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, DOUBLES, loadDoubles, loadDoublesIndex, playerUrl, month, signed, home, header, footer, copyLink, saveChart });
+  // A small (?) after a label, for a sentence that explains it. Hover or keyboard focus
+  // shows the sentence, a tap or click pins it, a tap elsewhere or Escape closes it. One
+  // floating box for the page, placed under the label's block (the nearest element marked
+  // data-help-box, else the button), so the number under the label stays readable.
+  // Scrolling carries the box with its button; a phone's address bar also fires scroll.
+  const helpSvg = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M6.1 6.2a1.95 1.95 0 1 1 2.7 1.8c-.55.24-.8.6-.8 1.15v.45" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><circle cx="8" cy="11.6" r=".85" fill="currentColor"/></svg>';
+  const help = (text) => `<button type="button" class="qi" aria-expanded="false" aria-label="${T("说明", "What this means")}" data-tip="${esc(text)}">${helpSvg}</button>`;
+  let qbox = null, qOn = null, qPinned = false;
+  function helpShow(b) {
+    if (!qbox) {
+      qbox = document.createElement("div");
+      qbox.className = "qtip"; qbox.id = "qtip"; qbox.setAttribute("role", "tooltip"); qbox.hidden = true;
+      document.body.appendChild(qbox);
+    }
+    if (qOn && qOn !== b) { qOn.setAttribute("aria-expanded", "false"); qOn.removeAttribute("aria-describedby"); }
+    qOn = b;
+    b.setAttribute("aria-expanded", "true");
+    b.setAttribute("aria-describedby", "qtip");
+    qbox.textContent = b.dataset.tip;
+    qbox.hidden = false;
+    const r = b.getBoundingClientRect(), box = (b.closest("[data-help-box]") || b).getBoundingClientRect();
+    const w = qbox.offsetWidth, h = qbox.offsetHeight;
+    const left = Math.min(Math.max(12, r.left + r.width / 2 - w / 2), innerWidth - w - 12);
+    const top = box.bottom + 6 + h > innerHeight - 8 ? r.top - h - 8 : box.bottom + 6;
+    qbox.style.left = `${left}px`;
+    qbox.style.top = `${Math.max(8, top)}px`;
+  }
+  function helpHide() {
+    if (qOn) { qOn.setAttribute("aria-expanded", "false"); qOn.removeAttribute("aria-describedby"); }
+    qOn = null; qPinned = false;
+    if (qbox) qbox.hidden = true;
+  }
+  const qOf = (e) => e.target instanceof Element ? e.target.closest(".qi") : null;
+  document.addEventListener("pointerover", (e) => { const b = qOf(e); if (b && e.pointerType === "mouse" && !qPinned) helpShow(b); });
+  document.addEventListener("pointerout", (e) => { const b = qOf(e); if (b && e.pointerType === "mouse" && !qPinned && !b.contains(e.relatedTarget)) helpHide(); });
+  document.addEventListener("focusin", (e) => { const b = qOf(e); if (b && b.matches(":focus-visible")) helpShow(b); });
+  document.addEventListener("focusout", (e) => { if (qOf(e) && !qPinned) helpHide(); });
+  // Capture: a (?) inside a clickable row or header must not also trigger the row.
+  document.addEventListener("click", (e) => {
+    const b = qOf(e);
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    if (qPinned && qOn === b) { helpHide(); return; }
+    helpShow(b); qPinned = true;
+  }, true);
+  document.addEventListener("pointerdown", (e) => { if (qOn && !qOf(e)) helpHide(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && qOn) { const b = qOn; helpHide(); b.focus(); } });
+  addEventListener("scroll", () => {
+    if (!qOn) return;
+    if (!qOn.isConnected) { helpHide(); return; }
+    const r = qOn.getBoundingClientRect();
+    if (r.bottom < 0 || r.top > innerHeight) helpHide(); else helpShow(qOn);
+  }, { passive: true, capture: true });
+
+  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, DOUBLES, loadDoubles, loadDoublesIndex, playerUrl, month, signed, home, header, footer, copyLink, saveChart, help, helpHide });
   Object.defineProperty(site, "index", { get: () => index });
   window.Site = site;
 })();

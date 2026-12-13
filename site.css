@@ -33,6 +33,14 @@ a { color: var(--thread); text-decoration: none; }
 a:hover { text-decoration: underline; text-underline-offset: 3px; }
 button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; }
+/* The (?) after a label and its floating explanation (site.js, Site.help). The button's
+   hit area is larger than the drawn circle. */
+.qi { all: unset; position: relative; display: inline-flex; vertical-align: -2px; margin-left: 4px; color: var(--muted); cursor: help; border-radius: 50%; }
+.qi::before { content: ""; position: absolute; inset: -9px; }
+.qi svg { width: 13px; height: 13px; display: block; }
+.qi:hover, .qi[aria-expanded="true"] { color: var(--thread); }
+.qi:focus-visible { outline: 2px solid var(--thread); outline-offset: 2px; }
+.qtip { position: fixed; z-index: 50; max-width: min(300px, calc(100vw - 24px)); background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; font-weight: 400; line-height: 1.7; color: var(--ink); text-align: left; letter-spacing: 0; text-transform: none; box-shadow: 0 6px 18px rgb(0 0 0 / 0.1); }
 .wrap { max-width: calc(var(--max) + 2 * var(--pad)); margin: 0 auto; padding: 0 var(--pad); }
 
 /* Top bar */

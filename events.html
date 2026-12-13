@@ -58,20 +58,25 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; vertical-
 .card { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 6px; }
 .card h3 { font-size: 26px; font-weight: 800; margin: 12px 0 0; display: flex; align-items: center; gap: 10px; }
 .card .host { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
-.bigs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 16px; }
-.big { border-top: 3px solid var(--line); padding-top: 8px; }
-.big.on { border-top-color: var(--thread); }
+/* The card's two halves: before play (field score) and after the final (champion score).
+   The half whose score the list is sorted by carries the dark rule. */
+.halves { display: grid; gap: 36px; margin-top: 20px; }
+.half { border-top: 3px solid var(--line); padding-top: 10px; min-width: 0; }
+.half.on { border-top-color: var(--thread); }
+.card .half > h4 { display: flex; align-items: baseline; gap: 8px; font-size: 16px; font-weight: 800; margin: 0 0 10px; }
+.card .half > h4 span { font-size: 13px; font-weight: 400; color: var(--muted); }
+.half h5 { font-size: 14px; font-weight: 800; margin: 22px 0 4px; }
+.big { margin: 0; }
 .big .k { font-size: 13px; color: var(--muted); display: block; }
 .big b { font-size: 38px; font-weight: 800; line-height: 1.15; display: block; }
 .big .rn { font-size: 12px; color: var(--muted); }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 18px 0 0; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 14px 0 0; }
 .stats dt { font-size: 12px; color: var(--muted); }
 .stats dd { margin: 0; font-weight: 700; }
 .stats .wide { grid-column: 1 / -1; }
 .dots { display: inline-flex; gap: 3px; margin-left: 8px; vertical-align: 1px; }
 .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); }
 .dots i.on { background: var(--thread); }
-.card h4 { font-size: 14px; margin: 22px 0 4px; font-weight: 800; }
 .rows { list-style: none; margin: 0; padding: 0; font-size: 14px; }
 .rows li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) auto; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .rows.nr li { grid-template-columns: minmax(0, 1fr) auto; }
@@ -99,6 +104,16 @@ details.read p { margin: 8px 0; line-height: 1.8; }
 @media (max-width: 1100px) {
   .grid { grid-template-columns: minmax(0, 1fr); gap: 28px; }
   .card { position: static; order: -1; max-height: none; overflow: visible; padding-right: 0; }
+}
+/* Wide screens: a wider side column, the two halves side by side. */
+@media (min-width: 1400px) {
+  .grid { grid-template-columns: minmax(0, 1fr) 620px; }
+  .list li { grid-template-columns: 2.2em 6.5em minmax(0, 1fr) 96px minmax(0, 8em); }
+  .halves { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 28px; }
+}
+/* The card spans the page here: the two halves sit side by side. */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .halves { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
 }
 @media (max-width: 760px) {
   .title { margin-top: 16px; }
@@ -465,37 +480,55 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       const n = peers(r, m).length, rk = rank(r, m);
       const scope = m === "pidx" ? T("四项大赛", "big-title") : scale(r.ev) === "fin" ? T("总决赛", "Finals") : T("世锦赛、奥运会、全英赛", "Worlds, Olympics and All England");
       const era = S.sc === "era" && (m === "pidx" || scale(r.ev) !== "fin") ? T(`${ERA[r.era][0]}时期的 `, `${ERA[r.era][1]}-era `) : "";
-      if (r[m] === null) return `<div class="big${S.m === m ? " on" : ""}"><span class="k">${T(zh, en)}</span><b>—</b><span class="rn">${T("数据太少，没打分", "Too few data")}</span></div>`;
-      return `<div class="big${S.m === m ? " on" : ""}"><span class="k">${T(zh, en)}</span><b>${r[m]}</b><span class="rn">${T(`${era}${n} 届${scope}里排第 ${rk}`, `#${rk} of ${n} ${era}${scope} editions`)}</span></div>`;
+      if (r[m] === null) return `<div class="big"><span class="k">${T(zh, en)}</span><b>—</b><span class="rn">${T("数据太少，没打分", "Too few data")}</span></div>`;
+      return `<div class="big"><span class="k">${T(zh, en)}</span><b>${r[m]}</b><span class="rn">${T(`${era}${n} 届${scope}里排第 ${rk}`, `#${rk} of ${n} ${era}${scope} editions`)}</span></div>`;
     };
-    if (r.idx !== null || r.pidx !== null) {
-      h += `<div class="bigs">${big("idx", "比赛分", "Field score")}${big("pidx", "冠军分", "Champion score")}</div>`;
-      if (r.thin) h += `<p class="note">${T(`数据少：${r.n} 名参赛者里 ${r.cover} 人有评分，八强里 ${r.qfK} 人有。比赛分大约偏低 10 分，只供参考。`, `Thin data: ${r.cover} of the ${r.n} entrants have a rating, ${r.qfK} of the last eight. The field score runs about 10 points low; take it as rough.`)}</p>`;
-    } else h += `<p class="note">${T(`没有打分：${r.n} 名参赛者里只有 ${r.cover} 人有评分，八强里只有 ${r.qfK} 人有，看不出这届有多难。`, `Not scored: only ${r.cover} of the ${r.n} entrants have a rating, and ${r.qfK} of the last eight, too few to tell how hard it was.`)}</p>`;
+    // Two halves: what was known once the draw was out (the field score) and what the
+    // champion then did (the champion score). Stacked in the narrow side column and on
+    // phones, side by side when the card spans the page.
+    const pct = (x) => (x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`);
+    if (r.idx === null && r.pidx === null)
+      h += `<p class="note">${T(`没有打分：${r.n} 名参赛者里只有 ${r.cover} 人有评分，八强里只有 ${r.qfK} 人有，看不出这届有多难。`, `Not scored: only ${r.cover} of the ${r.n} entrants have a rating, and ${r.qfK} of the last eight, too few to tell how hard it was.`)}</p>`;
     const dots = Array.from({ length: 10 }, (_, i) => `<i class="${i < r.att ? "on" : ""}"></i>`).join("");
-    h += `<dl class="stats"><div><dt>${T("前十到场", "Top 10 present")}</dt><dd>${r.att}/10<span class="dots" aria-hidden="true">${dots}</span></dd></div>` +
+    const fin = scale(r.ev) === "fin", she = S.d === "WS";
+    const ta = T(she ? "她" : "他", she ? "she" : "he"), Ta = T(she ? "她" : "他", she ? "She" : "He");
+    let pre = `<section class="half${S.m === "idx" ? " on" : ""}"><h4>${T("开赛前", "Before play")}<span>${T("看来了谁", "who entered")}</span></h4>` + big("idx", "比赛分", "Field score");
+    if (r.thin && r.idx !== null) pre += `<p class="note">${T(`数据少：${r.n} 名参赛者里 ${r.cover} 人有评分，八强里 ${r.qfK} 人有。比赛分大约偏低 10 分，只供参考。`, `Thin data: ${r.cover} of the ${r.n} entrants have a rating, ${r.qfK} of the last eight. The field score runs about 10 points low; take it as rough.`)}</p>`;
+    // The +200 chances only where that half's score is given: an unscored edition's
+    // levels are too thin to read them off.
+    const chanceTip = fin
+      ? T(`+${ref} 大约是世界第二、三名。${ta}顶替八人里最弱的一个，另外七人随机分组，小组赛输一场也还可能出线。`, `+${ref} is about world no. 2 or 3. ${Ta} takes the weakest player's place, the other seven are drawn into groups at random, and ${ta} can lose one group match and still go through.`)
+      : T(`+${ref} 大约是世界第二、三名。${ta}要先赢两个排第 9 到 32 的人，再连赢三个前八。`, `+${ref} is about world no. 2 or 3. ${Ta} has to beat two players ranked 9 to 32, then three from the top eight.`);
+    pre += `<dl class="stats">${r.idx === null ? "" : `<div data-help-box><dt>${T(`+${ref} 的选手夺冠机会`, `A +${ref} player wins it`)}${Site.help(chanceTip)}</dt><dd>${pct(r.chance)}</dd></div>`}` +
       `<div><dt>${T("前八平均水平", "Top-8 average")}</dt><dd>${signed(r.depth)}</dd></div>` +
-      `<div><dt>${T(`+${ref} 的选手夺冠机会`, `A +${ref} player's title chance`)}</dt><dd>${Math.round(r.chance * 100)}%</dd></div>` +
-      `<div><dt>${T("冠军赛前水平", "Champion going in")}</dt><dd>${lv(r.champLv)}</dd></div>` +
-      `<div><dt>${T("冠军", "Champion")}</dt><dd>${who(r.champ)}</dd></div>` +
-      `<div><dt>${T("这届打得", "How the champion played")}</dt>${tier(r.perf)}</div></dl>`;
+      `<div class="wide" data-help-box><dt>${T("前十到场", "Top 10 present")}${Site.help(T("开赛前按这里的评分排出前十，只算一年半内打过比赛、后来也没退役的人，看其中几个来了。", "The top 10 by these ratings before the event, counting only players with a match in the last year and a half who had not retired; how many of them entered."))}</dt><dd>${r.att}/10<span class="dots" aria-hidden="true">${dots}</span></dd></div></dl>`;
+    pre += `<h5>${T("最强的八个人", "The strongest eight")}</h5><ul class="rows nr">` +
+      r.top8.map(([n, x]) => `<li><span>${who(n)}${n === r.champ ? `<span class="tag">${T("冠军", "champion")}</span>` : ""}</span><span class="v">${lv(x)}</span></li>`).join("") + `</ul>`;
+    pre += `<h5>${T("没来的前十", "Top 10 not there")}</h5>` + (r.miss.length ? `<div class="chips">${r.miss.map((n) => `<span>${who(n)}</span>`).join("")}</div>` : `<p class="note">${r.att >= 10 ? T("前十都来了。", "All of the top 10 came.") : T("那时有评分的人太少，排不满前十。", "Too few players had a rating then to fill a top 10.")}</p>`) + `</section>`;
+
     const hard = new Set(r.beat.map((b, i) => [i, b[1] === null ? -1e9 : b[1]]).sort((a, b) => b[1] - a[1]).slice(0, N).map((x) => x[0]));
-    const few = r.beat.length <= N;
+    const few = r.beat.length <= N, k = Math.min(r.beat.length, N);
     const RD = { F: ["决赛", "Final"], SF: ["半决赛", "Semi-final"], QF: ["1/4 决赛", "Quarter-final"], R16: ["16 强赛", "Last 16"], R32: ["32 强赛", "Last 32"], R64: ["64 强赛", "Last 64"], R128: ["128 强赛", "Last 128"], R256: ["256 强赛", "Last 256"], G: ["小组赛", "Group"], R1: ["第一轮", "Round 1"], R2: ["第二轮", "Round 2"], R3: ["第三轮", "Round 3"] };
     const rd = (c) => (RD[c] ? T(RD[c][0], RD[c][1]) : c);
     const sc = r.beatSc || [];
-    h += `<h4>${T("冠军一路赢了", "The champion beat")}</h4><ol class="rows">` +
+    const pathTip = r.idx === null
+      ? T(`冠军真碰上的 ${k} 个人，${ta}得一场场全赢下来。`, `The ${k} players the champion met; ${ta} has to beat every one.`)
+      : T(`开赛前的 ${pct(r.chance)} 把各种分组都平均了，强手可能先被别人淘汰。这里的 ${pct(r.path)} 只算冠军真碰上的 ${k} 个人，每场都得赢。`,
+        `The ${pct(r.chance)} before play averages over every draw, and a strong rival may go out to someone else first. The ${pct(r.path)} here counts only the ${k} players the champion met, and each match has to be won.`);
+    let post = `<section class="half${S.m === "pidx" ? " on" : ""}"><h4>${T("打完以后", "After the final")}<span>${T("看冠军怎么赢的", "how the title was won")}</span></h4>` + big("pidx", "冠军分", "Champion score") +
+      `<dl class="stats"><div class="wide"><dt>${T("冠军", "Champion")}</dt><dd>${who(r.champ)}</dd></div>` +
+      `<div><dt>${T("冠军赛前水平", "Champion going in")}</dt><dd>${lv(r.champLv)}</dd></div>` +
+      `<div data-help-box><dt>${T("这届打得", "How the champion played")}${Site.help(T("看冠军在对手身上拿了多少分，折算成多高水平的人才拿得到。高于 +600 算统治级，低于 +300 算赢得艰难，中间是稳稳拿下。", "The points the champion won off these opponents, turned into the level a player would need to win that many. Above +600 is dominant, below +300 hard-fought, in between solid."))}</dt>${tier(r.perf)}</div>` +
+      (r.pidx === null ? "" : `<div class="wide" data-help-box><dt>${T(`+${ref} 的选手连赢这 ${k} 人`, `A +${ref} player beats all ${k}`)}${Site.help(pathTip)}</dt><dd>${pct(r.path)}</dd></div>`) + `</dl>`;
+    post += `<h5>${T("冠军一路赢了", "The champion beat")}</h5><ol class="rows">` +
       r.beat.map(([n, x, c, ret], i) => `<li class="${hard.has(i) && !few ? "hard" : ""}"><span class="r">${esc(rd(c))}</span><span>${who(n)}${ret ? `<span class="tag">${T("对手退赛", "retired")}</span>` : ""}<span class="gs">${sc[i] ? esc(sc[i].replace(/ /g, "　")) : T("比分缺", "no score")}</span></span><span class="v">${lv(x)}</span></li>`).join("") + `</ol>` +
-      `<p class="note">${few ? T(`一位 +${ref} 的选手连赢这 ${r.beat.length} 个人的机会约 ${Math.round(r.path * 100)}%。`, `A +${ref} player would beat all ${r.beat.length} about ${Math.round(r.path * 100)}% of the time.`)
-        : T(`加粗的是最强的 ${N} 个。一位 +${ref} 的选手连赢这 ${N} 个人的机会约 ${Math.round(r.path * 100)}%。`, `The ${N} strongest are in bold. A +${ref} player would beat all ${N} about ${Math.round(r.path * 100)}% of the time.`)}</p>` +
-      (r.sideout ? `<p class="note">${T("这一届还是旧的发球得分制，每局 15 分（女单 11 分），比分通常比现在悬殊。“这届打得”已经按各自的赛制换算过，可以和改制以后的直接比。", "Played under the old side-out scoring, 15 points a game (11 in women's singles), which gives wider scores than today's. \"How the champion played\" is worked out for each scoring system, so it compares across the change.")}</p>` : "");
-    h += `<h4>${T("最强的八个人", "The strongest eight")}</h4><ul class="rows nr">` +
-      r.top8.map(([n, x]) => `<li><span>${who(n)}${n === r.champ ? `<span class="tag">${T("冠军", "champion")}</span>` : ""}</span><span class="v">${lv(x)}</span></li>`).join("") + `</ul>`;
-    h += `<h4>${T("没来的前十", "Top 10 not there")}</h4>` + (r.miss.length ? `<div class="chips">${r.miss.map((n) => `<span>${who(n)}</span>`).join("")}</div>` : `<p class="note">${T("没有，前十全部到场。", "None: all of the top 10 came.")}</p>`);
+      (few ? "" : `<p class="note">${T(`加粗的 ${N} 个最强，冠军分只算${she ? "她们" : "他们"}。`, `The ${N} in bold are the strongest; the champion score counts only them.`)}</p>`) +
+      (r.sideout ? `<p class="note">${T("这一届还是旧的发球得分制，每局 15 分（女单 11 分），比分通常比现在悬殊。“这届打得”已经按各自的赛制换算过，可以和改制以后的直接比。", "Played under the old side-out scoring, 15 points a game (11 in women's singles), which gives wider scores than today's. \"How the champion played\" is worked out for each scoring system, so it compares across the change.")}</p>` : "") + `</section>`;
+    h += `<div class="halves">${pre}${post}</div>`;
     el.innerHTML = h;
   }
 
-  function render() { applySc(); pressAll(); draw(); list(); card(); save(); }
+  function render() { Site.helpHide(); applySc(); pressAll(); draw(); list(); card(); save(); }
   render();
   let lastW = 0;
   new ResizeObserver(() => { const w = $("wbox").clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; draw(); } }).observe($("wbox"));
