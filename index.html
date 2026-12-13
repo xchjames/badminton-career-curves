@@ -142,6 +142,8 @@ section.blk { margin-top: 56px; }
   let index;
   try { index = await Site.ready; }
   catch (e) { $("now").innerHTML = `<p class="note">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
+  // BWF world ranking top 20 (import-bwf-ranking.py), a reference beside "strongest now".
+  const BWF = await Site.load("bwf-ranking.json").catch(() => null);
   const get = (d, n) => index.find((p) => p.d === d && p.n === n);
   const latest = index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
   const mi = (s) => +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1;
@@ -238,8 +240,9 @@ section.blk { margin-top: 56px; }
     // Current form: players with a match in the last 12 months, by their latest score.
     const cut = mi(latest) - 11;
     const now = (d) => index.filter((p) => p.d === d && mi(p.last) >= cut).sort((a, b) => b.now - a.now).slice(0, 10);
-    const quiet = (p) => mi(latest) - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : "";
-    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${Site.help(T("分数是比当月前 20 名的平均水平高出多少；小曲线是近十年每年的平均。", "The score is the gap above that month's top-20 average; the small line is the yearly average over the last ten years."))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
+    const bwf = (p) => { const x = ((BWF && BWF[p.d]) || []).find((y) => y.n === p.n); return x ? T(`BWF 第 ${x.r}`, `BWF No. ${x.r}`) : ""; };
+    const quiet = (p) => [bwf(p), mi(latest) - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : ""].filter(Boolean).join(T("，", ", "));
+    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${Site.help(T(`分数是比当月前 20 名的平均水平高出多少；小曲线是近十年每年的平均。${BWF ? `BWF 排名是 ${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日的世界排名（维基百科，只有前 20），按过去 52 周的积分排，和这里的顺序不一样，只作参考。` : ""}`, `The score is the gap above that month's top-20 average; the small line is the yearly average over the last ten years.${BWF ? ` The BWF rank is the world ranking of ${BWF.asOf} (Wikipedia, top 20 only), by points over the last 52 weeks, so its order differs; take it as a reference.` : ""}`))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
       <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(p.now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
     const best = (d) => index.filter((p) => p.d === d).sort((a, b) => b.peak - a.peak).slice(0, 10);
     const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}`;

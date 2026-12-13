@@ -140,6 +140,8 @@ details.read li { margin: 6px 0; }
   let career;
   try { [career] = await Promise.all([Site.load("career-data.json"), Site.ready]); }
   catch (e) { $("chart").outerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
+  // The BWF world ranking top 20 (import-bwf-ranking.py), shown beside the active list.
+  const BWF = await Site.load("bwf-ranking.json").catch(() => null);
   const byD = { MS: new Map(), WS: new Map(), MD: new Map(), WD: new Map(), XD: new Map() };
   const byT = { MD: new Map(), WD: new Map(), XD: new Map() };
   for (const p of career) if (byD[p.d]) byD[p.d].set(p.n, p);
@@ -490,14 +492,26 @@ details.read li { margin: 6px 0; }
     list.forEach((p) => eraRank.set(p.n, ++cnt[eraOf(p)]));
     const rows = list.map((p, i) => [p, i + 1]).filter(([p]) => st.era === "all" || eraOf(p) === st.era).slice(0, 20);
     const eraName = (e) => (e === "old" ? T("发球制", "side-out") : T("回合制", "rally"));
-    const ERAS = [["all", T("全部", "All")], ["old", T("发球制时代", "Side-out era")], ["new", T("回合制时代", "Rally era")]];
-    $("board").innerHTML = `<h2><span>${T(`${short(st.d)}${isD() ? (st.u === "team" ? "组合" : sexed ? (st.sex === "M" ? "男选手" : "女选手") : "个人") : ""}历代巅峰`, `${short(st.d).toUpperCase()}${isD() ? (st.u === "team" ? " PAIRS" : sexed ? (st.sex === "M" ? ", MEN" : ", WOMEN") : " PLAYERS") : ""}, BEST PEAKS`)}</span><span class="seg" role="group" aria-label="${T("巅峰所在时代", "Era of the peak")}">${ERAS.map(([k, t]) => `<button type="button" data-era="${k}" aria-pressed="${st.era === k}">${t}</button>`).join("")}</span>${sexed ? `<span class="seg" role="group" aria-label="${T("男女", "Men or women")}">${[["M", T("男", "Men")], ["W", T("女", "Women")]].map(([k, t]) => `<button type="button" data-sex="${k}" aria-pressed="${st.sex === k}">${t}</button>`).join("")}</span>` : ""}</h2>
+    const ERAS = [["all", T("全部", "All")], ["old", T("发球制时代", "Side-out era")], ["new", T("回合制时代", "Rally era")], ["now", T("现役", "Active")]];
+    if (st.era === "now") return boardNow(sexed, ERAS);
+    $("board").innerHTML = `<h2><span>${who(sexed, "历代巅峰", "BEST PEAKS")}</span>${segs(sexed, ERAS)}</h2>
       <table><thead><tr><th class="rk">#</th><th>${isD() && st.u === "team" ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("巅峰", "Peak")}${Site.help(T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。", "How far above the era's top-20 average, in the best month of the career. A peak before 2007 counts as the side-out era; from 2007, the rally era."))}</th><th class="num">${T("最好两年平均", "Best two years")}${Site.help(T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))}</th><th class="num hide-n">${T("年终前十", "Year-end top 10")}</th></tr></thead><tbody>${rows.map(([p, overall]) => {
         const x = v(p), on = st.picks.includes(p.n), e = eraOf(p);
         const tops = x.top10 ? x.top10.split(" ").filter((t) => t.slice(0, 4) >= "1980").length : 0;
         return `<tr class="${on ? "on" : ""}"><td class="rk">${st.era === "all" ? overall : eraRank.get(p.n)}</td><td><span class="who"><button class="n" type="button" data-n="${esc(p.n)}" aria-pressed="${on}"><i style="${on ? `background:${col(p.n)}` : ""}"></i>${esc(label(p.n))}</button>${st.era === "all" ? `<span class="era hide-n">${EN ? `${eraName(e)} #${eraRank.get(p.n)}` : `${eraName(e)}第 ${eraRank.get(p.n)}`}</span>` : ""}<a class="det" href="${playerUrl(p.d, p.n)}">${T("球员页", "Page")} ›</a></span></td><td class="num">${signed(x.peakRel)}<small class="hide-n">${month(x.peakRelAt)}</small></td><td class="num">${signed(x.best2Rel)}${x.best2Span < 24 ? "*" : ""}</td><td class="num hide-n">${tops}</td></tr>`;
       }).join("")}</tbody></table>
       <p class="note">${T("点名字把球员加到图上或拿掉。", "Click a name to add it to the chart or take it off.")}</p>`;
+    wireBoard();
+  }
+  // The board's title ("男单历代巅峰"), its era and men/women switches, and their clicks.
+  function who(sexed, zh, en) {
+    return T(`${short(st.d)}${isD() ? (st.u === "team" ? "组合" : sexed ? (st.sex === "M" ? "男选手" : "女选手") : "个人") : ""}${zh}`,
+      `${short(st.d).toUpperCase()}${isD() ? (st.u === "team" ? " PAIRS" : sexed ? (st.sex === "M" ? ", MEN" : ", WOMEN") : " PLAYERS") : ""}, ${en}`);
+  }
+  function segs(sexed, ERAS) {
+    return `<span class="seg" role="group" aria-label="${T("巅峰所在时代，或者只看现役", "Era of the peak, or active players only")}">${ERAS.map(([k, t]) => `<button type="button" data-era="${k}" aria-pressed="${st.era === k}">${t}</button>`).join("")}</span>${sexed ? `<span class="seg" role="group" aria-label="${T("男女", "Men or women")}">${[["M", T("男", "Men")], ["W", T("女", "Women")]].map(([k, t]) => `<button type="button" data-sex="${k}" aria-pressed="${st.sex === k}">${t}</button>`).join("")}</span>` : ""}`;
+  }
+  function wireBoard() {
     $("board").querySelectorAll("button[data-era]").forEach((b) => b.onclick = () => { st.era = b.dataset.era; board(); });
     $("board").querySelectorAll("button[data-sex]").forEach((b) => b.onclick = () => { st.sex = b.dataset.sex; board(); });
     $("board").querySelectorAll("button[data-n]").forEach((b) => b.onclick = () => {
@@ -507,6 +521,41 @@ details.read li { margin: 6px 0; }
       const nb = $("board").querySelector(`button[data-n="${CSS.escape(n)}"]`);
       if (nb) window.scrollBy(0, nb.getBoundingClientRect().top - top);
     });
+  }
+
+  // BWF world ranking of a player or pair: a pair by its two names, a doubles player by the
+  // best-ranked pair they are in. Null outside the top 20 or without the file.
+  function bwfOf(d, n) {
+    const rows = BWF && BWF[d];
+    if (!rows) return null;
+    const two = n.split(" / ");
+    for (const x of rows) {
+      const ns = [].concat(x.n);
+      if (two.length === 2 ? ns.length === 2 && two.every((m) => ns.includes(m)) : ns.includes(n)) return x.r;
+    }
+    return null;
+  }
+
+  // Active players (a match in the last 12 months), by the score of their latest month.
+  function boardNow(sexed, ERAS) {
+    const v = (p) => p[st.base];
+    const now = (p) => v(p).c[v(p).c.length - 1][5];
+    const team = isD() && st.u === "team";
+    const list = [...pool().values()].filter((p) => (!sexed || p.sex === st.sex) && v(p) && v(p).c && v(p).c.length && mi(p.last) >= LAST - 11)
+      .sort((a, b) => now(b) - now(a)).slice(0, 30);
+    const asOf = BWF ? BWF.asOf : "";
+    const bwfHelp = asOf
+      ? T(`BWF 世界排名，${+asOf.slice(0, 4)} 年 ${+asOf.slice(5, 7)} 月 ${+asOf.slice(8)} 日，取自维基百科，只有前 20。BWF 按过去 52 周的比赛积分排，比赛打得多、走得远就靠前，所以顺序和这里的分数不一样，只作参考。${isD() && !team ? "双打球员写的是所在组合的排名。" : ""}`,
+        `BWF world ranking of ${asOf}, from Wikipedia, top 20 only. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player, and the order differs from these scores; take it as a reference.${isD() && !team ? " A doubles player shows the rank of their pair." : ""}`)
+      : T("BWF 排名没有载入。", "The BWF ranking did not load.");
+    $("board").innerHTML = `<h2><span>${who(sexed, "现役", "ACTIVE")}</span>${segs(sexed, ERAS)}</h2>
+      <table><thead><tr><th class="rk">#</th><th>${team ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("现在", "Now")}${Site.help(T("最近一个月比同时代前 20 名的平均水平高出多少。几个月没比赛的，取最后一场那个月。", "How far above the era's top-20 average in the latest month; for anyone who has not played since, the month of their last match."))}</th><th class="num">${T("巅峰", "Peak")}</th><th class="num">${T("BWF", "BWF")}${Site.help(bwfHelp)}</th></tr></thead><tbody>${list.map((p, i) => {
+        const x = v(p), on = st.picks.includes(p.n), r = bwfOf(st.d, p.n);
+        const quiet = LAST - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : "";
+        return `<tr class="${on ? "on" : ""}"><td class="rk">${i + 1}</td><td><span class="who"><button class="n" type="button" data-n="${esc(p.n)}" aria-pressed="${on}"><i style="${on ? `background:${col(p.n)}` : ""}"></i>${esc(label(p.n))}</button>${quiet ? `<span class="era">${quiet}</span>` : ""}<a class="det" href="${playerUrl(p.d, p.n)}">${T("球员页", "Page")} ›</a></span></td><td class="num">${signed(Math.round(now(p)))}</td><td class="num">${signed(x.peakRel)}<small class="hide-n">${month(x.peakRelAt)}</small></td><td class="num">${r || `<small>${T("20 名外", "—")}</small>`}</td></tr>`;
+      }).join("")}</tbody></table>
+      <p class="note">${T(`近 12 个月有比赛的${team ? "组合" : "球员"}，按现在的分数排，列前 30。点名字把${team ? "组合" : "球员"}加到图上或拿掉。`, `${team ? "Pairs" : "Players"} with a match in the last 12 months, by their score now; the top 30. Click a name to add it to the chart or take it off.`)}</p>`;
+    wireBoard();
   }
 
   function update() { const open = $("read").open; writeHash(); chips(); settings(); draw(); board(); readNotes(); $("read").open = open; }

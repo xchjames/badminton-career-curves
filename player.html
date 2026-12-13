@@ -140,6 +140,26 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const tops = (p.r.top10 || "").split(" ").filter((t) => t && t.slice(0, 4) >= "1980").map((t) => [+t.slice(0, 4), +t.slice(5)]);
   const latest = DBL ? dbl.asOf.slice(0, 7) : index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
   const gone = (+latest.slice(0, 4) * 12 + +latest.slice(5)) - (+p.last.slice(0, 4) * 12 + +p.last.slice(5)) >= 6;
+  // Among active players or pairs (a match in the last 12 months), where the latest month's
+  // score ranks; and the BWF world ranking top 20 (import-bwf-ranking.py) as a reference.
+  const mon = (t) => +t.slice(0, 4) * 12 + +t.slice(5, 7);
+  const nowOf = (x) => { const c = x[opt.base] && x[opt.base].c; return c && c.length ? c[c.length - 1][5] : null; };
+  const active = career.filter((x) => x.d === d && (TEAM || d !== "XD" || !DBL || x.sex === p.sex) && nowOf(x) !== null && mon(latest) - mon(x.last) <= 11)
+    .sort((a, b) => nowOf(b) - nowOf(a));
+  const nowRank = active.findIndex((x) => x.n === n) + 1;
+  const BWF = await Site.load("bwf-ranking.json").catch(() => null);
+  const bwf = (() => {
+    const two = n.split(" / ");
+    for (const x of (BWF && BWF[d]) || []) {
+      const ns = [].concat(x.n);
+      if (TEAM ? ns.length === 2 && two.every((m) => ns.includes(m)) : ns.includes(n)) return x.r;
+    }
+    return 0;
+  })();
+  const nowPart = nowRank ? T(`现役 ${active.length} ${TEAM ? "对" : "人"}里现在排第 <b>${nowRank}</b>`, `No. <b>${nowRank}</b> of ${active.length} active ${WHO} now`)
+    + Site.help(T("近 12 个月有比赛的算现役，按最近一个月的分数排。", "Active means a match in the last 12 months; ranked by the latest month's score."))
+    + (bwf ? T(`，BWF 世界排名第 ${bwf}`, `, BWF world No. ${bwf}`) + Site.help(BWF ? T(`BWF 世界排名，${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日，取自维基百科。BWF 按过去 52 周的比赛积分排，比赛打得多、走得远就靠前，所以和这里的名次不一样，只作参考。${DBL && !TEAM ? "双打球员写的是所在组合的排名。" : ""}`, `BWF world ranking of ${BWF.asOf}, from Wikipedia. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player; take it as a reference.${DBL && !TEAM ? " For a doubles player, the rank of their pair." : ""}`) : "") : "")
+    : "";
   let run = "";
   if (tops.length) {
     const ys = tops.map((t) => t[0]);
@@ -150,6 +170,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const parts = [
     TEAM ? T(`${same.length} 对${{ MD: "男双", WD: "女双", XD: "混双" }[d]}组合里巅峰排第 <b>${rank}</b>`, `No. <b>${rank}</b> of ${same.length} pairs by peak`)
       : T(`${same.length} 名${{ MS: "男单", WS: "女单", MD: "男双", WD: "女双", XD: p.sex === "W" ? "混双女选手" : "混双男选手" }[d] || discName(d)}里巅峰排第 <b>${rank}</b>`, `No. <b>${rank}</b> of ${same.length} by peak`),
+    nowPart,
     run,
     gone ? T(`${month(p.last)}最后一场`, `last match ${month(p.last)}`) : T("仍在比赛", "still playing"),
   ].filter(Boolean);
