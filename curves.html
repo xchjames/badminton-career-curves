@@ -297,10 +297,13 @@ details.read li { margin: 6px 0; }
     // The basis switch sits in the summary row, the rest in the folded settings.
     const btns = (k, opts) => opts.map(([v, t], i) => `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${st[k] === v}">${t}</button>`).join("");
     // Event and basis (or pairs / players for doubles) sit above the chart, the rest folded away.
-    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base"].concat(isD() && st.u === "team" ? ["x"] : []);
-    $("vis").innerHTML = shown.map((k) => { const [, name, opts] = SETS.find((x) => x[0] === k); return `<div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div>`; }).join("");
+    // The live rating (dashed line) is one toggle up there too, so it is not lost in the fold.
+    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base", "live"].concat(isD() && st.u === "team" ? ["x"] : []);
+    $("vis").innerHTML = shown.map((k) => { const [, name, opts] = SETS.find((x) => x[0] === k); return `<div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div>`; }).join("") +
+      `<div class="seg" role="group" aria-label="${T("实时评分", "Live rating")}"><button type="button" data-live="1" aria-pressed="${st.live}">${T("实时评分（虚线）", "Live rating (dashed)")}</button></div>`;
+    $("vis").querySelector("[data-live]").onclick = () => { st.live = !st.live; update(); };
     $("setbox").innerHTML = SETS.filter(([k]) => !hidden.includes(k)).map(([k, name, opts]) => `<div class="opt"><span>${name}</span><div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div></div>`).join("");
-    document.querySelectorAll("#setbox button, #vis button").forEach((b) => b.onclick = async () => {
+    document.querySelectorAll("#setbox button, #vis button[data-k]").forEach((b) => b.onclick = async () => {
       const [k, , opts] = SETS.find((s) => s[0] === b.dataset.k);
       const v = opts[+b.dataset.i][0];
       if (k === "d" && v !== st.d) {
