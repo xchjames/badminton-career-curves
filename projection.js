@@ -14,11 +14,15 @@
   }
 
   // The curve's points: month index, level against the era's top 20 and its band, the live
-  // rating on the same scale, and age in years (null without a birth date).
+  // rating on the same scale, and age in years (null without a birth date). Doubles players
+  // carry their live level in column 9 (their scale mixes in the partner).
   function points(p, basis) {
     const born = birthIndex(p);
-    return p[basis].c.map(([m, s, sd, lv, lsd, rel, f = 1]) =>
-      ({ m, i: mi(m), y: rel, lo: rel - sd * f, hi: rel + sd * f, lv: lv === null || lv === undefined ? null : rel + (lv - s) * f, a: born === null ? null : (mi(m) - born) / 12 }));
+    return p[basis].c.map((row) => {
+      const [m, s, sd, lv, lsd, rel, f = 1] = row;
+      const live = row.length > 9 ? row[9] : lv === null || lv === undefined ? null : rel + (lv - s) * f;
+      return { m, i: mi(m), y: rel, lo: rel - sd * f, hi: rel + sd * f, lv: live, a: born === null ? null : (mi(m) - born) / 12 };
+    });
   }
 
   // qs: levels at the 5th, 10th, ... 95th percentiles; the share at or above 0.
@@ -34,10 +38,12 @@
   // Still playing: a match in the last 6 months.
   const activeLast = (pts, LAST) => pts.length && LAST - pts[pts.length - 1].i <= 6;
 
-  // The typical path from month t: level L = the point at t, trend = L minus the mean 6 to
-  // 12 months before (capped as in the fit); for each horizon k, the fitted change at that
-  // whole age (pooled with the nearest age that had enough cases, as in the fit) and the
-  // spread of players at that level. q = the 10th, 25th, 50th, 75th and 90th percentiles;
+  // The typical path from month t, as in the fit, from what was known that month only:
+  // level Lf = the mean live level over month t and the 3 before, trend = Lf minus the mean
+  // live level 6 to 12 months before (capped). The smoothed curve also uses later matches,
+  // so it is only where the drawing starts (L). For each horizon k, Lf plus the fitted change
+  // at that whole age (pooled with the nearest age that had enough cases, as in the fit) and
+  // the spread of players at that level. q = the 10th, 25th, 50th, 75th and 90th percentiles;
   // qs = all of them (5th to 95th), for the chance of being at the era top 20's level.
   function projection(PROJ, p, basis, pts, t, LAST) {
     if (!PROJ || !PROJ[p.d] || birthIndex(p) === null) return null;
@@ -45,23 +51,28 @@
     if (!prev || t - prev.i > 12) return null;
     t = prev.i;
     const L = prev.y, a0 = (t - birthIndex(p)) / 12;
-    const before = pts.filter((r) => r.i >= t - 12 && r.i <= t - 6);
+    const avg = (rs) => (rs.length ? rs.reduce((s, r) => s + r.lv, 0) / rs.length : null);
+    const live = pts.filter((r) => r.lv !== null);
+    const lm = PROJ.levelMonths || 1;
+    const now = avg(live.filter((r) => r.i > t - lm && r.i <= t));
+    const Lf = now === null ? L : now;
+    const before = avg(live.filter((r) => r.i >= t - 12 && r.i <= t - 6));
     const cap = PROJ.trendCap || 200;
-    const trend = before.length ? Math.max(-cap, Math.min(cap, L - before.reduce((s, r) => s + r.y, 0) / before.length)) : null;
-    const out = { t, m: ym(t), a0, L, trend, rows: [], low: L < PROJ.minLevel, old: false, pooled: false, capped: false, early: t - pts[0].i < 24,
+    const trend = before === null ? null : Math.max(-cap, Math.min(cap, Lf - before));
+    const out = { t, m: ym(t), a0, L, Lf, trend, rows: [], low: Lf < PROJ.minLevel, old: false, pooled: false, capped: false, early: t - pts[0].i < 24,
       ahead: activeLast(pts, LAST) && t >= pts[pts.length - 1].i - 6 };
     if (out.low) return out;
     const whole = Math.floor(a0 + 0.5);
     if (whole < PROJ.ageLo || whole > PROJ.ageHi) { out.old = true; return out; }
-    const band = PROJ.bands.filter((b) => L >= b).length;
+    const band = PROJ.bands.filter((b) => Lf >= b).length;
     const qi = [0.1, 0.25, 0.5, 0.75, 0.9].map((x) => PROJ.quantiles.findIndex((y) => Math.abs(y - x) < 1e-6));
     PROJ[p.d][basis].forEach((m, k) => {
       if (a0 + k + 1 > PROJ.ageHi + 0.5) return;
       const slot = m.ages.reduce((b, x) => (Math.abs(x - whole) < Math.abs(b - whole) ? x : b), m.ages[0]);
       if (slot !== whole && (whole > m.ages[m.ages.length - 1] || whole < m.ages[0])) out.pooled = true;
-      const Lc = Math.min(L, m.cap === undefined ? 1e9 : m.cap);
-      if (Lc < L) out.capped = true;
-      const mean = L + m.age[m.ages.indexOf(slot)] + (m.level * Lc) / 100 + (m.top * Math.max(Lc, 0)) / 100 +
+      const Lc = Math.min(Lf, m.cap === undefined ? 1e9 : m.cap);
+      if (Lc < Lf) out.capped = true;
+      const mean = Lf + m.age[m.ages.indexOf(slot)] + (m.level * Lc) / 100 + (m.top * Math.max(Lc, 0)) / 100 +
         (trend === null ? m.noTrend || 0 : ((m.trend || 0) * trend) / 100);
       const qs = m.q[band].map((x) => mean + x);
       const tk = t + 12 * (k + 1), pv = pts.filter((r) => r.i <= tk).pop();

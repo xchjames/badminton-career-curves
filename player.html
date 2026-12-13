@@ -354,6 +354,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   function say(pr) {
     if (!pr) return `<p class="lead">${T("这一点前后没有比赛，换一个点。", "No matches around that point; pick another.")}</p>`;
     const start = [T("起点", "Start"), T(`${TEAM ? "平均 " : ""}${Math.floor(pr.a0)} 岁（${month(pr.m)}）`, `${TEAM ? "Mean age" : "Age"} ${Math.floor(pr.a0)} (${month(pr.m)})`) + sep + T("水平 ", "level ") + lvRank(pr.L) +
+      (Math.abs(pr.Lf - pr.L) < 5 ? "" : sep + T(`当时实时 ${signed(pr.Lf)}`, `live then ${signed(pr.Lf)}`)) +
       (pr.trend === null ? "" : sep + T(`比半年到一年前 ${signed(pr.trend)}`, `${signed(pr.trend)} on six to twelve months before`))];
     if (pr.low) return facts([start]) + `<p class="small">${T(`比同期前 20 低了 ${-PROJ.minLevel} 分以上，这么低的球员留下的数据太少，算不出一般走势。`, `More than ${-PROJ.minLevel} below the era's top 20: too few players that low leave data to fit a typical path.`)}</p>`;
     if (pr.old || !pr.rows.length) return facts([start]) + `<p class="small">${T(`这个年龄还在打的${WHO}太少，算不出一般走势。`, `Too few ${WHO} were still playing at this age to fit a typical path.`)}</p>`;
@@ -371,7 +372,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     // Pairs: how many pairs at this level still played together k years on.
     const tog = TEAM && PROJ[d].together;
     if (tog) {
-      const band = PROJ.bands.filter((b) => pr.L >= b).length;
+      const band = PROJ.bands.filter((b) => pr.Lf >= b).length;
       const share = (k) => tog[k - 1] && tog[k - 1].band[band] !== null ? Math.round(tog[k - 1].band[band] * 100) : null;
       const ks = [1, 3, 5].filter((k) => k <= tog.length && share(k) !== null);
       if (ks.length) out.push([T("还在一起", "Still together"), T("同水平的组合，", "Pairs at this level: ") + ks.map((k) => T(`${k} 年后约 ${share(k)}%`, `${share(k)}% after ${k} year${k > 1 ? "s" : ""}`)).join(T("，", ", ")) + T(" 还在一起打", "")]);
