@@ -131,8 +131,8 @@ details.read li { margin: 6px 0; }
   const short = (d) => T(SHORT[d][0], SHORT[d][1]);
 
   $("h1").textContent = T("生涯曲线对比", "Career curves compared");
-  $("lede").textContent = T("几名球员放在一张图上，每月一个点。默认看比同时代前 20 名高出多少，不同年代的人可以直接比。",
-    "Several players on one chart, one point per month. By default the score is the gap above the era's top 20, so players from different decades compare directly.");
+  $("lede").textContent = T("几名球员放在一张图上，每月一个点。默认跟同时代的顶尖球员比：单打的 0 分大约是当时世界第六、七名的水平。不同年代的人可以直接比。",
+    "Several players on one chart, one point per month. By default players are measured against the best of their time: in singles, 0 is about the level of the world's sixth or seventh best. Players from different decades compare directly.");
   $("copy").textContent = T("复制链接", "Copy link");
   $("save").textContent = T("存图", "Save image");
   $("setlabel").textContent = T("图表设置", "Chart settings");
@@ -468,13 +468,15 @@ details.read li { margin: 6px 0; }
     "双打只有一套评分，没有“按回合 / 按胜负”之分。个人可以按年龄看，组合不行。",
   ]) : [];
   $("read").innerHTML = `<summary>${T("怎么看这张图", "How to read this chart")}</summary><ol>${DBL.concat(EN ? [
-    "The vertical axis is how far a player sits above or below that month's top-20 average. At 0 a player is exactly that average; +200 means about a 76% chance of beating it.",
+    isD() ? "The vertical axis is how far a player sits above or below that month's top-20 average. At 0 a player is exactly that average; +200 means about a 76% chance of beating it."
+      : "0 on the vertical axis is about the level of that month's sixth or seventh best player in the world; +200 means about a 76% chance of beating that level.",
     "The solid line looks back with hindsight and also uses later matches. Turn on the live rating for a dashed line built only from matches played so far.",
     "Hatching is the uncertainty, one standard deviation either way. It widens when a player has few matches and near the start and end of a career. A break in a line means more than a year without a match.",
     "Results before 2007 come from Wikipedia and count wins and losses only; the pale hatched background marks them.",
     "Switch the axis to age to see what level players of different eras reached at the same age. Players without a birth date are left out.",
   ] : [
-    "纵轴是比当月前 20 名的平均水平高或低多少分。0 就是这个平均水平，+200 大约对这个平均水平有 76% 的胜率。",
+    isD() ? "纵轴是比当月前 20 名的平均水平高或低多少分。0 就是这个平均水平，+200 大约对这个平均水平有 76% 的胜率。"
+      : "纵轴的 0 分大约是当月世界第六、七名的水平，+200 大约对这个水平有 76% 的胜率。",
     "实线是事后回看的评分，用上了后来的比赛。打开“实时评分”会多一条虚线，只用当时已经打完的比赛。",
     "斜线是不确定范围，上下各一个标准差。比赛少的时候、生涯刚开始和快结束的时候会变宽。线断开，是一年以上没有比赛。",
     "2007 年以前的赛果从维基百科补录，只有胜负，图上用浅斜线底标出。",
@@ -495,7 +497,8 @@ details.read li { margin: 6px 0; }
     const ERAS = [["all", T("全部", "All")], ["old", T("发球制时代", "Side-out era")], ["new", T("回合制时代", "Rally era")], ["now", T("现役", "Active")]];
     if (st.era === "now") return boardNow(sexed, ERAS);
     $("board").innerHTML = `<h2><span>${who(sexed, "历代巅峰", "BEST PEAKS")}</span>${segs(sexed, ERAS)}</h2>
-      <table><thead><tr><th class="rk">#</th><th>${isD() && st.u === "team" ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("巅峰", "Peak")}${Site.help(T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。", "How far above the era's top-20 average, in the best month of the career. A peak before 2007 counts as the side-out era; from 2007, the rally era."))}</th><th class="num">${T("最好两年平均", "Best two years")}${Site.help(T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))}</th><th class="num hide-n">${T("年终前十", "Year-end top 10")}</th></tr></thead><tbody>${rows.map(([p, overall]) => {
+      <table><thead><tr><th class="rk">#</th><th>${isD() && st.u === "team" ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("巅峰", "Peak")}${Site.help(isD() ? T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。", "How far above the era's top-20 average, in the best month of the career. A peak before 2007 counts as the side-out era; from 2007, the rally era.")
+          : T(`比世界第六、七名高出多少，取生涯最高的那个月。准确说，0 分是同时代前 20 名的平均水平。巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。`, `How far above the world's sixth or seventh best, in the best month of the career. Strictly, 0 is the average of the era's top 20. A peak before 2007 counts as the side-out era; from 2007, the rally era.`))}</th><th class="num">${T("最好两年平均", "Best two years")}${Site.help(T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))}</th><th class="num hide-n">${T("年终前十", "Year-end top 10")}</th></tr></thead><tbody>${rows.map(([p, overall]) => {
         const x = v(p), on = st.picks.includes(p.n), e = eraOf(p);
         const tops = x.top10 ? x.top10.split(" ").filter((t) => t.slice(0, 4) >= "1980").length : 0;
         return `<tr class="${on ? "on" : ""}"><td class="rk">${st.era === "all" ? overall : eraRank.get(p.n)}</td><td><span class="who"><button class="n" type="button" data-n="${esc(p.n)}" aria-pressed="${on}"><i style="${on ? `background:${col(p.n)}` : ""}"></i>${esc(label(p.n))}</button>${st.era === "all" ? `<span class="era hide-n">${EN ? `${eraName(e)} #${eraRank.get(p.n)}` : `${eraName(e)}第 ${eraRank.get(p.n)}`}</span>` : ""}<a class="det" href="${playerUrl(p.d, p.n)}">${T("球员页", "Page")} ›</a></span></td><td class="num">${signed(x.peakRel)}<small class="hide-n">${month(x.peakRelAt)}</small></td><td class="num">${signed(x.best2Rel)}${x.best2Span < 24 ? "*" : ""}</td><td class="num hide-n">${tops}</td></tr>`;
@@ -549,7 +552,8 @@ details.read li { margin: 6px 0; }
         `BWF world ranking of ${asOf}, from Wikipedia, top 20 only. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player, and the order differs from these scores; take it as a reference.${isD() && !team ? " A doubles player shows the rank of their pair." : ""}`)
       : T("BWF 排名没有载入。", "The BWF ranking did not load.");
     $("board").innerHTML = `<h2><span>${who(sexed, "现役", "ACTIVE")}</span>${segs(sexed, ERAS)}</h2>
-      <table><thead><tr><th class="rk">#</th><th>${team ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("现在", "Now")}${Site.help(T("最近一个月比同时代前 20 名的平均水平高出多少。几个月没比赛的，取最后一场那个月。", "How far above the era's top-20 average in the latest month; for anyone who has not played since, the month of their last match."))}</th><th class="num">${T("巅峰", "Peak")}</th><th class="num">${T("BWF", "BWF")}${Site.help(bwfHelp)}</th></tr></thead><tbody>${list.map((p, i) => {
+      <table><thead><tr><th class="rk">#</th><th>${team ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("现在", "Now")}${Site.help(isD() ? T("最近一个月比同时代前 20 名的平均水平高出多少。几个月没比赛的，取最后一场那个月。", "How far above the era's top-20 average in the latest month; for anyone who has not played since, the month of their last match.")
+          : T("最近一个月比世界第六、七名高出多少。几个月没比赛的，取最后一场那个月。准确说，0 分是同时代前 20 名的平均水平。", "How far above the world's sixth or seventh best in the latest month; for anyone who has not played since, the month of their last match. Strictly, 0 is the average of the era's top 20."))}</th><th class="num">${T("巅峰", "Peak")}</th><th class="num">${T("BWF", "BWF")}${Site.help(bwfHelp)}</th></tr></thead><tbody>${list.map((p, i) => {
         const x = v(p), on = st.picks.includes(p.n), r = bwfOf(st.d, p.n);
         const quiet = LAST - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : "";
         return `<tr class="${on ? "on" : ""}"><td class="rk">${i + 1}</td><td><span class="who"><button class="n" type="button" data-n="${esc(p.n)}" aria-pressed="${on}"><i style="${on ? `background:${col(p.n)}` : ""}"></i>${esc(label(p.n))}</button>${quiet ? `<span class="era">${quiet}</span>` : ""}<a class="det" href="${playerUrl(p.d, p.n)}">${T("球员页", "Page")} ›</a></span></td><td class="num">${signed(Math.round(now(p)))}</td><td class="num">${signed(x.peakRel)}<small class="hide-n">${month(x.peakRelAt)}</small></td><td class="num">${r || `<small>${T("20 名外", "—")}</small>`}</td></tr>`;

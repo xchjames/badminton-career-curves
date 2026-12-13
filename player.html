@@ -194,7 +194,8 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const v = p[opt.base];
   const stat = (k, val, s, id, tip) => `<div class="st"${id ? ` id="${id}"` : ""}${tip ? " data-help-box" : ""}><span>${k}${tip ? Site.help(tip) : ""}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
   // Peak and best two years follow the basis switch; draw() refreshes them.
-  const peakStats = (v) => [stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt), "st-peak", T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。", "How far above the era's top-20 average, in the best month of the career.")), stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2", T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))];
+  const peakStats = (v) => [stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt), "st-peak", (DBL ? T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。", "How far above the era's top-20 average, in the best month of the career.")
+    : T("比世界第六、七名高出多少，取生涯最高的那个月。准确说，0 分是同时代前 20 名的平均水平。", "How far above the world's sixth or seventh best, in the best month of the career. Strictly, 0 is the average of the era's top 20."))), stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2", T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))];
 
   main.innerHTML = `
     <div class="crumb"><a href="curves.html">${T("球员", "Players")}</a>　/　${esc(discName(d))}</div>
