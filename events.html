@@ -172,8 +172,8 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       <p lang="en"><b>Field score</b>: picture a +200 player, about second or third in the world, entering, and work out their chance of the title. The smaller the chance, the harder the edition. Each event is worked out in its own format. The Worlds, the Olympics and the All England are played out on a seeded 32-player draw: the +200 player is seed 2, the top eight sit in their seeded places, the rest are drawn at random, every match goes by the win chances, upsets included, and 400 draws are averaged. Seed 2 usually has to beat the strongest player in the final, so editions with one dominant player come out hard. Olympic group stages are treated the same way: only one player leaves each group, so they play much like a knockout round.</p>
       <p lang="zh-CN">总决赛只有八个人，分两个四人小组打循环，小组前两名进半决赛。+200 的选手顶掉八人里最弱的一个，其余七人随机分组，每种分法都算一遍再平均。小组赛输一场还可能出线，可对手全是前八。四项赛事放在一起排：赛制让冠军更好拿还是更难拿，也算在含金量里。</p>
       <p lang="en">The Finals have only eight players: two round-robin groups of four, the top two of each going into the semi-finals. The +200 player takes the place of the weakest of the eight, the other seven are drawn into groups every possible way, and the chances are averaged. One group loss can still be survived, but every opponent is top-eight. All four events share one scale: a format that makes the title easier or harder to win is part of what it is worth.</p>
-      <p lang="zh-CN"><b>冠军分</b>：冠军赢过的最强四个对手，+200 的选手连赢这四个人的机会。只取四个，是因为总决赛冠军最少赢四场就够了，前面几轮的弱对手本来也影响不大。四项赛事放在一起排。对手打到一半退赛的，算冠军赢了他，卡片上会标出来；没开打的弃权不算。</p>
-      <p lang="en"><b>Champion score</b>: the chance the +200 player beats the four strongest opponents the champion beat. Four, because a Finals champion can need only four wins, and the weak early-round opponents hardly matter anyway. All four events share one scale. An opponent who retired mid-match counts as beaten and is marked on the card; a walkover, never played, does not count.</p>
+      <p lang="zh-CN"><b>冠军分</b>：从冠军实际赢下的比赛中，取对手最强的至多四场，计算 +200 的选手全胜的机会。有效胜场不足四场时只算实际胜场，不补齐。比如 2026 年总决赛男单冠军小组一胜两负，随后连赢两场，合计三胜。四项赛事放在一起排。对手打到一半退赛的，算冠军赢了他，卡片上会标出来；没开打的弃权不算。</p>
+      <p lang="en"><b>Champion score</b>: the chance a +200 player wins up to four of the champion’s toughest wins. If fewer are available we use only those wins. The 2026 men’s Finals champion won three matches, including one group match. All four events share one scale. An opponent who retired mid-match counts as beaten and is marked on the card; a walkover, never played, does not count.</p>
       <p lang="zh-CN"><b>这届打得</b>：看冠军在对手身上拿了多少分。我们先从五万多场双方都有评分曲线的比赛里，算出两人水平差多少时，平均各拿几成分。再反推：冠军这一届拿的分，相当于多高水平的人该拿的。对手越强、冠军拿的分越多，这个水平就越高。高于 +600 算“统治级”，低于 +300 算“赢得艰难”，中间是“稳稳拿下”。所以一路 2 比 0 横扫弱手，不一定是统治级；丢了几局但赢的全是顶尖高手，也可能是。</p>
       <p lang="en"><b>How the champion played</b>: from the points the champion took off their opponents. Over fifty thousand matches between players who both have a curve give the average share of points for each gap in level. Working back, the champion's points in this edition are what a player of some level would take; the stronger the opponents and the more points taken, the higher that level. Above +600 is "Dominant", below +300 "Hard-fought", in between "Solid". So straight-games wins over weak players are not always dominant, and a run that dropped games but beat only the very best can be.</p>
       <p lang="zh-CN">发球得分制和每球得分制各算一遍，所以两个年代可以放在一起比。只算打完了、有比分、对手有评分曲线的比赛。输掉的场次也算，总决赛冠军常在小组赛输一场，这一场会把“这届打得”往下拉，输得越惨、输给的人越弱，拉得越多。不到 3 场的不分档，1980 年代有几届就是这样。</p>
@@ -222,21 +222,26 @@ details.read p { margin: 8px 0; line-height: 1.8; }
 
   // State in the address: #d=WS&v=both&m=pidx&ev=OG&sort=year&sel=OG2016. Defaults are left out.
   const S = { d: "MS", v: "year", m: "idx", ev: "all", sc: "era", sort: "score", sel: null };
-  let picked = /(^|[#&])sel=/.test(location.hash);
   const DEF = { ...S };
-  for (const kv of location.hash.slice(1).split("&")) {
-    const [k, v] = kv.split("=");
-    if (k in S && v) S[k] = decodeURIComponent(v);
-  }
   // Singles and the three doubles events; a doubles entrant is a pair, written "A / B".
   const DISCS = ["MS", "WS", "MD", "WD", "XD"].filter((d) => W[d]);
   const DN = { MS: ["男单", "men's singles", "MEN'S SINGLES"], WS: ["女单", "women's singles", "WOMEN'S SINGLES"], MD: ["男双", "men's doubles", "MEN'S DOUBLES"], WD: ["女双", "women's doubles", "WOMEN'S DOUBLES"], XD: ["混双", "mixed doubles", "MIXED DOUBLES"] };
-  if (!DISCS.includes(S.d)) S.d = "MS";
   const DBL = () => Site.DOUBLES.has(S.d);
-  if (!["idx", "pidx"].includes(S.m)) S.m = "idx";
-  if (!["year", "both"].includes(S.v)) S.v = "year";
-  if (!["all", "WC", "OG", "AE", "FIN"].includes(S.ev)) S.ev = "all";
-  if (!["era", "all"].includes(S.sc)) S.sc = "era";
+  let picked;
+  function readHash() {
+    Object.assign(S, DEF);
+    const h = new URLSearchParams(location.hash.slice(1));
+    picked = h.has("sel");
+    for (const key of Object.keys(DEF)) if (h.get(key)) S[key] = h.get(key);
+    if (!["year", "score"].includes(S.sort)) S.sort = DEF.sort;
+    if (!DISCS.includes(S.d)) S.d = "MS";
+    if (!["idx", "pidx"].includes(S.m)) S.m = "idx";
+    if (!["year", "both"].includes(S.v)) S.v = "year";
+    if (!["all", "WC", "OG", "AE", "FIN"].includes(S.ev)) S.ev = "all";
+    if (!["era", "all"].includes(S.sc)) S.sc = "era";
+  }
+  readHash();
+  window.addEventListener("hashchange", () => { readHash(); render(); });
   // Field score (midx: each event in its real format, all four on one scale) and champion
   // score (rpidx), both by rank (0 the easiest edition, 100 the hardest, evenly between), within each scoring era or over all years (the ...All keys). The page
   // reads r.idx and r.pidx, set here from the choice.
@@ -486,7 +491,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     // Doubles count pairs: "对" where singles say "人".
     const U = dbl ? "对" : "人", Un = (k) => T(`${k} ${U}`, `${k} ${dbl ? (k === 1 ? "pair" : "pairs") : (k === 1 ? "player" : "players")}`);
     // The champion's level in this edition, in three bands (see "How it is worked out").
-    const tier = (x) => x === null || x === undefined ? `<dd class="tier-na">${T("比分不够，不分档", "Too few scores")}</dd>`
+    const tier = (x) => r.format === "sideout-9" ? `<dd class="tier-na">${T("9 分制不分档", "Not graded for 9-point play")}</dd>` : r.format === "sideout-7" ? `<dd class="tier-na">${T("7 分制不分档", "Not graded for 7-point play")}</dd>` : x === null || x === undefined ? `<dd class="tier-na">${T("比分不够，不分档", "Too few scores")}</dd>`
       : x >= 600 ? `<dd class="tier-hi">${T("统治级", "Dominant")}</dd>`
       : x < 300 ? `<dd class="tier-lo">${T("赢得艰难", "Hard-fought")}</dd>` : `<dd>${T("稳稳拿下", "Solid")}</dd>`;
     let h = `<h2>${T("这一届", "THIS EDITION")}</h2><h3>${icon(r.ev)}${ey(r)} ${esc(evName(r.ev))}</h3><p class="host">${esc(host(r))} · ${disc} · ${T(`${r.n} ${U}参赛`, `${r.n} ${dbl ? "pairs" : "entrants"}`)}</p>`;
@@ -535,6 +540,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       `<div><dt>${T("冠军赛前水平", "Champion going in")}</dt><dd>${lv(r.champLv)}</dd></div>` +
       `<div data-help-box><dt>${T("这届打得", "How the champion played")}${Site.help(T(`看冠军在对手身上拿了多少分，折算成多高水平的${dbl ? "组合" : "人"}才拿得到。输掉的场次也算。高于 +600 算统治级，低于 +300 算赢得艰难，中间是稳稳拿下。`, `The points the champion won off these opponents, turned into the level a ${dbl ? "pair" : "player"} would need to win that many. Lost matches count too. Above +600 is dominant, below +300 hard-fought, in between solid.`))}</dt>${tier(r.perf)}</div>` +
       (r.pidx === null ? "" : `<div class="wide" data-help-box><dt>${T(`+${ref} 的${who2}连赢这 ${k} ${U}`, `A +${ref} ${who2} beats all ${k}`)}${Site.help(pathTip)}</dt><dd>${pct(r.path)}</dd></div>`) + `</dl>`;
+    if (k < N && r.pidx !== null) post += `<p class="note">${T(`本届冠军分只计 ${k} 场胜利，比较时请留意胜场数。`, `Only ${k} wins counted toward this champion score.`)}</p>`;
     post += `<h5>${T("冠军一路赢了", "The champion beat")}</h5><ol class="rows">` +
       r.beat.map(([n, x, c, ret], i) => `<li class="${hard.has(i) && !few ? "hard" : ""}"><span class="r">${esc(rd(c))}</span><span>${who(n)}${ret ? `<span class="tag">${T("对手退赛", "retired")}</span>` : ""}<span class="gs">${sc[i] ? esc(sc[i].replace(/ /g, "　")) : T("比分缺", "no score")}</span></span><span class="v">${lv(x)}</span></li>`).join("") + `</ol>` +
       (few ? "" : `<p class="note">${T(`加粗的 ${N} ${dbl ? "对" : "个"}最强，冠军分只算${she ? "她们" : "他们"}。`, `The ${N} in bold are the strongest; the champion score counts only them.`)}</p>`) +
@@ -542,7 +548,9 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       // champion played", not in the champion score.
       ((r.lost || []).length ? `<h5>${T("冠军输过", "The champion lost to")}</h5><ol class="rows">` +
         r.lost.map(([n, x, c, g]) => `<li><span class="r">${esc(rd(c))}</span><span>${who(n)}<span class="gs">${g ? esc(g.replace(/ /g, "　")) : ""}</span></span><span class="v">${lv(x)}</span></li>`).join("") + `</ol>` : "") +
-      (r.sideout ? `<p class="note">${T(`这一届还是旧的发球得分制，每局 15 分${S.d === "WS" ? "（女单 11 分）" : ""}，比分通常比现在悬殊。“这届打得”已经按各自的赛制换算过，可以和改制以后的直接比。`, `Played under the old side-out scoring, ${S.d === "WS" ? "11 points a game in women's singles" : "15 points a game"}, which gives wider scores than today's. \"How the champion played\" is worked out for each scoring system, so it compares across the change.`)}</p>` : "") + `</section>`;
+      (r.format === "sideout-9" ? `<p class="note">${T("本届试行发球得分制，每局 9 分，五局三胜。生涯评分只计胜负，本届不按局分评表现。","Best of five to 9, side-out scoring. Only results count toward career ratings. No points-based grade is shown.")}</p>`
+      : r.format === "sideout-7" ? `<p class="note">${T("本届采用 7 分五局三胜、发球得分制。部分史料只列前三局，生涯评分只计胜负，本届不按局分评表现。","Best of five to 7, side-out scoring. Some sources list only three games. Results count, but no points-based performance grade is shown.")}</p>`
+      : r.sideout ? `<p class="note">${T(`本届采用发球得分制，通常每局 ${r.format === "sideout-11" ? 11 : 15} 分。生涯评分只计胜负。`, `Side-out scoring, normally to ${r.format === "sideout-11" ? 11 : 15}. Career ratings use match results only.`)}</p>` : "") + `</section>`;
     h += `<div class="halves">${pre}${post}</div>`;
     el.innerHTML = h;
   }
