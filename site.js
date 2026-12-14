@@ -80,6 +80,23 @@
       if (u.href === location.href) location.reload(); else location.replace(u);
     };
     wireSearch(document.getElementById("q"), document.getElementById("hits"));
+    // On a phone the sections leave the top bar (only search fits there) and sit in a bar
+    // fixed to the bottom of the screen, so any page is one tap from any other.
+    const icons = {
+      players: '<path d="M3 20h18M5 16l4-5 4 3 6-8"/>',
+      events: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
+      simulate: '<path d="M9 13 7 4l3 2 2-3 2 3 3-2-2 9zM9 13h6v2a3 3 0 0 1-6 0z"/>',
+      method: '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>',
+    };
+    let tabs = document.getElementById("tabbar");
+    if (!tabs) {
+      tabs = document.createElement("nav");
+      tabs.id = "tabbar";
+      tabs.className = "tabbar";
+      document.body.appendChild(tabs);
+    }
+    tabs.setAttribute("aria-label", T("栏目", "Sections"));
+    tabs.innerHTML = items.map(([id, href, zh, en]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[id]}</svg><span>${T(zh, en)}</span></a>`).join("");
   }
 
   const key = (s) => String(s).toLowerCase().replace(/[\s\-.'’]/g, "");

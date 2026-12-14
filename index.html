@@ -131,8 +131,8 @@ section.blk { margin-top: 56px; }
   Site.footer();
   $("kick").textContent = T("1980 — 2026 · 单打 · 双打", "1980 — 2026 · SINGLES AND DOUBLES");
   $("h1").innerHTML = T("单打、双打，<br>每名球员一条生涯曲线", "Singles and doubles: one career curve for every player");
-  $("lede").textContent = T("用 1980 年以来的比赛结果，给每名球员每个月算一个评分，再跟同时代的顶尖球员比，单打的 0 分大约是当时世界第六、七名的水平。单打有一千多人，双打有一千六百多人，另有一千五百多对组合。球员打满 30 场、组合打满 20 场才收进来。不同年代的人，可以放在一张图上看。",
-    "From results since 1980, every player gets a rating each month, measured against the best of the time; in singles, 0 is about the level of the world's sixth or seventh best. There are over a thousand singles players, more than 1,600 doubles players and over 1,500 doubles pairs. Players need 30 matches, pairs 20. Players from different decades fit on one chart.");
+  $("lede").textContent = T("用 1980 年以来的比赛结果，给每名球员每个月算一个评分，再跟同时代的顶尖球员比，单打的 0 分大约是当时世界第八到十名的水平。单打有一千多人，双打有一千七百多人，另有一千六百多对组合。球员打满 30 场、组合打满 20 场才收进来。不同年代的人，可以放在一张图上看。",
+    "From results since 1980, every player gets a rating each month, measured against the best of the time; in singles, 0 is about the level of the world's eighth to tenth best. There are over a thousand singles players, more than 1,700 doubles players and over 1,600 doubles pairs. Players need 30 matches, pairs 20. Players from different decades fit on one chart.");
   $("bq").placeholder = T("输入球员名字，中文英文都行", "Type a player's name");
   $("bq").setAttribute("aria-label", T("搜球员", "Find a player"));
   $("go").textContent = T("查看", "Go");
@@ -191,7 +191,7 @@ section.blk { margin-top: 56px; }
     svg.setAttribute("aria-label", T("林丹、李宗伟、安赛龙、桃田贤斗的生涯曲线", "Career curves of Lin Dan, Lee Chong Wei, Viktor Axelsen and Kento Momota"));
     svg.innerHTML = s;
     const bn = HB === "w" ? T("按胜负", "by results") : T("按回合", "by rallies");
-    $("herocap").textContent = T(`图 1　四位男单名将的生涯，${bn}，每年平均。0 分大约是当时的世界第六、七名。点名字看球员页。`, `Figure 1. Four men's singles greats, ${bn}, yearly averages; 0 is about the world's sixth or seventh best of the time. Click a name for the player page.`);
+    $("herocap").textContent = T(`图 1　四位男单名将的生涯，${bn}，每年平均。0 分大约是当时的世界第八到十名。点名字看球员页。`, `Figure 1. Four men's singles greats, ${bn}, yearly averages; 0 is about the world's eighth to tenth best of the time. Click a name for the player page.`);
     $("hseg").setAttribute("aria-label", T("算法", "Basis"));
     $("hseg").innerHTML = [["r", T("按回合", "By rallies")], ["w", T("按胜负", "By results")]].map(([k, t]) => `<button type="button" data-b="${k}" aria-pressed="${HB === k}">${t}</button>`).join("");
   }
@@ -245,7 +245,7 @@ section.blk { margin-top: 56px; }
     const now = (d) => index.filter((p) => p.d === d && mi(p.last) >= cut).sort((a, b) => V(b).now - V(a).now).slice(0, 10);
     const bwf = (p) => { const x = ((BWF && BWF[p.d]) || []).find((y) => y.n === p.n); return x ? T(`BWF 第 ${x.r}`, `BWF No. ${x.r}`) : ""; };
     const quiet = (p) => [bwf(p), mi(latest) - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : ""].filter(Boolean).join(T("，", ", "));
-    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${tag}${Site.help(T(`分数是比当月世界第六、七名高出多少（准确说，0 分是前 20 名的平均水平）；小曲线是近十年每年的平均。${BWF ? `BWF 排名是 ${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日的世界排名（维基百科，只有前 20），按过去 52 周的积分排，和这里的顺序不一样，只作参考。` : ""}`, `The score is how far above that month's sixth or seventh best player in the world (strictly, 0 is the top-20 average); the small line is the yearly average over the last ten years.${BWF ? ` The BWF rank is the world ranking of ${BWF.asOf} (Wikipedia, top 20 only), by points over the last 52 weeks, so its order differs; take it as a reference.` : ""}`))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
+    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${tag}${Site.help(T(`分数是比当月世界第八到十名高出多少（准确说，0 分是前 20 名的平均水平）；小曲线是近十年每年的平均。${BWF ? `BWF 排名是 ${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日的世界排名（维基百科，只有前 20），按过去 52 周的积分排，和这里的顺序不一样，只作参考。` : ""}`, `The score is how far above that month's eighth to tenth best player in the world (strictly, 0 is the top-20 average); the small line is the yearly average over the last ten years.${BWF ? ` The BWF rank is the world ranking of ${BWF.asOf} (Wikipedia, top 20 only), by points over the last 52 weeks, so its order differs; take it as a reference.` : ""}`))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
       <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(V(p).now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
     const best = (d) => index.filter((p) => p.d === d).sort((a, b) => V(b).peak - V(a).peak).slice(0, 10);
     const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}${HB === "w" ? "&base=result" : ""}`;

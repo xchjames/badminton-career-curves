@@ -39,4 +39,8 @@ main .seg button { border-radius: 0; }
   main.wrap { padding-top: 16px; }
   main.wrap h1 { font-size: 30px; }
   main.wrap .lede { font-size: 14px; }
+  /* The simulator's own button bar sits on top of the site's sections bar (site.css),
+     which already keeps the home indicator clear. */
+  .dock { bottom: calc(57px + env(safe-area-inset-bottom, 0px)); padding-bottom: 10px; }
+  body.has-dock .wrap { padding-bottom: 80px; }
 }
