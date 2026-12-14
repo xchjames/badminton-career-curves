@@ -462,23 +462,23 @@ details.read li { margin: 6px 0; }
   // --- How to read, leaderboard ---
   function readNotes() {
   const DBL = isD() ? (EN ? [
-    "A pair's curve is the average of the two players' ratings, drawn only for months they played together, measured against the top 20 pairs of that month.",
-    "A player's curve starts from the pair he or she played with most that month, then adds half of the gap between the two partners. When a pair almost never split up, that half is cut down, since the results cannot tell the two apart.",
+    "A pair’s curve averages both players’ ratings in the months they competed together. The reference level is the smoothed average of the era’s top 20 pairs.",
+    "A player’s curve accounts for every partner that month, weighted by matches played together. Smoothing the effect of partner changes keeps a brief partnership from dominating the curve.",
     "Doubles have one rating, so there is no by-rallies / by-results switch. Players can be laid out by age; pairs cannot.",
   ] : [
-    "组合曲线取两人评分的平均，只画两人一起打的月份，再跟当月前 20 对组合的平均比。",
-    "个人曲线从他（她）当月主要搭档的这对组合出发，再加上两人差距的一半（比搭档弱就减）。两人几乎不拆开打的，比分分不清谁强，这一半会打折。",
+    "组合曲线取两人评分的平均，只画两人一起参赛的月份。比较基准是同时代前 20 对组合的平均分，经过跨月平滑。",
+    "个人曲线按合作场数计入当月每位搭档的影响。换搭档时，这部分影响会在相邻月份之间平滑过渡，减少临时组队造成的突变。",
     "双打只有一套评分，没有“按回合 / 按胜负”之分。个人可以按年龄看，组合不行。",
   ]) : [];
   $("read").innerHTML = `<summary>${T("怎么看这张图", "How to read this chart")}</summary><ol>${DBL.concat(EN ? [
-    isD() ? "The vertical axis is how far a player sits above or below that month's top-20 average. At 0 a player is exactly that average; +200 means about a 76% chance of beating it."
+    isD() ? "On the relative scale, 0 represents the smoothed top-20 pair average. A score of +200 corresponds to about a 76% chance against that level."
       : "0 on the vertical axis is about the level of that month's eighth to tenth best player in the world; +200 means about a 76% chance of beating that level.",
     "The solid line looks back with hindsight and also uses later matches. Turn on the live rating for a dashed line built only from matches played so far.",
     "Hatching is the uncertainty, one standard deviation either way. It widens when a player has few matches and near the start and end of a career. A break in a line means more than a year without a match.",
     "Results before 2007 come from Wikipedia and count wins and losses only; the pale hatched background marks them.",
     "Switch the axis to age to see what level players of different eras reached at the same age. Players without a birth date are left out.",
   ] : [
-    isD() ? "纵轴是比当月前 20 名的平均水平高或低多少分。0 就是这个平均水平，+200 大约对这个平均水平有 76% 的胜率。"
+    isD() ? "相对评分的 0 分代表平滑后的前 20 对组合平均水平。高出 200 分，对这个水平的胜率约为 76%。"
       : "纵轴的 0 分大约是当月世界第八到十名的水平，+200 大约对这个水平有 76% 的胜率。",
     "实线是事后回看的评分，用上了后来的比赛。打开“实时评分”会多一条虚线，只用当时已经打完的比赛。",
     "斜线是不确定范围，上下各一个标准差。比赛少的时候、生涯刚开始和快结束的时候会变宽。线断开，是一年以上没有比赛。",
