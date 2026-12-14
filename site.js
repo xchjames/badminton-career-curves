@@ -5,7 +5,7 @@
   const BASE = new URL(".", document.currentScript.src).href;
   const url = (path) => new URL(path, BASE).href;
   // Pages not rebuilt yet still live on the old page (classic.html).
-  const LINKS = { players: "curves.html", events: "events.html", simulate: "simulate.html", method: "method.html" };
+  const LINKS = { home: "index.html", players: "players.html", compare: "curves.html", events: "events.html", simulate: "simulate.html", method: "method.html" };
   const EN = document.documentElement.lang === "en";
   const T = (zh, en) => (EN ? en : zh);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -29,14 +29,17 @@
   const profiles = new Map();
   const profile = (d, n) => profiles.get(d + ":" + n);
   const ready = Promise.all([load("players-index.json"), load("names-zh.json").catch(() => ({})),
-    load("profiles.json").catch(() => []), load("doubles-index.json").catch(() => [])]).then(([rows, zh, people, doubles]) => {
+    load("profiles.json"), load("doubles-index.json")]).then(([rows, zh, people, doubles]) => {
     index = rows;
     zhNames = zh;
     dindex = doubles;
     const available = new Set(rows.concat(doubles).map(p => p.d + ":" + p.n));
     for (const person of people) {
-      const keys = person.events.map(([d,n]) => d + ":" + n);
-      if (keys.every(k => available.has(k))) keys.forEach(k => profiles.set(k, person));
+      const keys = person.events.concat(person.alternate || []).map(([d,n]) => d + ":" + n);
+      for (const k of keys) {
+        if (!available.has(k) || profiles.has(k)) throw new Error("Invalid player link: " + k);
+        profiles.set(k, person);
+      }
     }
     return rows;
   });
@@ -69,18 +72,21 @@
   // Where this copy of the site lives, for the mark on charts and saved images.
   const home = () => {
     const b = new URL(BASE);
+    if (b.protocol === "file:") return T("羽毛球生涯曲线", "Badminton Career Curves");
     return `${b.host}${b.pathname.replace(/\/$/, "")}`;
   };
 
   function header(page) {
-    const items = [["players", "球员", "Players"], ["events", "大赛", "Big titles"], ["simulate", "比赛模拟", "Simulator"], ["method", "方法", "Method"]].map(([id, zh, en]) => [id, url(LINKS[id]), zh, en]);
-    const nav = items.map(([id, href, zh, en]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ""}>${T(zh, en)}</a>`).join("");
+    const section = page === "directory" ? "players" : page;
+    const items = [["home", "首页", "Home"], ["players", "球员", "Players"], ["compare", "曲线对比", "Compare"], ["events", "大赛", "Majors"], ["simulate", "单打模拟", "Simulator"], ["method", "方法", "Method"]].map(([id, zh, en]) => [id, url(LINKS[id]), zh, en]);
+    const nav = items.map(([id, href, zh, en]) => `<a href="${href}"${id === section ? ' aria-current="page"' : ""}>${T(zh, en)}</a>`).join("");
     const top = document.getElementById("top");
     top.className = "bar";
-    top.innerHTML = `<div class="wrap"><a class="logo" href="${url("index.html")}"><span class="cork" aria-hidden="true"></span>${T("羽毛球生涯曲线", "Badminton Career Curves")}</a>
+    top.innerHTML = `<div class="wrap"><a class="logo" href="${url("index.html")}"><svg viewBox="0 0 32 32" class="bird" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><g transform="rotate(34 16 16)"><path d="M11 21 5 4l5 2 3-4 3 4 3-4 3 4 5-2-6 17zM10 6l4 15M22 6l-4 15M9 14h14"/><path d="M11 24h10a5 5 0 0 1-10 0" stroke="none" fill="var(--cork)"/></g></svg>${T("羽毛球生涯曲线", "Badminton Career Curves")}</a>
       <nav class="nav" aria-label="${T("栏目", "Sections")}">${nav}</nav>
-      <div class="search" role="search"><input id="q" type="search" autocomplete="off" placeholder="${matchMedia("(max-width: 760px)").matches ? T("搜球员", "Find a player") : T("搜球员：中文或英文名", "Find a player")}" aria-label="${T("搜球员", "Find a player")}"><ul class="hits" id="hits" hidden></ul></div>
+      <div class="search" role="search"><input id="q" type="search" autocomplete="off" placeholder="${matchMedia("(max-width: 760px)").matches ? T("搜球员", "Search") : T("搜索球员", "Find a player")}" aria-label="${T("搜球员", "Find a player")}"><ul class="hits" id="hits" hidden></ul></div>
       <button class="langbtn" id="lang" type="button" aria-label="${T("切换到英文", "Switch to Chinese")}">${T("EN", "中文")}</button></div>`;
+    if (page === "home" || page === "directory") top.querySelector(".search").remove();
     document.getElementById("lang").onclick = () => {
       try { localStorage.setItem("lang", EN ? "zh" : "en"); } catch (e) {}
       const u = new URL(location.href);
@@ -88,11 +94,13 @@
       // Same address apart from the #part: replace() would only jump within the page, so reload.
       if (u.href === location.href) location.reload(); else location.replace(u);
     };
-    wireSearch(document.getElementById("q"), document.getElementById("hits"));
+    if (document.getElementById("q")) wireSearch(document.getElementById("q"), document.getElementById("hits"));
     // On a phone the sections leave the top bar (only search fits there) and sit in a bar
     // fixed to the bottom of the screen, so any page is one tap from any other.
     const icons = {
-      players: '<path d="M3 20h18M5 16l4-5 4 3 6-8"/>',
+      home: '<path d="M3 10l9-7 9 7v11h-7v-7h-4v7H3z"/>',
+      players: '<circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2"/>',
+      compare: '<path d="M3 20h18M5 16l4-5 4 3 6-8"/>',
       events: '<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/>',
       simulate: '<path d="M9 13 7 4l3 2 2-3 2 3 3-2-2 9zM9 13h6v2a3 3 0 0 1-6 0z"/>',
       method: '<path d="M4 5a2 2 0 0 1 2-2h5v17H6a2 2 0 0 0-2 2zM20 5a2 2 0 0 0-2-2h-5v17h5a2 2 0 0 1 2 2z"/>',
@@ -105,17 +113,30 @@
       document.body.appendChild(tabs);
     }
     tabs.setAttribute("aria-label", T("栏目", "Sections"));
-    tabs.innerHTML = items.map(([id, href, zh, en]) => `<a href="${href}"${id === page ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[id]}</svg><span>${T(zh, en)}</span></a>`).join("");
+    const compact = { compare: T("对比","Compare"), simulate: T("模拟","Sim") };
+    tabs.innerHTML = items.map(([id, href, zh, en]) => `<a href="${href}"${id === section ? ' aria-current="page"' : ""}><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[id]}</svg><span>${compact[id] || T(zh, en)}</span></a>`).join("");
   }
 
-  const key = (s) => String(s).toLowerCase().replace(/[\s\-.'’]/g, "");
+  const key = (s) => String(s).toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replace(/[\s\-.'’]/g, "");
+  // Non-display spellings stay searchable without becoming player identities.
+  const searchAliases = new Map([
+    ["XU Wen Jing", ["徐文静","徐文靜"]],
+    ["SUN Chao", ["孫超"]],
+    ["YOO Chae Ran", ["Yoo Hae Won","柳海媛","유채란","유해원"]],
+    ["Yong JIN", ["陈勇","真龍","진용"]],
+    ["Kim Ji-hyun", ["金志贤","金智贤"]],
+    ["ZHANG Wei", ["张伟"]],
+    ["Huang Nanyan", ["黄南燕"]]
+  ]);
+  const matchesAlias = (n,q) => Boolean(q) && searchAliases.get(n)?.some(a=>key(a).includes(q));
   function find(q, limit = 8, group = true) {
     const k = key(q);
     if (!k || !index) return [];
     const hits = [];
+    const words = q.trim().split(/\s+/).map(key).filter(Boolean);
     for (const p of dindex ? index.concat(dindex) : index) {
-      const en = key(p.n), zh = p.zh || "";
-      const score = en === k || zh === q.trim() ? 0 : en.startsWith(k) || zh.startsWith(q.trim()) ? 1 : en.includes(k) || (zh && zh.includes(q.trim())) ? 2 : -1;
+      const en = key(p.n), zh = p.zh || zhOf(p.n);
+      const score = en === k || zh === q.trim() || matchesAlias(p.n,k) ? 0 : en.startsWith(k) || zh.startsWith(q.trim()) ? 1 : en.includes(k) || (zh && zh.includes(q.trim())) ? 2 : words.length > 1 && words.every(w=>p.n.split(/[\s-]+/).some(part=>key(part)===w)) ? 3 : -1;
       if (score >= 0) hits.push([score, -p.peak, p]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -131,29 +152,59 @@
   }
 
   const shortDisc = d => EN ? d : ({MS:"男单",WS:"女单",MD:"男双",WD:"女双",XD:"混双"})[d];
+  // Index rows stay project-specific. Display and navigation both use the
+  // primary record, even when a different spelling matched the query.
+  const personName = p => profile(p.d,p.n)?.events[0][1] || p.n;
+  const eventList = p => profile(p.d,p.n)?.events || [[p.d,p.n]];
+  const personDetails = p => {
+    const n = personName(p);
+    const alt = EN ? zhOf(n) : zhOf(n) && dn(n).replace(/^\.\s*/,"");
+    const other = profile(p.d,p.n)?.alternate?.[0]?.[1];
+    return [alt, other && dn(other), association.get(n)].filter(Boolean).join(" · ");
+  };
+  // Identical Chinese labels with distinct people (or conflicting source data).
+  // Codes describe the team recorded in the results, not citizenship.
+  const association = new Map([
+    ["Rasmus Wengberg","SWE"], ["Emma WENGBERG","SWE"],
+    ["Kai Wun TEE","MAS"], ["CHENG Kai Wen","TPE"],
+    ["Hsuan-Yu Wendy CHEN","AUS"], ["Yu Hsuan CHEN","TPE"]
+  ]);
   function profileUrl(p) {
     const person = profile(p.d,p.n);
-    return person ? playerUrl(...person.events[0]) + "&view=all" : playerUrl(p.d,p.n);
+    return playerUrl(...eventList(p)[0]) + (person?.events.length > 1 ? "&view=all" : "");
   }
 
-  // Pages may replace this: the compare page adds the player to the chart instead.
-  const site = { profile, profileUrl, shortDisc, onPick: (p) => { location.href = profileUrl(p); } };
+  // Global searches always open the player profile.
+  const site = { matchesAlias, profile, profileUrl, personName, personDetails, eventList, shortDisc, onPick: (p) => { location.href = profileUrl(p); } };
 
   function wireSearch(input, list) {
     let hits = [], at = 0;
     const show = () => {
-      list.hidden = !hits.length;
+      list.hidden = !input.value.trim();
+      if (!hits.length) {
+        list.innerHTML = `<li class="nohit" role="status">${T("未找到球员，请试试姓氏或英文名", "No matches. Try a family name or a different spelling.")}</li>`;
+        return;
+      }
       list.innerHTML = hits.map((p, i) => {
         const person = profile(p.d,p.n);
+        const detail = personDetails(p);
         const meta = person ? person.events.map(([d]) => `<b class="event-tag" title="${esc(discName(d))}">${shortDisc(d)}</b>`).join("")
           : `${esc(discName(p.d))} · ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}`;
-        return `<li><a href="${profileUrl(p)}" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && p.zh ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small class="event-tags">${meta}</small></a></li>`;
+        return `<li><a href="${profileUrl(p)}" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(personName(p)))}${detail ? ` <small>${esc(detail)}</small>` : ""}</span><small class="event-tags">${meta}</small></a></li>`;
       }).join("");
     };
-    const refresh = () => ready.then(() => { hits = find(input.value); at = 0; show(); });
+    const refresh = () => ready.then(() => {
+      if (document.activeElement === input) { hits = find(input.value); at = 0; show(); }
+    }).catch(() => {
+      hits = [];
+      list.hidden = !input.value.trim();
+      list.innerHTML = '<li class="nohit" role="status">' + T("球员名录加载失败，请刷新重试。","Player directory unavailable. Please reload.") + '</li>';
+    });
     input.addEventListener("input", refresh);
+    input.addEventListener("focus", refresh);
     input.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); e.preventDefault(); }
+      if (e.isComposing || e.keyCode === 229) return;
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); list.querySelector(".on")?.scrollIntoView({block:"nearest"}); e.preventDefault(); }
       else if (e.key === "Enter" && hits[at]) { e.preventDefault(); list.hidden = true; input.value = ""; site.onPick(hits[at]); }
       else if (e.key === "Escape") { list.hidden = true; }
     });
@@ -164,7 +215,10 @@
       list.hidden = true; input.value = "";
       site.onPick(hits[+a.dataset.i]);
     });
-    input.addEventListener("blur", () => setTimeout(() => { list.hidden = true; }, 150));
+    input.parentElement.addEventListener("focusout", e => {
+      if (!input.parentElement.contains(e.relatedTarget)) list.hidden = true;
+    });
+    list.addEventListener("mousedown", e => e.preventDefault());
   }
 
   function footer() {
@@ -173,7 +227,7 @@
     const c = window.SITE_CONFIG || {};
     const credit = T(c.creditZh, c.creditEn);
     f.className = "foot";
-    f.innerHTML = `<div class="wrap">${credit ? `${esc(credit)} · ` : ""}${T("赛果来自 BWF 顶级赛事，2007 年以前从维基百科补录。", "Results from BWF top-level events; before 2007 added from Wikipedia.")} <a href="${url(LINKS.method)}">${T("怎么算的", "How it works")}</a></div>`;
+    f.innerHTML = `<div class="wrap">${credit ? `${esc(credit)} · ` : ""}${T("赛果主要来自 BWF 赛事记录和维基百科。", "Results come mainly from BWF event records and Wikipedia.")} <a href="${url(LINKS.method)}">${T("怎么算的", "How it works")}</a></div>`;
   }
 
   async function copyLink(btn) {

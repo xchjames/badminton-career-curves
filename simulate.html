@@ -656,7 +656,7 @@ details.notes .lede { color: var(--fg); }
     var text = searchEl.value.trim().toLowerCase();
     if (!text) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); return; }
     suggItems = candidates().filter(function (c) {
-      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || (ZH[c.n] || "").indexOf(text) >= 0 || c.c.toLowerCase() === text);
+      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || (ZH[c.n] || "").indexOf(text) >= 0 || Site.matchesAlias(c.n,text) || c.c.toLowerCase() === text);
     }).slice(0, 12);
     suggIndex = suggItems.length ? 0 : -1;
     var none = cross() ? (S.career ? "没有匹配的球员（只收打过至少 30 场的）" : "正在读取生涯数据…") : "这个月份没有匹配的球员";

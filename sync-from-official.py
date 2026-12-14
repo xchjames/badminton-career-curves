@@ -29,7 +29,8 @@ Experiments kept here on top of the official page:
   sim-data.json,     badminton-singles-ratings/site (sim-draws.json is built there
   sim-meet.json,     by build-sim-draws.py, the other two by build-sim-data.py).
   sim-draws.json     It carries the same switch.
-  site-v2 pages      the redesign (index.html, player.html, curves.html, events.html, method.html,
+  method.html        maintained here for the experimental rankings and doubles curves.
+  site-v2 pages      the redesign (index.html, player.html, curves.html, events.html,
                      site.css, site.js, ...), copied from
                      badminton-singles-ratings/site-v2, with names-zh.json and
                      players-index.json from its site/ (build-site-index.py).
@@ -140,7 +141,7 @@ if V2.is_dir():
     v2.append("classic.html")
     for path in sorted(V2.rglob("*")):
         rel = path.relative_to(V2).as_posix()
-        if not path.is_file() or rel == "site-config.js":
+        if not path.is_file() or rel in {"site-config.js", "method.html"}:
             continue
         text = path.read_bytes()
         if b"badminton-analysis" in text:

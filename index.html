@@ -32,236 +32,38 @@
 })();
 </script>
 <link rel="stylesheet" href="site.css">
-<style>
-.hero { display: grid; grid-template-columns: minmax(0, 560px) minmax(0, 1fr); gap: 64px; align-items: center; padding: 64px 0 56px; }
-.hero h1 { font-size: 46px; font-weight: 800; line-height: 1.25; margin-top: 14px; }
-.hero .lede { font-size: 17px; color: var(--ink); opacity: 0.85; margin: 18px 0 0; max-width: 34em; }
-.big { position: relative; margin-top: 30px; }
-.big input { width: 100%; height: 56px; border: 1.5px solid var(--thread); border-radius: 28px; background: var(--bg); color: var(--ink); padding: 0 120px 0 24px; font: 17px var(--sans); }
-.big input::placeholder { color: var(--muted); }
-.big .go { position: absolute; right: 8px; top: 8px; height: 40px; padding: 0 22px; border: 0; border-radius: 20px; background: var(--thread); color: var(--bg); font-weight: 800; font-size: 15px; cursor: pointer; }
-.big .hits { top: 62px; }
-.pop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; font-size: 14px; color: var(--muted); }
-.pop a { display: inline-flex; align-items: center; min-height: 34px; padding: 0 14px; border-radius: 17px; background: var(--bg-soft); color: var(--ink); font-size: 15px; }
-.pop a:hover { text-decoration: none; color: var(--thread); }
-.facts { display: flex; gap: 44px; margin-top: 30px; padding-top: 18px; border-top: 3px double var(--thread); }
-.facts b { display: block; font-size: 30px; font-weight: 800; color: var(--thread); line-height: 1.1; }
-.facts span { font-size: 13px; color: var(--muted); }
-.hero figure { margin: 0; position: relative; }
-.chart { display: block; width: 100%; height: auto; }
-#hero { touch-action: pan-y; cursor: crosshair; }
-.hseg { margin-bottom: 10px; }
-.tip { position: absolute; z-index: 5; pointer-events: none; background: var(--bg); border: 1px solid var(--line); padding: 8px 12px; font-size: 13px; min-width: 150px; box-shadow: 0 6px 18px rgb(0 0 0 / 0.08); }
-.tip .when { color: var(--muted); margin-bottom: 4px; }
-.tip .g { display: grid; grid-template-columns: auto auto; gap: 2px 14px; align-items: baseline; }
-.tip .g span { display: flex; align-items: center; gap: 6px; }
-.tip i { width: 12px; height: 3px; border-radius: 2px; }
-.tip b { text-align: right; }
-.chart a text { cursor: pointer; }
-section.blk { margin-top: 56px; }
-.blk > h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding-bottom: 8px; border-bottom: 3px double var(--thread); }
-.blk > h2 span:first-child { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; }
-.blk > h2 a, .blk > h2 small { font-size: 14px; font-weight: 400; letter-spacing: 0; }
-.blk > h2 small { color: var(--muted); }
-.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 64px; }
-.cols h3 { font-size: 15px; font-weight: 800; margin: 18px 0 6px; }
-.rank { list-style: none; margin: 0; padding: 0; }
-.rank li { border-bottom: 1px solid var(--line); }
-.rank a { display: grid; grid-template-columns: 2em minmax(0, 1fr) auto 84px; align-items: center; gap: 12px; padding: 9px 2px; color: var(--ink); }
-.rank a:hover { text-decoration: none; background: var(--bg-soft); }
-.rank .rk { color: var(--muted); font-size: 14px; }
-.rank .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rank .nm b { font-size: 17px; }
-.rank .nm small { color: var(--muted); font-size: 12px; margin-left: 8px; }
-.rank .v { font-weight: 800; font-size: 17px; color: var(--thread); text-align: right; }
-.rank .spark { width: 84px; height: 24px; display: block; }
-.rank .when { display: block; font-size: 12px; color: var(--muted); }
-.note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
-.doors { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0 40px; }
-.doors a { display: block; padding: 20px 0 6px; color: var(--ink); }
-.doors a:hover { text-decoration: none; }
-.doors b { font-size: 20px; font-weight: 800; }
-.doors a:hover b { color: var(--thread); }
-.doors p { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
-@media (max-width: 1000px) {
-  .hero { grid-template-columns: 1fr; gap: 28px; padding: 28px 0 8px; }
-}
-@media (max-width: 760px) {
-  .hero h1 { font-size: 32px; }
-  .hero .lede { font-size: 15px; }
-  .big input { height: 52px; padding-right: 96px; font-size: 16px; }
-  .big .go { height: 36px; padding: 0 16px; }
-  .pop a { min-height: 44px; }
-  .facts { gap: 28px; }
-  .facts b { font-size: 24px; }
-  section.blk { margin-top: 40px; }
-  .cols { grid-template-columns: 1fr; }
-  .rank a { grid-template-columns: 1.6em minmax(0, 1fr) auto 64px; gap: 8px; min-height: 48px; }
-  .rank .spark { width: 64px; }
-  .doors { grid-template-columns: 1fr; }
-}
-</style>
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
 <header id="top"></header>
-<main class="wrap" id="main">
-  <div class="hero">
-    <div>
-      <div class="kick" id="kick"></div>
-      <h1 id="h1"></h1>
-      <p class="lede" id="lede"></p>
-      <div class="big" role="search"><input id="bq" type="search" autocomplete="off"><button class="go" id="go" type="button"></button><ul class="hits" id="bhits" hidden></ul></div>
-      <div class="pop" id="pop"></div>
-      <div class="facts" id="facts"></div>
+<main class="wrap">
+  <div class="toolbar">
+    <div id="disciplines" class="disciplines" role="group"></div>
+    <div class="finder" role="search">
+      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+      <input id="bq" type="search" autocomplete="off">
+      <ul class="hits" id="bhits" hidden></ul>
     </div>
-    <figure id="herowrap"><div class="seg hseg" id="hseg" role="group"></div><svg class="chart" id="hero" role="img"></svg><div class="tip" id="htip" hidden></div><figcaption class="fig" id="herocap"></figcaption></figure>
   </div>
-  <section class="blk" id="now"></section>
-  <section class="blk" id="best"></section>
-  <section class="blk" id="doors"></section>
+  <section id="overview" aria-labelledby="title">
+    <div class="intro">
+      <div class="heading"><h1 id="title"></h1><a id="compare"></a></div>
+      <div class="subtitle" id="subtitle"></div>
+      <div id="status" role="status"></div>
+      <div id="leaders"></div>
+    </div>
+    <div class="plot">
+      <svg id="hero" class="chart" role="img" tabindex="0"></svg>
+      <div id="tip" hidden></div>
+    </div>
+    <div class="caption"><span id="benchmark"></span><div id="basis" role="group" hidden></div></div>
+  </section>
+  <div class="boards"><section id="now"></section><section id="best"></section></div>
+  <div id="doors"></div>
 </main>
 <footer id="foot"></footer>
 <script src="site-config.js"></script>
 <script src="site.js"></script>
-<script>
-(async function () {
-  const { T, esc, dn, label, month, signed, playerUrl, EN } = Site;
-  const $ = (id) => document.getElementById(id);
-  Site.header("home");
-  Site.footer();
-  $("kick").textContent = T("1980 — 2026 · 单打 · 双打", "1980 — 2026 · SINGLES AND DOUBLES");
-  $("h1").innerHTML = T("单打、双打，<br>每名球员一条生涯曲线", "Singles and doubles: one career curve for every player");
-  $("lede").textContent = T("用 1980 年以来的比赛结果，给每名球员每个月算一个评分，再跟同时代的顶尖球员比，单打的 0 分大约是当时世界第八到十名的水平。单打有一千多人，双打有一千七百多人，另有一千六百多对组合。球员打满 30 场、组合打满 20 场才收进来。不同年代的人，可以放在一张图上看。",
-    "From results since 1980, every player gets a rating each month, measured against the best of the time; in singles, 0 is about the level of the world's eighth to tenth best. There are over a thousand singles players, more than 1,700 doubles players and over 1,600 doubles pairs. Players need 30 matches, pairs 20. Players from different decades fit on one chart.");
-  $("bq").placeholder = T("输入球员名字，中文英文都行", "Type a player's name");
-  $("bq").setAttribute("aria-label", T("搜球员", "Find a player"));
-  $("go").textContent = T("查看", "Go");
-  Site.wireSearch($("bq"), $("bhits"));
-  $("go").onclick = () => Site.ready.then(() => { const h = Site.find($("bq").value); if (h[0]) Site.onPick(h[0]); else $("bq").focus(); });
-
-  let index;
-  try { index = await Site.ready; }
-  catch (e) { $("now").innerHTML = `<p class="note">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
-  // BWF world ranking top 20 (import-bwf-ranking.py), a reference beside "strongest now".
-  const BWF = await Site.load("bwf-ranking.json").catch(() => null);
-  const get = (d, n) => index.find((p) => p.d === d && p.n === n);
-  const latest = index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
-  const mi = (s) => +s.slice(0, 4) * 12 + +s.slice(5, 7) - 1;
-
-  const POP = [["MS", "LIN Dan"], ["MS", "LEE Chong Wei"], ["MS", "Kento MOMOTA"], ["MS", "Viktor AXELSEN"], ["WS", "AN Se Young"]];
-  $("pop").innerHTML = `<span>${T("大家常看：", "Popular:")}</span>` + POP.filter(([d, n]) => get(d, n)).map(([d, n]) => `<a href="${playerUrl(d, n)}">${esc(label(n))}</a>`).join("");
-  const years = +latest.slice(0, 4) - 1980 + 1;
-  const facts = (nd) => { $("facts").innerHTML = [[index.length, T("名单打球员", "singles players")], [nd, T("名双打球员", "doubles players")], [years, T("年比赛结果", "years of results")]]
-    .map(([b, s]) => `<div><b>${b}</b><span>${s}</span></div>`).join(""); };
-  facts("…");
-  Site.loadDoublesIndex().then((rows) => facts(rows && rows.length ? new Set(rows.map((r) => r.n)).size : "—"));
-
-  // Figure 1: four men's singles greats, yearly averages; Lin Dan in the thread blue.
-  let HB = "r";
-  function hero() {
-    const key = HB === "w" ? "yw" : "y";
-    const css = getComputedStyle(document.documentElement), c = (k) => css.getPropertyValue(k).trim();
-    const who = [["LEE Chong Wei", false], ["Viktor AXELSEN", false], ["Kento MOMOTA", false], ["LIN Dan", true]].map(([n, hi]) => [get("MS", n), hi]).filter(([p]) => p);
-    const svg = $("hero");
-    const W = Math.max(300, Math.round(svg.parentElement.clientWidth)), narrow = W < 560;
-    const H = narrow ? Math.round(W * 0.72) : Math.round(Math.min(420, W * 0.62));
-    const M = { l: 42, r: narrow ? 64 : EN ? 120 : 80, t: 16, b: 28 }, pw = W - M.l - M.r, ph = H - M.t - M.b;
-    const pts = who.flatMap(([p]) => p[key]);
-    const x0 = Math.min(...pts.map((q) => q[0])), x1 = Math.max(...pts.map((q) => q[0]));
-    const lo = Math.floor(Math.min(...pts.map((q) => q[1])) / 200) * 200, hi = Math.ceil(Math.max(...pts.map((q) => q[1])) / 200) * 200;
-    const X = (y) => M.l + (y - x0) / (x1 - x0) * pw, Y = (v) => M.t + ph - (v - lo) / (hi - lo) * ph;
-    let s = "";
-    for (let v = lo; v <= hi; v += 200) s += `<line x1="${M.l}" x2="${M.l + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${v === 0 ? c("--zero") : c("--line")}"${v === 0 ? ' stroke-dasharray="3 3"' : ""}/><text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${signed(v)}</text>`;
-    for (let y = Math.ceil(x0 / 5) * 5; y <= x1; y += 5) s += `<text x="${X(y)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
-    const labs = [];
-    for (const [p, hi2] of who) {
-      const col = hi2 ? c("--thread") : c("--faint");
-      s += `<polyline fill="none" stroke="${col}" stroke-width="${hi2 ? 3 : 2}" stroke-linejoin="round" points="${p[key].map((q) => `${X(q[0]).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}"/>`;
-      const pk = p[key].reduce((a, b) => (b[1] > a[1] ? b : a));
-      s += `<circle cx="${X(pk[0])}" cy="${Y(pk[1])}" r="4.5" fill="${c("--bg")}" stroke="${col}" stroke-width="2"/>`;
-      const e = p[key][p[key].length - 1];
-      labs.push({ p, hi: hi2, x: X(e[0]) + 8, y: Y(e[1]) + 4 });
-    }
-    labs.sort((a, b) => a.y - b.y);
-    for (let k = 1; k < labs.length; k++) for (let j = 0; j < k; j++) if (Math.abs(labs[k].x - labs[j].x) < 90 && labs[k].y - labs[j].y < 16) labs[k].y = labs[j].y + 16;
-    for (const l of labs) s += `<a href="${playerUrl("MS", l.p.n)}"><text class="${l.hi ? "lab" : ""}" x="${l.x}" y="${l.y}" style="fill:${l.hi ? c("--ink") : c("--muted")}">${esc(narrow && EN ? dn(l.p.n).split(" ").pop() : label(l.p.n))}</text></a>`;
-    s += `<line id="hcur" x1="0" x2="0" y1="${M.t}" y2="${M.t + ph}" stroke="${c("--muted")}" visibility="hidden"/><g id="hdots"></g>`;
-    svg._g = { W, M, pw, x0, x1, X, Y, who, c, key };
-    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-    svg.setAttribute("aria-label", T("林丹、李宗伟、安赛龙、桃田贤斗的生涯曲线", "Career curves of Lin Dan, Lee Chong Wei, Viktor Axelsen and Kento Momota"));
-    svg.innerHTML = s;
-    const bn = HB === "w" ? T("按胜负", "by results") : T("按回合", "by rallies");
-    $("herocap").textContent = T(`图 1　四位男单名将的生涯，${bn}，每年平均。0 分大约是当时的世界第八到十名。点名字看球员页。`, `Figure 1. Four men's singles greats, ${bn}, yearly averages; 0 is about the world's eighth to tenth best of the time. Click a name for the player page.`);
-    $("hseg").setAttribute("aria-label", T("算法", "Basis"));
-    $("hseg").innerHTML = [["r", T("按回合", "By rallies")], ["w", T("按胜负", "By results")]].map(([k, t]) => `<button type="button" data-b="${k}" aria-pressed="${HB === k}">${t}</button>`).join("");
-  }
-  hero();
-  $("hseg").addEventListener("click", (ev) => { const b = ev.target.closest("button"); if (b && b.dataset.b !== HB) { HB = b.dataset.b; hero(); lists(); } });
-  // Hover or drag along Figure 1: a cursor line and each player's value that year.
-  (function () {
-    const svg = $("hero"), tip = $("htip");
-    const hide = () => { tip.hidden = true; const cur = $("hcur"); if (cur) cur.setAttribute("visibility", "hidden"); $("hdots").innerHTML = ""; };
-    const move = (ev) => {
-      const g = svg._g, box = svg.getBoundingClientRect();
-      const yr = Math.round(g.x0 + (((ev.clientX - box.left) / box.width) * g.W - g.M.l) / g.pw * (g.x1 - g.x0));
-      if (yr < g.x0 || yr > g.x1) return hide();
-      const hits = g.who.map(([p, hi]) => { const q = p[g.key].find((z) => Math.round(z[0]) === yr); return q ? { p, hi, q } : null; }).filter(Boolean).sort((a, b) => b.q[1] - a.q[1]);
-      if (!hits.length) return hide();
-      const x = g.X(yr), cur = $("hcur");
-      cur.setAttribute("x1", x); cur.setAttribute("x2", x); cur.setAttribute("visibility", "visible");
-      const col = (hi) => (hi ? g.c("--thread") : g.c("--faint"));
-      $("hdots").innerHTML = hits.map(({ hi, q }) => `<circle cx="${g.X(q[0])}" cy="${g.Y(q[1])}" r="4" fill="${col(hi)}" stroke="${g.c("--bg")}" stroke-width="1.5"/>`).join("");
-      tip.innerHTML = `<div class="when">${T(`${yr} 年 · ${g.key === "yw" ? "按胜负" : "按回合"} · 比前 20`, `${yr} · ${g.key === "yw" ? "by results" : "by rallies"} · vs. top 20`)}</div><div class="g">${hits.map(({ p, hi, q }) => `<span><i style="background:${col(hi)}"></i>${esc(label(p.n))}</span><b>${signed(Math.round(q[1]))}</b>`).join("")}</div>`;
-      tip.hidden = false;
-      const wrap = $("herowrap").getBoundingClientRect(), px = ev.clientX - wrap.left, tw = tip.offsetWidth;
-      let left = px + 16; if (left + tw > wrap.width - 4) left = px - tw - 16;
-      tip.style.left = `${Math.max(4, left)}px`;
-      tip.style.top = ev.pointerType === "touch" ? `${-tip.offsetHeight - 8}px` : `${Math.max(4, ev.clientY - wrap.top - 30)}px`;
-    };
-    svg.addEventListener("pointermove", move);
-    svg.addEventListener("pointerdown", move);
-    svg.addEventListener("pointerleave", hide);
-  })();
-  let lastW = 0;
-  new ResizeObserver(() => { const w = $("hero").parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; hero(); } }).observe($("hero").parentElement);
-  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { hero(); lists(); });
-
-  // Both lists follow Figure 1's rallies / results switch (HB).
-  const V = (p) => (HB === "w" ? { peak: p.peakW ?? p.peak, peakAt: p.peakWAt ?? p.peakAt, now: p.nowW ?? p.now, y: p.yw, cut: p.peakWCut } : { peak: p.peak, peakAt: p.peakAt, now: p.now, y: p.y, cut: p.peakCut });
-  function spark(p, whole) {
-    const yy = V(p).y, ys = whole ? yy : yy.slice(-10);
-    if (ys.length < 2) return `<svg class="spark" aria-hidden="true"></svg>`;
-    const lo = Math.min(...ys.map((q) => q[1])), hi = Math.max(...ys.map((q) => q[1])) || 1;
-    const X = (i) => 2 + i / (ys.length - 1) * 80, Y = (v) => 21 - (v - lo) / (hi - lo || 1) * 18;
-    return `<svg class="spark" viewBox="0 0 84 24" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="var(--thread)" stroke-width="1.6" vector-effect="non-scaling-stroke" points="${ys.map((q, i) => `${X(i).toFixed(1)},${Y(q[1]).toFixed(1)}`).join(" ")}"/></svg>`;
-  }
-  function row(p, i, val, when, whole) {
-    return `<li><a href="${playerUrl(p.d, p.n)}"><span class="rk">${i + 1}</span><span class="nm"><b>${esc(label(p.n))}</b>${!EN && p.zh ? `<small>${esc(dn(p.n))}</small>` : p.c ? `<small>${esc(p.c)}</small>` : ""}${when ? `<span class="when">${when}</span>` : ""}</span><span class="v">${val}</span>${spark(p, whole)}</a></li>`;
-  }
-  function lists() {
-    const tag = HB === "w" ? T("（按胜负）", " (BY RESULTS)") : T("（按回合）", " (BY RALLIES)");
-    // Current form: players with a match in the last 12 months, by their latest score.
-    const cut = mi(latest) - 11;
-    const now = (d) => index.filter((p) => p.d === d && mi(p.last) >= cut).sort((a, b) => V(b).now - V(a).now).slice(0, 10);
-    const bwf = (p) => { const x = ((BWF && BWF[p.d]) || []).find((y) => y.n === p.n); return x ? T(`BWF 第 ${x.r}`, `BWF No. ${x.r}`) : ""; };
-    const quiet = (p) => [bwf(p), mi(latest) - mi(p.last) >= 2 ? T(`${month(p.last)}以后没有比赛`, `no match since ${month(p.last)}`) : ""].filter(Boolean).join(T("，", ", "));
-    $("now").innerHTML = `<h2><span>${T("现在最强", "STRONGEST NOW")}${tag}${Site.help(T(`分数是比当月世界第八到十名高出多少（准确说，0 分是前 20 名的平均水平）；小曲线是近十年每年的平均。${BWF ? `BWF 排名是 ${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日的世界排名（维基百科，只有前 20），按过去 52 周的积分排，和这里的顺序不一样，只作参考。` : ""}`, `The score is how far above that month's eighth to tenth best player in the world (strictly, 0 is the top-20 average); the small line is the yearly average over the last ten years.${BWF ? ` The BWF rank is the world ranking of ${BWF.asOf} (Wikipedia, top 20 only), by points over the last 52 weeks, so its order differs; take it as a reference.` : ""}`))}</span><small>${T(`${month(latest)} · 近 12 个月有比赛的球员`, `${month(latest)} · players with a match in the last 12 months`)}</small></h2>
-      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(V(p).now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
-    const best = (d) => index.filter((p) => p.d === d).sort((a, b) => V(b).peak - V(a).peak).slice(0, 10);
-    const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}${HB === "w" ? "&base=result" : ""}`;
-    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}${tag}${Site.help(T("分数取每人生涯最高的那个月；小曲线是整个生涯。带 ≥ 的球员 1980 年以前就在打球，那几年的成绩不算进来，真正的巅峰可能更早，也更高。", "The score is each player's best month; the small line is the whole career. A ≥ marks players already playing before 1980: those years are not counted, so their real peak may have come earlier, and higher."))}</span></h2>
-      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, (V(p).cut ? "≥ " : "") + signed(V(p).peak), month(V(p).peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
-  }
-  lists();
-
-  const DOORS = [
-    [Site.url("curves.html#md="), T("双打", "Doubles"), T("男双、女双、混双，看组合，也看每名球员自己的曲线。", "Men's, women's and mixed doubles: pairs, and each player's own curve.")],
-    [Site.LINKS.events, T("大赛", "Big titles"), T("世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样，每届给两个分。", "World Championships, Olympics, All England and Finals: how hard each edition was to win, scored two ways.")],
-    [Site.LINKS.simulate, T("比赛模拟", "Simulator"), T("选一个月份、几名球员，算单场胜率，或者一届淘汰赛、小组赛里每人打到哪一轮的概率。", "Pick a month and some players for head-to-head odds, or how far each would go in a knockout or group draw.")],
-    [Site.LINKS.method, T("方法", "Method"), T("评分怎么算，按回合和按胜负有什么不同，为什么要跟同时代前 20 名比。", "How the ratings work, rallies versus results, and why players are measured against the era's top 20.")],
-  ];
-  $("doors").innerHTML = `<h2><span>${T("其他", "MORE")}</span></h2><div class="doors">${DOORS.map(([h, t, p]) => `<a href="${h}"><b>${t} ›</b><p>${p}</p></a>`).join("")}</div>`;
-})();
-</script>
+<script src="home.js"></script>
 </body>
 </html>

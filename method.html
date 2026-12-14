@@ -41,8 +41,7 @@ html { scroll-padding-top: 20px; }
 .doc li { margin: 6px 0; }
 .lede { font-size: 18px; color: var(--ink); }
 .callout { border-left: 3px solid var(--cork); background: var(--bg-soft); padding: 6px 18px; margin: 16px 0; }
-.callout.keys .kh { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; margin-top: 10px; }
-.callout.keys ul { margin: 4px 0 10px; }
+.callout.keys ul { margin: 10px 0; }
 .formula { font-family: ui-monospace, Consolas, monospace; background: var(--bg-soft); padding: 12px 16px; margin: 14px 0; font-size: 15px; overflow-x: auto; }
 .cap { font-size: 13px; color: var(--muted); margin: 6px 0 18px; line-height: 1.7; }
 .more { display: block; margin-top: 6px; }
@@ -76,7 +75,9 @@ th .short { display: none; }
   .toc > .kick { display: none; }
   .toc details > summary { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 var(--pad); cursor: pointer; font-size: 15px; font-weight: 700; list-style: none; }
   .toc details > summary::-webkit-details-marker { display: none; }
-  .toc details > summary::after { content: "▾"; color: var(--muted); }
+  .toc details > summary::before { content: "目录"; flex: none; margin-right: 12px; color: var(--muted); font-weight: 400; }
+  html[lang="en"] .toc details > summary::before { content: "Contents"; }
+  .toc details > summary::after { content: "▾"; color: var(--muted); margin-left: auto; }
   .toc details[open] > summary::after { content: "▴"; }
   .toc details > ol { max-height: 60vh; overflow-y: auto; padding: 0 var(--pad) 14px; margin: 0; }
   .toc ol ol a, .toc > ol a { display: inline-block; padding: 6px 0; }
@@ -98,61 +99,67 @@ th .short { display: none; }
 <main class="wrap">
   <div class="title">
     <h1><span lang="zh-CN">这些数字是怎么算的</span><span lang="en">How the numbers are worked out</span></h1>
-    <p lang="zh-CN">单打一千多人、双打一千七百多人，评分和曲线都出自同一套模型，比赛模拟也是。双打有几处不同，见<a href="#doubles">双打怎么算</a>。先看第一部分的几条要点，想深究再往下读。</p>
-    <p lang="en">Ratings and curves for over a thousand singles players and more than 1,700 doubles players come from one rating model, and so do the match simulations. Doubles works a little differently; see <a href="#doubles">How doubles works</a>. The first part has the main points; read on for the detail.</p>
+    <p lang="zh-CN">看巅峰，先看球员和同期高手的差距。看下一场谁更可能赢，参考<a href="#simulate">赛前胜率</a>。</p>
+    <p lang="en">To judge a peak, compare the player with leading contemporaries in the same discipline. For a particular matchup, see <a href="#simulate">pre-match odds</a>.</p>
   </div>
   <div class="layout">
-    <nav class="toc" id="toc" aria-label="目录"><p class="kick"><span lang="zh-CN">目录</span><span lang="en">CONTENTS</span></p><ol><li><a href="#key"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></a></li><li><a href="#rating"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></a><ol><li><a href="#update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></a></li><li><a href="#score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></a></li><li><a href="#uncertainty"><span lang="zh-CN">不确定度</span><span lang="en">Uncertainty</span></a></li><li><a href="#live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></a></li><li><a href="#eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></a></li><li><a href="#gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></a></li><li><a href="#vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></a></li><li><a href="#strong-eras"><span lang="zh-CN">强者集中的时代，其他人会被低估吗？</span><span lang="en">Are players in strong eras underrated?</span></a></li><li><a href="#doubles"><span lang="zh-CN">双打怎么算</span><span lang="en">How doubles works</span></a></li></ol></li><li><a href="#rally-vs-result"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></a><ol><li><a href="#forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></a></li><li><a href="#match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></a></li><li><a href="#why-rallies"><span lang="zh-CN">按回合预测更准的原因</span><span lang="en">Why rallies forecast better</span></a></li><li><a href="#gap-source"><span lang="zh-CN">两种算法差额的来源</span><span lang="en">Where the gap comes from</span></a></li><li><a href="#lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></a></li><li><a href="#rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></a></li><li><a href="#no-conversion"><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></a></li></ol></li><li><a href="#simulate"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></a></li><li><a href="#limits"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></a></li><li><a href="#data"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></a></li></ol></nav>
+    <nav class="toc" id="toc" aria-label="目录"><p class="kick"><span lang="zh-CN">目录</span><span lang="en">CONTENTS</span></p><ol><li><a href="#key"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></a><ol><li><a href="#reading"><span lang="zh-CN">首页和球员页怎么看</span><span lang="en">Rankings and profiles</span></a></li><li><a href="#gap-table"><span lang="zh-CN">单打分差对照</span><span lang="en">Singles rating gaps</span></a></li><li><a href="#terms"><span lang="zh-CN">图上的几个词</span><span lang="en">Chart terms</span></a></li></ol></li><li><a href="#rating"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></a><ol><li><a href="#update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></a></li><li><a href="#score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></a></li><li><a href="#uncertainty"><span lang="zh-CN">不确定度</span><span lang="en">Uncertainty</span></a></li><li><a href="#live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></a></li><li><a href="#eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></a></li><li><a href="#gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></a></li><li><a href="#vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></a></li><li><a href="#strong-eras"><span lang="zh-CN">强者集中的时代，其他人会被低估吗？</span><span lang="en">Are players in strong eras underrated?</span></a></li><li><a href="#doubles"><span lang="zh-CN">双打怎么算</span><span lang="en">How doubles works</span></a></li></ol></li><li><a href="#rally-vs-result"><span lang="zh-CN">单打按回合与按胜负</span><span lang="en">Singles by rallies and results</span></a><ol><li><a href="#forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></a></li><li><a href="#match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></a></li><li><a href="#why-rallies"><span lang="zh-CN">按回合预测更准的原因</span><span lang="en">Why rallies forecast better</span></a></li><li><a href="#gap-source"><span lang="zh-CN">两种算法差额的来源</span><span lang="en">Where the gap comes from</span></a></li><li><a href="#lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></a></li><li><a href="#rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></a></li><li><a href="#no-conversion"><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></a></li></ol></li><li><a href="#simulate"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></a></li><li><a href="#limits"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></a></li><li><a href="#data"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></a></li></ol></nav>
     
 <article class="doc" id="doc">
 <section class="part" id="key"><p class="pn">1</p><h2 class="ph"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></h2>
     <div class="callout keys">
-      <p class="kh"><span lang="zh-CN">要点</span><span lang="en">Key points</span></p>
       <ul>
-        <li lang="zh-CN">评分看每场打得多好：拿了多少回合，换算成能赢几成，不只看输赢。</li>
-        <li lang="en">A rating tracks how well each match was played, not just who won: the share of rallies won, turned into how often that would win.</li>
-        <li lang="zh-CN">实线是事后回看，看球员当年有多强；虚线是当时的判断，看赛前预测。</li>
-        <li lang="en">The solid line looks back and shows how strong a player was; the dashed line is the judgment at the time and gives the pre-match forecast.</li>
-        <li lang="zh-CN">"相对同时代"是比当时前 20 名的平均高出多少，再按时代校正，不同年代可以放在一起比。差 100 分约 64% 胜率，差 400 分约 91%。</li>
-        <li lang="en">"vs. era top 20" is how far a player sits above the average of that era's top 20, corrected for era, so different decades can share one chart. 100 points is about a 64% win rate, 400 about 91%.</li>
-        <li lang="zh-CN">差几十分说明不了谁更强，顶尖球员的评分有 65–75 分的标准差。</li>
-        <li lang="en">A few dozen points don't settle who was stronger: top players' ratings carry a standard deviation of 65–75 points.</li>
-        <li lang="zh-CN">这是实力估计，不是 BWF 排名：不看参赛多少站、什么级别。</li>
-        <li lang="en">This estimates strength. It isn't the BWF ranking, and it ignores how many events a player entered and at what level.</li>
+        <li lang="zh-CN"><b>0 分</b>代表本项目同期前 20 的平均水平。单打看前 20 名球员，双打看前 20 对组合。+100 表示高出这个基准 100 分。</li>
+        <li lang="en"><b>Zero</b> is the average of the top 20 in that discipline at the time. Singles uses players and doubles uses pairs. A score of +100 is 100 points above that benchmark.</li>
+        <li lang="zh-CN"><b>实线</b>用后来的比赛回看当时的水平。打开<b>实时评分</b>，虚线显示每个参赛月打完时的估计。</li>
+        <li lang="en">The <b>solid line</b> uses later results to estimate past strength. Turn on <b>Live rating</b> to see a dashed line for the estimate after the last match in each month played.</li>
+        <li lang="zh-CN"><b>单打</b>可以切换“按回合”和“按胜负”。<a href="#doubles">双打</a>可以切换组合和个人，个人分会受到搭档的影响。</li>
+        <li lang="en"><b>Singles</b> lets you switch between rallies and results. In <a href="#doubles">doubles</a>, switch between pairs and individuals. Partners affect individual ratings.</li>
+        <li lang="zh-CN"><b>分差要留有余地。</b>顶尖单打球员的平滑评分通常有约 65–75 分的标准差，差几十分很难分出高下。</li>
+        <li lang="en"><b>Allow for uncertainty.</b> Top singles players typically have a standard deviation of about 65–75 points in their smoothed ratings. A few dozen points rarely settle a comparison.</li>
+        <li lang="zh-CN"><b>本站按实力估计排名。</b>赢一场能涨多少分，取决于对手和自己的表现。<a href="#vs-bwf">BWF 世界排名</a>按赛事积分排。</li>
+        <li lang="en"><b>These rankings estimate strength.</b> The value of a win depends on the opponent and the performance. The <a href="#vs-bwf">BWF world ranking</a> uses tournament points.</li>
       </ul>
     </div>
-<h3 id="gap-table"><span lang="zh-CN">分差对照</span><span lang="en">What a gap means</span></h3>
+<h3 id="reading"><span lang="zh-CN">首页和球员页怎么看</span><span lang="en">Rankings and profiles</span></h3>
+<p lang="zh-CN"><a href="index.html">首页</a>的<b>历史巅峰榜</b>取每人或每对组合最高的月度相对评分。<b>近期实力榜</b>只看数据截至月份及之前 11 个月内有比赛的球员或组合，按各自最后参赛月的相对评分排。两榜各列前十，双打都排组合。</p>
+<p lang="en">On the <a href="index.html">home page</a>, <b>All-time peaks</b> ranks each player or pair by their best monthly relative rating. <b>Active rankings</b> uses the last month each played, covering the latest month in the data and the preceding 11 months. Both show the top ten and rank pairs in doubles.</p>
+<p lang="zh-CN">在<a href="players.html">球员</a>页找到兼项球员后，可以在总览里对照各项目的起伏和巅峰月份。比如徐承宰的男双和混双各有一条线，各自和本项前 20 对比。分数不相加，也没有跨项目总排名。若同一项目有多个登记名，总览显示主记录，进入该项目可切换查看。</p>
+<p lang="en">Find a multi-event player under <a href="players.html">Players</a> to compare the timing of peaks. Seo Seung Jae, for example, has separate lines for men’s and mixed doubles. Each uses its own top 20 pairs. There is no combined score or rank. When a discipline has multiple recorded names, the overview shows the primary record. Open the discipline to switch records.</p>
+<p lang="zh-CN">在<a href="curves.html">曲线对比</a>里，同一项目最多可放 8 条曲线。切换到“原始评分”可以查看扣除同期基准和做时代校正前的分数。</p>
+<p lang="en">In <a href="curves.html">Compare</a>, plot up to eight curves in one discipline. Choose “Raw rating” to see scores before subtracting the benchmark and applying the era adjustment.</p>
+<h3 id="gap-table"><span lang="zh-CN">单打分差对照</span><span lang="en">Singles rating gaps</span></h3>
 <div class="tw"><table class="tbl" id="odds"><thead><tr><th><span lang="zh-CN">分差</span><span lang="en">Gap</span></th><th class="num"><span lang="zh-CN">胜率</span><span lang="en">Win rate</span></th><th class="num"><span lang="zh-CN">男单名次</span><span lang="en">MS rank</span></th><th class="num"><span lang="zh-CN">女单名次</span><span lang="en">WS rank</span></th></tr></thead><tbody><tr><td colspan="4" class="muted"><span lang="zh-CN">正在读取…</span><span lang="en">Loading…</span></td></tr></tbody></table></div>
-<p class="cap" lang="zh-CN">分差是比当月前 20 名的平均水平高或低多少，胜率是对这个平均水平的胜率。名次按本站评分排，不是 BWF 世界排名，取 2008–2026 年间一半月份落在其中的区间。</p>
-<p class="cap" lang="en">The gap is how far a score sits above or below that month's top-20 average, and the win rate is the chance of beating that average player. Ranks follow this site's ratings, not the BWF world ranking; each cell is the range the rank fell in for half the months from 2008 to 2026.</p>
+<p class="cap" lang="zh-CN">胜率按单打分差粗估。+100 约有 64% 的机会击败同期前 20 名平均水平的对手。名次列出自 2008 年 9 月起各月排名的中间一半，按本站“按回合”评分计算。</p>
+<p class="cap" lang="en">At +100, the estimated chance against an opponent of average top-20 strength is about 64%. The ranks show the middle half of monthly positions since September 2008 using this site’s rally-based singles ratings.</p>
 <h3 id="terms"><span lang="zh-CN">图上的几个词</span><span lang="en">Words on the charts</span></h3>
 <dl class="terms">
 <dt><span lang="zh-CN">平滑评分（实线）</span><span lang="en">Smoothed rating (solid line)</span></dt><dd lang="zh-CN">把之后的比赛也用上，事后回看，看生涯全貌用它。</dd><dd lang="en">Also uses later matches and looks back. Read careers from it.</dd>
-<dt><span lang="zh-CN">实时评分（虚线）</span><span lang="en">Live rating (dashed line)</span></dt><dd lang="zh-CN">只用当时打完的比赛，一段时间的超常发挥或低迷在虚线上看得更清楚。</dd><dd lang="en">Knows only the matches played up to that point, so a hot streak or a slump stands out more on it.</dd>
+<dt><span lang="zh-CN">实时评分（虚线）</span><span lang="en">Live rating (dashed line)</span></dt><dd lang="zh-CN">每个点取当月最后一个比赛日更新后的评分。要还原某场赛前的判断，需把这场以及之后的结果排除。</dd><dd lang="en">Each point uses the update after the last match day of the month. A pre-match estimate must exclude the match itself and all later results.</dd>
 <dt><span lang="zh-CN">不确定范围</span><span lang="en">Uncertainty</span></dt><dd lang="zh-CN">上下一个标准差。比赛少就宽，生涯最后一段后面没有比赛可借，也会变宽。曲线断开是一年以上没比赛。</dd><dd lang="en">One standard deviation either way. It widens when a player has few matches, and at the end of a career, where no later matches can correct it. A break in a line means more than a year without a match.</dd>
-<dt><span lang="zh-CN">维基补录</span><span lang="en">Added from Wikipedia</span></dt><dd lang="zh-CN">1980–2006 年的赛果从维基百科补录，只计胜负，所以不确定范围更宽。</dd><dd lang="en">Results from 1980–2006 come from Wikipedia and count wins and losses only, so the uncertainty is wider.</dd>
-<dt><span lang="zh-CN">按年龄</span><span lang="en">By age</span></dt><dd lang="zh-CN">曲线按球员当时的年龄排开，能看出不同年代的人在同一年龄打到什么水平。出生日期取自 Wikidata 和维基百科，1,089 名球员里有 1,064 人查得到；查不到的不画。只知道出生年份的，按当年 7 月 1 日算。双打个人也能按年龄看：图上 1,719 名双打球员里有 1,696 人查得到，另从中羽在线补了一些；Wikidata 只写了“约某年”的估算年份不用。组合在比较页上不能按年龄排。</dd><dd lang="en">Curves line up by each player's age at the time, so you can see what level players of different eras reached at the same age. Birth dates come from Wikidata and Wikipedia and cover 1,064 of the 1,089 players; anyone without one is left out. A date known only to the year counts as 1 July. Doubles players can be laid out by age too: 1,696 of the 1,719 doubles players have a birth date, some of them from badmintoncn.com; years Wikidata gives only as "circa" are not used. Pairs cannot be laid out by age on the compare page.</dd>
-<dt><span lang="zh-CN">最好两年平均</span><span lang="en">Best two years</span></dt><dd lang="zh-CN">连续 24 个月的平均，没比赛的月份取前后两场之间的值，中间断了一年以上的不算；没有完整两年的，取最长的一段，标 *。</dd><dd lang="en">The mean over 24 consecutive months, where a month without matches takes the value between the matches on either side, and a stretch with a gap of over a year doesn't count. A player without two full years gets their longest stretch, marked *.</dd>
+<dt><span lang="zh-CN">维基补录</span><span lang="en">Added from Wikipedia</span></dt><dd lang="zh-CN">维基百科补充了早期赛果和部分团体赛。按哪种方式记分取决于比赛的计分制。发球得分制只计胜负。</dd><dd lang="en">Wikipedia fills gaps in early results and team events. The scoring system determines how a match counts. Side-out matches use only the result.</dd>
+<dt><span lang="zh-CN">按年龄</span><span lang="en">By age</span></dt><dd lang="zh-CN">把曲线对齐到相同年龄，可以比较不同年代球员的成长速度。只知道出生年份时按当年 7 月 1 日算，缺少出生年份的球员不画。双打个人可以按年龄对比，组合只能按年份对比。</dd><dd lang="en">Align players by age to compare their development across eras. A birth year alone is treated as 1 July of that year. Players without a known year are omitted. Age alignment is available for individuals in doubles. Pairs use calendar years.</dd>
+<dt><span lang="zh-CN">最好两年平均</span><span lang="en">Best two years</span></dt><dd lang="zh-CN">取连续 24 个月的最高平均分。两次参赛相隔不超过 12 个月时，中间的月份按直线补齐。更长的间隔把生涯分成几段。单打凑不满两年时取最长的一段。双打也比较较短的整段，至少要满 12 个月，若各段都不足一年则只取最长的。标 * 表示实际平均不足 24 个月。</dd><dd lang="en">The best average over 24 consecutive months. Gaps of up to 12 months between appearances are filled by linear interpolation. Longer gaps split the career. Singles uses the longest stretch if none lasts two years. Doubles also considers whole stretches of 12–23 months, or the longest if all are shorter than a year. An asterisk marks an average over fewer than 24 months.</dd>
 <dt><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></dt><dd lang="zh-CN">同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。见<a href="#gap-source">两种算法差额的来源</a>。</dd><dd lang="en">How much more often, per match, a player wins than others with the same rally share (shown only with at least 50 rally-scoring matches). See <a href="#gap-source">where the gap comes from</a>.</dd>
-<dt><span lang="zh-CN">按年龄的一般走势</span><span lang="en">The usual path by age</span></dt><dd lang="zh-CN">球员页上，同年龄、同水平、后来还在打的球员，从选定的那个月起一般怎么走。深色里有一半人，浅色里有八成人。双打球员也有，男双、女双各算各的，混双男女分开算。组合按两人的平均年龄算，只看 5 年（组合大多几年就拆），另外给出同水平的组合几年后还在一起打的比例。起点的水平和最近的涨跌只用当时的实时评分（虚线，取起点当月和之前 3 个月的平均）：实线用到了之后的比赛，拿它当起点，等于先看了一部分答案。用实线拟合时，模型学到"最近在涨的人还会接着涨"；只用当时的信息，最近猛涨的人之后反而常回落一点。所以走势不一定从实线上那一点接着往下画。</dd><dd lang="en">On a player's page: how players of the same age and level who kept playing usually went on from the chosen month. Half of them stay inside the darker band, eight in ten inside the lighter one. Doubles players have one too, fitted for each event, with men and women apart in mixed doubles. Pairs have one by the two players' mean age, five years ahead at most (most pairs split sooner), with the share of pairs at that level still playing together. The starting level and the recent rise or fall use only the live rating known then (the dashed line, averaged over the starting month and the 3 before): the solid line also uses later matches, so starting from it would peek at part of the answer. Fitted on the solid line, the model learned that players on the rise keep rising; on what was known at the time, a sharp recent rise tends to give a little back. So the path need not continue from the point on the solid line.</dd>
+<dt><span lang="zh-CN">按年龄的一般走势</span><span lang="en">The usual path by age</span></dt><dd lang="zh-CN">选定一个月，看看同龄、水平相近且后来仍在参赛的人通常怎么走。起点取当月和此前 3 个月内有记录的实时相对评分平均值，可能和实线不同。深色区间覆盖中间一半，浅色覆盖中间八成。混双个人按性别分开估计。组合用两人的平均年龄，最多看 5 年，并列出相近水平的组合仍在合作的比例。</dd><dd lang="en">Choose a month to see typical paths for players of similar age and level who kept playing. The starting level averages available live relative ratings in that month and the previous three, so it can differ from the solid line. Dark shading covers the middle 50% and light shading the middle 80%. Mixed doubles uses separate estimates for men and women. Pairs use mean age and a five-year horizon, with the share of similar pairs still together shown separately.</dd>
 </dl>
 </section>
 
 <section class="part" id="rating"><p class="pn">2</p><h2 class="ph"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></h2>
-<p class="lede" lang="zh-CN">评分用 Glicko-2 算，刻度和国际象棋的 Elo 一样。男单和女单分开算，不互相比较。</p>
-<p class="lede" lang="en">Ratings come from Glicko-2, on the same scale as chess Elo. Men's and women's singles are rated separately and can't be compared with each other.</p>
+<p class="lede" lang="zh-CN">五个项目分别用 Glicko-2 估计实力，分差沿用 Elo 的刻度。下面先讲单打。双打还要考虑两名搭档怎样分摊同一场的表现，见<a href="#doubles">双打怎么算</a>。</p>
+<p class="lede" lang="en">Each of the five disciplines uses Glicko-2 ratings on the Elo scale. We start with singles. <a href="#doubles">Doubles</a> also has to share one match performance between two partners.</p>
 
       <h2 id="update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></h2>
-      <p lang="zh-CN">赛前，模型按两人的评分算出各自能赢几成。赛后看这场实际打得怎样：比预期好就加分，比预期差就扣分，差得越多，改得越多。爆冷赢下高分对手涨得多，赢下低分对手只涨一点。</p>
-      <p lang="en">Before a match, the model works out each player's chance of winning from the two ratings. Afterwards it looks at how the match actually went: better than expected earns points, worse costs points, and the bigger the miss, the bigger the change. Upset a much higher-rated opponent and you gain a lot; beat a lower-rated one and you gain a little.</p>
+      <p lang="zh-CN">赛前，模型按双方评分估计胜率。赛后，把这场表现换算成一个 0 到 1 之间的数，和赛前预期比较。高于预期就加分，低于预期就扣分。所以在“按回合”下，险胜弱手也可能掉分，惜败强手也可能涨分。</p>
+      <p lang="en">Before play, the model estimates each side’s chance of winning. It then scores the performance from 0 to 1. Beating expectations raises the rating and falling short lowers it. On the rally basis, a narrow win over a weaker opponent can cost points, and a close loss to a stronger one can earn them.</p>
       <p lang="zh-CN">同一天的比赛都用当天开赛前的评分预测，当天打完再一起更新。新人一般从 1500 分起步：从资格赛进来的低 75 分；女单从顶级赛事出道的高 100 分，从低级别赛事出道的低 100 分。要是这站赛事里已有评分的选手中位数比这还低，新人就从中位数起步，免得弱赛事的新人起点虚高。</p>
       <p lang="en">All matches on one day are forecast from the ratings at the start of that day, and the ratings update together once the day is over. Newcomers usually start at 1500. Those who come through qualifying start 75 lower; in women's singles a debut at a top-tier event starts 100 higher and one at a lower-tier event 100 lower. If the event's already-rated players have a lower median, the newcomer starts at that median instead, so weak fields don't hand out inflated starts.</p>
 
       <h2 id="score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></h2>
       <p lang="zh-CN">"打得怎样"不只看输赢。先算这名球员拿下了多大比例的回合，再换算成：每一分都有这个胜率的人，赢下整场的概率是多少。改分用的是这个数。</p>
       <p lang="en">"How the match went" means more than who won. The model takes the share of rallies the player won and asks: if someone won every rally with that probability, how often would they win the whole match? That number drives the update.</p>
-      <p lang="zh-CN">男单完全按回合；女单按回合占八成，按胜负占两成。2006 年以前是发球得分制，局分不代表回合数，只看胜负。两种算法差在哪，见<a href="#rally-vs-result">按回合与按胜负</a>。</p>
-      <p lang="en">Men's singles counts rallies only; women's singles counts rallies at 80% and the result at 20%. Before 2006, under side-out scoring, game scores don't reflect rallies, so only the result counts. For how the two methods differ, see <a href="#rally-vs-result">Rallies vs. results</a>.</p>
+      <p lang="zh-CN">“按回合”下，男单完全按回合记分，女单取八成回合表现加两成胜负。“按胜负”只看输赢。遇到发球得分制，局分无法还原回合数，两种算法都只看胜负。详见<a href="#rally-vs-result">按回合与按胜负</a>。</p>
+      <p lang="en">On the rally basis, men’s singles uses rally performance alone and women’s singles blends 80% rally performance with 20% result. The results basis uses only wins and losses. Both use just the result under side-out scoring because game scores do not reveal how many rallies each side won. See <a href="#rally-vs-result">Rallies vs. results</a>.</p>
 
       <h2 id="scoring-history"><span lang="zh-CN">历次计分制和场数</span><span lang="en">Historical scoring systems</span></h2>
       <p lang="zh-CN">发球得分制下，只有发球方能得分。常规赛制以 15 分为主，女单通常是 11 分。<a href="https://www.worldbadminton.com/shuttlenws/19961004.html">1996 年荷兰公开赛</a>试行每局 9 分、五局三胜，8 平后可选择加分。2002–2003 年部分女双、混双赛事也打 11 分，例如 2003 年全英赛。2001–2002 年部分比赛采用 7 分五局三胜，例如 2002 年全英赛。部分签表只保留前三局，已知胜者的比赛只用胜负更新评分。</p>
@@ -174,28 +181,28 @@ th .short { display: none; }
       </div>
 
       <h2 id="live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></h2>
-      <p lang="zh-CN">虚线是实时评分，每个比赛日打完就更新一次，只知道当时为止的比赛。实线是平滑评分：在实时评分上倒着再修正一遍，把之后的比赛也用上。</p>
-      <p lang="en">The dashed line is the live rating. It updates after every match day and knows only the matches played so far. The solid line is the smoothed rating: a second, backward pass over the live ratings that also uses later matches.</p>
+      <p lang="zh-CN">虚线以实时评分为基础，每个比赛日结束后更新。实线从后往前再修正一遍，把后来的比赛也用上。切换到相对评分时，两条线都会参照事后计算的同期基准。要看当时模型记录的分数，可以同时选择“原始评分”和“实时评分”。</p>
+      <p lang="en">The dashed line starts with the live rating, updated after each match day. The solid line uses a backward pass that incorporates later matches. On the relative scale both lines use a benchmark calculated in hindsight. Choose “Raw rating” and “Live rating” together to see the original estimates.</p>
       <div class="callout">
-        <p lang="zh-CN"><b>看一名球员当年到底有多强，用实线。想知道当时的赛前预测，用虚线。</b></p>
-        <p lang="en"><b>To judge how strong a player really was in a given year, read the solid line. To see the forecast as it stood back then, read the dashed line.</b></p>
+        <p lang="zh-CN"><b>看整段生涯用实线，看当时的状态用虚线。</b>同一个月可能打了好几站，月末的点已经包含了这些赛果。还原某场比赛的赛前胜率，要用开赛前的记录。</p>
+        <p lang="en"><b>Read the career from the solid line and form at the time from the dashed line.</b> A monthly point can include several tournaments. Reconstructing pre-match odds requires a cutoff before play began.</p>
       </div>
-      <p lang="zh-CN">球员第一次出现在数据里时从 1500 分起步，所以新人的虚线头一两年偏低。1980 年已经成名的那批人不一样：评分先把 1970 年代的全英赛和 1977 年世锦赛算一遍，让他们带着当时的水平进入 1980 年。这些比赛只用来定起点，不画在图上，也不算进巅峰、最好两年和年终排名，因为那时每年只有一两项大赛，又赶上国际羽联分裂（1978 到 1981 年，中国等队伍在另一个组织比赛），记录太少，不够用来排名。</p>
-      <p lang="en">A player starts at 1500 on first appearing in the data, so a newcomer's dashed line runs low for the first year or two. The players already established in 1980 are different: the ratings first run through the 1970s All Englands and the 1977 World Championships, so they enter 1980 at about their level. Those matches only set the starting point: they are not drawn, and they count for no peak, best two years or year-end rank. There were only one or two big events a year then, and the game's governing body was split from 1978 to 1981, with China and others playing in a rival federation, so the record is too thin to rank anyone on.</p>
+      <p lang="zh-CN">新人的起评分要靠比赛逐渐修正，进步快的人起初容易被低估。为估计 1980 年初的水平，模型还用到 1970 年代的全英赛和 1977 年世锦赛。这些早期比赛只用来定起点，图表、巅峰、最好两年和年终名次都从 1980 年算起。</p>
+      <p lang="en">Newcomers who improve quickly can be underrated while results accumulate. The model uses the All England in the 1970s and the 1977 World Championships to initialise ratings for 1980. Charts, peaks, two-year averages and year-end ranks start in 1980.</p>
 
       <h2 id="eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></h2>
-      <p lang="zh-CN">不同年代的评分不能直接比，一起比赛的人不一样，计分方式也不一样。每个月取当时在役的前 20 名（这个月前后一年内有比赛），算出平均评分当作基线。球员的评分减去基线，就是"高出同期前 20"的分数。</p>
-      <p lang="en">Ratings from different decades can't be compared directly: the opponents differ, and so does the scoring. Each month the model takes the top 20 active players (active means a match within a year either side) and uses their average rating as a baseline. A player's rating minus that baseline is their score "above the era's top 20".</p>
+      <p lang="zh-CN">单打每月取本项目在役前 20 名的平均评分作基准。在役指当月前后一年内有比赛。先用球员的平滑评分减去基准，再乘以当月的时代系数，就得到图上的相对评分。</p>
+      <p lang="en">For singles, each month’s benchmark is the average rating of the top 20 active players in that discipline. Active here means playing within a year either side of the month. Subtract that benchmark from the smoothed rating and multiply by the month’s era factor to get the relative score.</p>
       <p lang="zh-CN">还要做一步时代校正。同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前评分只看胜负，之后评分随回合占比变动，分差被压缩。所以在每个时代里，拿实际胜负去拟合模型给的胜率，得到一个系数，把"相对同时代"乘上它。系数大于 1，说明热门实际赢得比模型说的更多。</p>
       <p lang="en">One more step corrects for era. The same gap turns into wins at different rates in different eras: before 2006 ratings moved on results alone, and since then they follow rally share, which squeezes the gaps. So within each era the model fits actual results against its own win probabilities, gets a factor, and multiplies the relative score by it. A factor above 1 means favourites won more often than the model said.</p>
       <div class="tablewrap">
         <table class="board plain" id="erafactors">
-          <thead><tr><th><span lang="zh-CN">时代系数</span><span lang="en">Era factor</span></th><th class="num"><span lang="zh-CN">发球得分制时代</span><span lang="en">Side-out era</span></th><th class="num"><span lang="zh-CN">回合制时代</span><span lang="en">Rally era</span></th></tr></thead>
+          <thead><tr><th><span lang="zh-CN">单打时代系数</span><span lang="en">Singles era factor</span></th><th class="num"><span lang="zh-CN">发球得分制时代</span><span lang="en">Side-out era</span></th><th class="num"><span lang="zh-CN">回合制时代</span><span lang="en">Rally era</span></th></tr></thead>
           <tbody>
-            <tr><td><span lang="zh-CN">按回合 · 男单</span><span lang="en">By rallies · Men</span></td><td class="num">0.93</td><td class="num">1.22</td></tr>
-            <tr><td><span lang="zh-CN">按回合 · 女单</span><span lang="en">By rallies · Women</span></td><td class="num">1.04</td><td class="num">1.26</td></tr>
-            <tr><td><span lang="zh-CN">按胜负 · 男单</span><span lang="en">By results · Men</span></td><td class="num">0.93</td><td class="num">0.93</td></tr>
-            <tr><td><span lang="zh-CN">按胜负 · 女单</span><span lang="en">By results · Women</span></td><td class="num">1.04</td><td class="num">1.01</td></tr>
+            <tr><td><span lang="zh-CN">按回合 · 男单</span><span lang="en">By rallies · Men</span></td><td class="num" data-factor="MS-r-0">0.937</td><td class="num" data-factor="MS-r-1">1.213</td></tr>
+            <tr><td><span lang="zh-CN">按回合 · 女单</span><span lang="en">By rallies · Women</span></td><td class="num" data-factor="WS-r-0">1.043</td><td class="num" data-factor="WS-r-1">1.262</td></tr>
+            <tr><td><span lang="zh-CN">按胜负 · 男单</span><span lang="en">By results · Men</span></td><td class="num" data-factor="MS-w-0">0.937</td><td class="num" data-factor="MS-w-1">0.925</td></tr>
+            <tr><td><span lang="zh-CN">按胜负 · 女单</span><span lang="en">By results · Women</span></td><td class="num" data-factor="WS-w-0">1.043</td><td class="num" data-factor="WS-w-1">1.009</td></tr>
           </tbody>
         </table>
       </div>
@@ -206,13 +213,13 @@ th .short { display: none; }
 
       <h2 id="gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></h2>
       <div class="callout">
-        <p lang="zh-CN"><b>校正后的分差可以直接换算成胜率：差 100 分约 64%，差 400 分约 91%。</b>刻度和 Elo 一样。</p>
-        <p lang="en"><b>A corrected gap converts straight into a win rate: 100 points is about 64%, 400 points about 91%.</b> The scale is the same as Elo's.</p>
+        <p lang="zh-CN"><b>按 Elo 刻度估算，领先 100 分约有 64% 胜率，领先 400 分约有 91%。</b>这是理解分差的参照。具体一场比赛的胜率还受评分不确定度、交手记录等因素影响。</p>
+        <p lang="en"><b>On the Elo scale, a 100-point lead implies about 64% and a 400-point lead about 91%.</b> Treat these as guides. Odds for a particular match also depend on uncertainty and past meetings.</p>
       </div>
-      <p lang="zh-CN">比的是同期前 20 名的平均水平，不是第 20 名，0 分就是这个平均水平。2007 年以来，每个月分数在 0 以上的，男单一般有 7 到 9 人（中位数 8），女单 8 到 9 人（中位数 9），所以 0 分大约是世界第八到十名的水平。这里只数在役球员，即前后一年内有比赛的人，和下一段排名次的口径相同。巅峰期的林丹（按回合 <span data-peak="LIN Dan" data-mode="r">+394</span>），对上当时前 20 名的平均水平，十场大约能赢九场。</p>
-      <p lang="en">The yardstick is the average of the era's top 20, not the 20th player, and 0 means exactly that average. Since 2007, a month usually has seven to nine men above 0 (eight at the median) and eight to nine women (nine at the median), so 0 is about the level of the world's eighth to tenth best. Active players here are counted as in the next paragraph: a match within a year either side. Lin Dan at his peak (<span data-peak="LIN Dan" data-mode="r">+394</span> by rallies) would beat that average player about nine times in ten.</p>
-      <p lang="zh-CN">大致名次的算法：2008 年 9 月到 2026 年 12 月，每个月把在役球员按"相对同时代"从高到低排，看这个分数能排第几。名次每个月有起伏，取一半月份落在其中的区间。在役指前后一年内有比赛，只算生涯至少 30 场正赛的球员，按回合计算。这是按本页评分排的名次，不是 BWF 世界排名。完整的对照表在本页<a href="#gap-table">开头</a>。</p>
-      <p lang="en">Rough ranks: for every month from September 2008 to December 2026, we sort the active players by relative score and see where a given score would land. Ranks move around from month to month, so each figure is the range the rank fell in for half the months. Active means a match within a year either side; only players with at least 30 main-draw matches count, on the rally basis. These ranks follow this page's ratings, not the BWF world ranking. The full table is at the <a href="#gap-table">top of this page</a>.</p>
+      <p lang="zh-CN">相对评分为 0 的单打球员，水平大致在本站同月第八至第十名附近。以林丹为例，他按回合计算的巅峰为 <span data-peak="LIN Dan" data-mode="r">+391</span>，对同期前 20 名平均水平的对手，按上面的刻度估算，十场大约能赢九场。</p>
+      <p lang="en">A singles rating of zero typically falls around eighth to tenth in that month’s field. Lin Dan’s rally-based peak of <span data-peak="LIN Dan" data-mode="r">+391</span> suggests roughly nine wins in ten against an opponent of average top-20 strength.</p>
+      <p lang="zh-CN"><a href="#gap-table">分差对照表</a>从 2008 年 9 月算到数据最新月份。每月把有单打曲线的球员按回合相对评分排序，缺赛时最近一次评分最多沿用 12 个月。表中给出各月名次的第 25 到第 75 百分位。</p>
+      <p lang="en">The <a href="#gap-table">gap table</a> starts in September 2008 and runs through the latest month in the data. Each month we rank players with singles curves by their rally-based relative scores, carrying the last score forward for up to 12 months. The table shows the 25th to 75th percentile of those monthly ranks.</p>
 
       <h2 id="vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></h2>
       <p lang="zh-CN">两者排的东西不一样，所以常有出入：</p>
@@ -223,7 +230,7 @@ th .short { display: none; }
           <tbody>
             <tr><td><span lang="zh-CN">排的是</span><span lang="en">Ranks</span></td><td><span lang="zh-CN">积分</span><span lang="en">Points</span></td><td><span lang="zh-CN">实力估计</span><span lang="en">Estimated strength</span></td></tr>
             <tr><td><span lang="zh-CN">依据</span><span lang="en">Based on</span></td><td><span lang="zh-CN">大致取过去 52 周里成绩最好的 10 站，按赛事级别和打到第几轮给分</span><span lang="en">Roughly the best 10 tournaments of the last 52 weeks, scored by event level and how far they got</span></td><td><span lang="zh-CN">只看比赛结果和比分，用事后回看的平滑评分</span><span lang="en">Results and scores only, on the smoothed rating, which looks back</span></td></tr>
-            <tr><td><span lang="zh-CN">参赛多、去大赛多</span><span lang="en">More events, more big ones</span></td><td><span lang="zh-CN">积分就高</span><span lang="en">Points go up</span></td><td><span lang="zh-CN">不管打了多少站、是什么级别</span><span lang="en">Ignores how many events and at what level</span></td></tr>
+            <tr><td><span lang="zh-CN">多参赛</span><span lang="en">More events</span></td><td><span lang="zh-CN">有机会用更好成绩替换较低积分</span><span lang="en">Better finishes can replace lower scores</span></td><td><span lang="zh-CN">参赛本身不加分</span><span lang="en">No points for entering</span></td></tr>
             <tr><td><span lang="zh-CN">伤停后复出</span><span lang="en">Injury layoff</span></td><td><span lang="zh-CN">伤停时积分会掉，复出头几个月排名很低</span><span lang="en">Points drop; the rank sits low for the first months back</span></td><td><span lang="zh-CN">受的影响小得多</span><span lang="en">Barely moves</span></td></tr>
             <tr><td><span lang="zh-CN">参赛少、只打大赛</span><span lang="en">Few events, mostly big ones</span></td><td><span lang="zh-CN">偏低</span><span lang="en">Low</span></td><td><span lang="zh-CN">可能更高</span><span lang="en">May be higher</span></td></tr>
             <tr><td><span lang="zh-CN">参赛很多、常进八强但很少夺冠</span><span lang="en">Many events, often quarter-finals, few titles</span></td><td><span lang="zh-CN">可能比本页高</span><span lang="en">May be higher than here</span></td><td><span lang="zh-CN">可能更低</span><span lang="en">May be lower</span></td></tr>
@@ -240,74 +247,70 @@ th .short { display: none; }
       </div>
       <p lang="zh-CN"><b>先说评分。</b>改分看的是结果和赛前预期之差。碰上分高得多的对手，模型本来就预期你输，输了只扣一点；男单按回合计算时，19-21、19-21 这种惜败还可能加分。被挡在决赛门外，丢的是冠军，不是评分。</p>
       <p lang="en"><b>First, the ratings.</b> A rating moves by the gap between the result and the pre-match expectation. Against a much higher-rated opponent the model already expects you to lose, so a loss costs little; in men's singles, counted by rallies, a narrow 19-21, 19-21 loss can even earn points. Being kept out of finals costs a player titles, while the rating holds.</p>
-      <p lang="zh-CN">谌龙是个例子。2011–2013 年他排在李宗伟、林丹之后，是第 3 名，评分大多在 2387–2406 之间，离他 2015 年的巅峰 2427 只差 21–40 分。他的"相对同时代"从 2012 年 8 月的 +257 涨到 2015 年 5 月的 +290，几乎全是他自己评分上涨带来的；倒推出的前 20 基线，两个时间点都在 2190 上下。</p>
-      <p lang="en">Chen Long is one example. In 2011–2013 he was No. 3 behind Lee Chong Wei and Lin Dan, rated mostly between 2387 and 2406, only 21–40 points below his 2015 peak of 2427. His relative score rose from +257 in August 2012 to +290 in May 2015, almost all of it from his own rating going up; the top-20 baseline you can work back from it sat around 2190 at both points.</p>
+      <p lang="zh-CN">以谌龙为例。2012 年 8 月和 2015 年 5 月，男单前 20 名的平均分都在 2190 左右。他的原始平滑评分从 2399 涨到 2425，相对评分也从 +256 涨到 <span data-peak="CHEN Long" data-mode="r">+289</span>。这段上升主要来自他自己的评分变化。</p>
+      <p lang="en">In August 2012 and May 2015 the men’s singles top 20 averaged about 2190. Chen Long’s raw smoothed rating rose from 2399 to 2425, and his relative rating from +256 to <span data-peak="CHEN Long" data-mode="r">+289</span>. Most of the rise came from his own rating.</p>
       <p lang="zh-CN"><b>"相对同时代"会被压低一点。</b>基线是前 20 名的平均，林丹、李宗伟也在里面，而且远高于其他人，会把平均抬高。男单 2008–2014 年，前两名把基线抬高了约 52 分；2015 年以后约 36 分。所以那几年的其他球员，比别的年代多被压低 10–20 分。顶尖球员平滑评分的标准差约 65–75 分，这点差距只会影响分数很接近的名次。</p>
       <p lang="en"><b>The relative score does dip a little.</b> The baseline is the average of the top 20, Lin and Lee included, and with ratings far above everyone else they pull that average up. In men's singles from 2008 to 2014 the top two raised the baseline by about 52 points; from 2015 on, by about 36. So the other players of those years lose 10–20 points more than they would in another era. Top players' smoothed ratings carry a standard deviation of about 65–75 points, so this only matters for ranks that are already very close.</p>
-      <p lang="zh-CN">谌龙和桃田、安赛龙可以拿来验证。排行榜上谌龙 +290，桃田 <span data-peak="Kento MOMOTA" data-mode="r">+307</span>，安赛龙 <span data-peak="Viktor AXELSEN" data-mode="r">+384</span>。把基线换成不受林丹、李宗伟影响的第 5–24 名平均，三人都上调 60–70 分，谌龙仍比桃田低约 16 分、比安赛龙低约 85 分，名次不变。直接比评分也一样：谌龙巅峰 2427，桃田 2454，安赛龙 2537。所以谌龙排在两人后面，不是因为同时代有林李，是他自己的评分低一些：和桃田的差距在标准差以内，和安赛龙的差距是实打实的。</p>
-      <p lang="en">Chen Long, Momota and Axelsen make a good check. On the leaderboard Chen Long has +290, Momota <span data-peak="Kento MOMOTA" data-mode="r">+307</span> and Axelsen <span data-peak="Viktor AXELSEN" data-mode="r">+384</span>. Swap the baseline for the average of ranks 5–24, which Lin and Lee don't touch, and all three move up 60–70 points; Chen Long still trails Momota by about 16 and Axelsen by about 85, and the order stays the same. Raw ratings agree: Chen Long peaked at 2427, Momota at 2454, Axelsen at 2537. So Chen Long ranks behind the two on his own lower rating, and sharing an era with Lin and Lee has little to do with it. His gap to Momota sits within one standard deviation; his gap to Axelsen is real.</p>
+      <p lang="zh-CN">再看三人的按回合巅峰。谌龙 <span data-peak="CHEN Long" data-mode="r">+289</span>，桃田贤斗 <span data-peak="Kento MOMOTA" data-mode="r">+306</span>，安赛龙 <span data-peak="Viktor AXELSEN" data-mode="r">+383</span>。把基准换成第 5–24 名的平均，三人分数都会上升，排序仍然相同。谌龙和桃田之间的差距小于评分本身的典型误差。</p>
+      <p lang="en">The rally-based peaks are <span data-peak="CHEN Long" data-mode="r">+289</span> for Chen Long, <span data-peak="Kento MOMOTA" data-mode="r">+306</span> for Kento Momota and <span data-peak="Viktor AXELSEN" data-mode="r">+383</span> for Viktor Axelsen. Using ranks 5–24 as the benchmark lifts all three scores and leaves the order unchanged. The gap between Chen and Momota is smaller than typical rating uncertainty.</p>
       <p lang="zh-CN"><b>上升期的虚线会偏低。</b>实时评分只用当时打完的比赛，球员变强以后要过一阵才追得上。这和年代强弱无关，所有上升期的球员都一样。看生涯用实线。</p>
       <p lang="en"><b>The dashed line runs low while a player is rising.</b> The live rating uses only the matches played so far, so it needs a while to catch up once a player gets stronger. Era strength plays no part here; every rising player shows the same lag. Read careers from the solid line.</p>
 
       <h2 id="doubles"><span lang="zh-CN">双打怎么算</span><span lang="en">How doubles works</span></h2>
-      <p lang="zh-CN">双打也用这套模型，男双、女双、混双分开算，也不参考单打。分数记在每名球员身上，组合没有自己的分数，一对组合的实力就是两人评分的平均。混双我们试过让男方占四成到七成，预测准确度差不多，就取了各占一半。</p>
-      <p lang="en">Doubles uses the same model. Men's, women's and mixed doubles are rated separately, and singles ratings play no part. Ratings belong to players, not pairs: a pair is as strong as the average of its two players. In mixed doubles we tried giving the man anywhere from 40% to 70% of the weight; forecasts came out almost the same, so we use an even split.</p>
-      <p lang="zh-CN">赛前用两边的平均分算胜率。赛后照样看回合（2006 年以前只看胜负），比预期好加分，比预期差扣分。</p>
-      <p lang="en">Before a match, the win chance comes from the two pair averages. Afterwards the model looks at rallies as in singles (results only before 2006): better than expected earns points, worse costs points.</p>
-      <p lang="zh-CN">难办的是分工。一场比赛里两个搭档的成绩是同一个，比分看不出谁打得好。两人各改多少，只看各自的不确定度：谁的分数越没底，谁改得越多。老将带新人，赢了新人涨得多，输了新人扣得多，老将只动一点。两个老搭档的不确定度差不多，涨跌也差不多。</p>
-      <p lang="en">The hard part is splitting the credit. Both partners share one result, and the score can't say who played better. So how much each rating moves depends only on each player's uncertainty: the less certain the rating, the bigger the change. A veteran with a newcomer: win, and the newcomer gains most; lose, and the newcomer drops most, while the veteran barely moves. Two long-time partners carry similar uncertainty, so they move by similar amounts.</p>
-      <p lang="zh-CN"><b>两人的分数，要靠各自和别人搭档才分得开。</b>一名球员换过几个搭档，每对组合的成绩都会算到他头上，打得多了，他自己的水平就被单独测了出来。一直只和对方搭档的两个人，模型只知道两人加起来多强。截至 2026 年 12 月，保木卓朗和小林优吾一起打了 413 场，各自和别人只打过 4 场和 0 场，两人的分数基本拆不开。</p>
-      <p lang="en"><b>Partners can only be told apart through their other partners.</b> A player who has played with several partners collects the results of every pair, and over time his own level gets measured on its own. Two players who only ever play together can only be measured as a pair. As of December 2026, Takuro Hoki and Yugo Kobayashi had played 413 matches together and only 4 and 0 with anyone else, so their ratings can hardly be separated.</p>
-      <p lang="zh-CN"><b>风格不合输了球，算谁的？</b>只看这一对的比赛，模型分不出来，扣分大多落在不确定度大的那个人身上，一般是新人。要分清，得看两人和别人搭档时怎么样。老将换个搭档照样赢，新人换个搭档还是输，问题就在新人。新人和别人搭档打得好，他的分数会很快涨回来，因为不确定度大的人改得快。两人和别人搭档都打得好、只有在一起才输的话，扣分由两人分摊，还是谁的分数更没底谁扣得多。模型里没有"合不来"这一项：我们试过给每对组合单独加一个默契分，预测没有变准，就没用。</p>
-      <p lang="en"><b>A pair whose styles clash loses: whose fault is it?</b> From that pair's matches alone, the model can't tell; most of the loss lands on the less certain player, usually the newcomer. Their other partnerships settle it. If the veteran keeps winning with someone else and the newcomer keeps losing, the problem is the newcomer. If the newcomer does well with others, his rating climbs back fast, since uncertain ratings move quickly. If both do well elsewhere and lose only together, the loss is shared, again more on whoever is less certain. The model has no term for a bad fit: we tried a per-pair chemistry score, it didn't improve the forecasts, and we left it out.</p>
-      <p lang="zh-CN"><b>那双打的分到底指什么？</b>它从比分倒推出来，量的是：他和实际搭档过的那些人一起，平均打得多强，越近的比赛算得越重。它不衡量全能，也不对应哪一项技术。一直只和一个人搭档的，他的分基本就是这对组合的分，合不合拍已经算在里面。换过几个搭档的，教练一般会给他配风格合适的人，所以他的分说的是配上合适的搭档时能打多好。换一个风格冲突的人和他配对，模型照样按两人平均来猜，很可能猜高。</p>
-      <p lang="en"><b>So what does a doubles rating measure?</b> It is worked back from scores: how strong a player's pairs have been, on average, with the partners he actually had, recent matches counting most. It doesn't measure all-round ability or any one skill. For a player who has only ever had one partner, his rating is essentially the pair's, fit included. For one who has had several, coaches usually picked partners whose style suits him, so his rating says how good he is with a suitable partner. Pair him with someone whose style clashes and the model still forecasts from the average of the two, likely too high.</p>
-      <p lang="zh-CN">默契分没测出效果，只能说明现有比赛里，合不合拍带来的偏差平均不大，或者场数太少测不出来，说明不了风格不重要。风格明显不合的组合，教练通常早就拆开了，数据里本来就少。实际凑出来的新组合并不难猜（见<a href="#simulate">比赛模拟准不准</a>），但那是教练挑过的配对。随便拉两个人凑一对，这个分就说不准了。拿它比较常换搭档的球员，比较靠得住。</p>
-      <p lang="en">That the chemistry score showed no effect only means that, in the matches we have, fit shifts results little on average, or too few matches exist to see it. It doesn't show that style is unimportant. Pairs whose styles clearly clash usually get split up early, so the data hold few of them. New pairs that actually take the court are not hard to forecast (see <a href="#simulate">How good the match forecasts are</a>), but coaches chose those pairings. For two players thrown together at random, the rating says much less. It is most dependable for comparing players who have had several partners.</p>
-      <p lang="zh-CN"><b>双打生涯曲线</b>以同时代前 20 对组合的平均分为基准。为减少名单变动的影响，计算基准时会参考前后各 6 个月，离当月越近，权重越高。组合曲线取两人评分的平均。</p>
-      <p lang="zh-CN">个人曲线按合作场数计入当月每位搭档。每对组合能分出多少个人差距，取决于两人在当月前后各两年里分别和别人打了多少场。取场数较少的一方，零场时两人平分组合成绩，40 场时计入一半的估计差距。混双的个人差距按各自同性别球员的水平衡量。换搭档时，只对搭档带来的修正做跨月平滑，间隔超过一年就分开处理。这项调整只用于回顾生涯，不参与赛前预测。</p>
-      <p lang="en"><b>Doubles career curves</b> use the average of the era’s top 20 pairs as a benchmark. To reduce abrupt changes when the list changes, we average the benchmark over six months on either side, giving more weight to nearby months. A pair’s rating is the mean of its two players’ ratings.</p>
-      <p lang="en">Each partner contributes to a player’s curve in proportion to their matches together that month. We count each player’s matches with other partners within two years on either side and use the smaller count. At zero the players share the pair rating equally. At 40 we include half the estimated gap. In mixed doubles we measure each player against others of the same sex. When partners change, we smooth the partner adjustment across months, starting afresh after gaps of more than a year. This adjustment applies only to retrospective curves and leaves pre-match forecasts unchanged.</p>
-      <p lang="zh-CN">新人第一次打女双或混双时，从自己另一个双打项目的分数起步，但不确定度定得很大，改得快。男双的新人照常从头算。</p>
-      <p lang="en">A player new to women's or mixed doubles starts from their rating in the other doubles event, with a large uncertainty so it can move quickly. Newcomers to men's doubles start from scratch as usual.</p>
+      <p lang="zh-CN">男双、女双、混双各有一套评分。<b>组合曲线</b>回答两个人一起打时有多强，<b>个人曲线</b>估计一名球员和不同搭档合作时的水平。两种视图都以本项同期前 20 对组合为参照。</p>
+      <p lang="en">Men’s, women’s and mixed doubles each have their own ratings. The <b>pair curve</b> tracks two players together. The <b>individual curve</b> estimates one player’s level across partnerships. Both use the top 20 pairs in that discipline as a benchmark.</p>
+      <p lang="zh-CN"><b>赛前怎么算？</b>两人的个人原始评分各占一半。模型用双方组合的平均分和四人的不确定度估计胜率。两人第一次搭档也能这样算。模型没有另设默契分，因此无法判断两种打法是否合拍。</p>
+      <p lang="en"><b>Before a match</b>, the model averages the partners’ individual raw ratings and takes account of uncertainty for all four players. This works even for a first pairing. There is no separate term for how well two styles fit together.</p>
+      <p lang="zh-CN"><b>赛后怎么算？</b>每球得分制看回合表现，发球得分制看胜负。两名搭档共用这场表现，各自更新评分。通常，评分越不确定的人，调整幅度越大。单凭比分看不出哪一位打得更好。</p>
+      <p lang="en"><b>After a match</b>, rally-scoring matches use rally performance and side-out matches use the result. Both partners share that performance but update individually. The less certain rating usually moves more. Scores alone cannot tell us which partner played better.</p>
+      <p lang="zh-CN"><b>怎样读组合曲线？</b>只有两人一起参赛的月份才有数据点。先取两人当月原始平滑评分的平均，再和同期前 20 对组合比较。为了减少名单进出造成的跳动，基准参考前后各 6 个月，越接近当月权重越高。</p>
+      <p lang="en"><b>Reading a pair curve.</b> Points appear only in months the pair played together. We average their raw smoothed ratings and compare that average with the top 20 pairs. To limit jumps when pairs enter or leave the top 20, the benchmark uses six months on either side, with more weight on nearby months.</p>
+      <p lang="zh-CN"><b>个人分能分得多细？</b>看两人在当月前后各两年里分别和别人打了多少场，取较小的场数 n。先以组合为起点，再把个人与组合平均水平的估计差距乘以 n / (n + 40)。一场都没有就沿用组合水平，40 场时计入一半差距。混双估计个人差距时，男女各自和同性别球员比较。</p>
+      <p lang="en"><b>Separating the partners.</b> Count each partner’s matches with others within two years either side of the month. Take the smaller count, n. Starting from the pair’s level, add n / (n + 40) of the player’s estimated deviation from the pair average. Zero matches keeps the pair level and 40 includes half the deviation. In mixed doubles each player is measured against others of the same sex.</p>
+      <p lang="zh-CN">例如，本站收录的男双比赛里，保木卓朗和小林优吾搭档 413 场。两人分别只和其他人打过 4 场和 0 场。这样的记录更能说明这对组合有多强，很难据此判断谁贡献更大。</p>
+      <p lang="en">For example, the men’s doubles records include 413 matches together for Takuro Hoki and Yugo Kobayashi. They played just four and zero matches respectively with other partners. This gives much stronger evidence about the pair than about their separate contributions.</p>
+      <p lang="zh-CN"><b>一个月换了搭档怎么办？</b>当月所有搭档按合作场数加权。比如和甲打 3 场、和乙打 1 场，两人对当月搭档修正的权重分别为 75% 和 25%。这部分修正在相邻月份间平滑，间隔超过 12 个月就分段。该处理只影响历史相对评分，原始评分和赛前预测保持不变。</p>
+      <p lang="en"><b>Multiple partners in one month.</b> Three matches with one partner and one with another give them weights of 75% and 25% in that month’s partner adjustment. We smooth that adjustment across nearby months, splitting the series at gaps over 12 months. This affects historical relative ratings only. Raw ratings and pre-match forecasts stay unchanged.</p>
+      <p lang="zh-CN"><b>兼项会带分吗？</b>首次参加女双或混双时，如果已有另一双打项目的评分，模型会用它估计起点，并保留较大的不确定度。男双从本项起算。此后各项目分别更新，单打成绩不计入双打。</p>
+      <p lang="en"><b>Switching disciplines.</b> On a first appearance in women’s or mixed doubles, an existing rating in another doubles discipline can set the starting value with high uncertainty. Men’s doubles starts independently. Each discipline then updates separately. Singles results do not count toward doubles ratings.</p>
 
       
 </section>
 
-<section class="part" id="rally-vs-result"><p class="pn">3</p><h2 class="ph"><span lang="zh-CN">按回合与按胜负</span><span lang="en">Rallies vs. results</span></h2>
-    <p class="lede" lang="zh-CN">按回合把每场比赛换算成"这样的发挥能赢几成"，按胜负只认结果。按回合预测未来比赛更准。对顶尖球员，两者的差额大部分来自险胜的记账方式，任何球员在同样的回合占比下都会有；剩下一小部分才是球员自己的"转化能力"，它不大，也不太稳定。林丹和李宗伟的高下之分，恰好落在这一小部分上。</p>
-    <p class="lede" lang="en">By rallies turns each match into "how often would this performance win"; by results counts only the outcome. By rallies forecasts future matches better. For top players, most of the gap between the two comes from how close wins get booked, which any player with the same rally share would get. The small remainder is a player's own "conversion", and it is small and unstable. Whether Lin Dan or Lee Chong Wei comes out ahead turns on exactly that remainder.</p>
+<section class="part" id="rally-vs-result"><p class="pn">3</p><h2 class="ph"><span lang="zh-CN">单打按回合与按胜负</span><span lang="en">Singles by rallies and results</span></h2>
+    <p class="lede" lang="zh-CN">单打有两个独立的选择。“按回合”和“按胜负”决定一场球怎么记分，实线和虚线决定是否用后来的比赛修正。以林丹和李宗伟为例，换一种记分方法，两人的巅峰次序就会改变。</p>
+    <p class="lede" lang="en">Singles has two independent choices. The rating basis determines how each match counts. The line determines whether later matches help revise the estimate. For Lin Dan and Lee Chong Wei, switching the scoring basis changes whose peak ranks higher.</p>
 
     <section class="prose">
       <h2 id="forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></h2>
       <div class="callout">
-        <p lang="zh-CN"><b>按回合是预测，往前看：下一场谁会赢。</b>它看的是"打得多好"，每场拿了多少回合，换算成这样的发挥能赢几成。预测未来的比赛，它最准，赛事预测用的就是它。</p>
-        <p lang="en"><b>By rallies is a forecast. It looks ahead: who wins the next match?</b> It measures how well someone played, taking the rallies won in each match and turning them into how often that performance would win. For future matches it is the most accurate, and the tournament forecasts use it.</p>
-        <p lang="zh-CN"><b>按胜负是反馈，往回看：他到底赢了多少。</b>它只认输赢，是对战绩的评价。</p>
-        <p lang="en"><b>By results is a verdict. It looks back: how much did they actually win?</b> It counts wins and losses only, a judgment on the record.</p>
+        <p lang="zh-CN"><b>按回合</b>先用比分估算这样的发挥能赢几成。男单直接采用这个数，女单再混入两成实际胜负。同年代的单打模拟以这套评分为基础。</p>
+        <p lang="en"><b>By rallies</b> estimates how often a performance like this would win. Men’s singles uses that estimate directly. Women’s singles gives the actual result a 20% weight. Same-era singles simulations start from these ratings.</p>
+        <p lang="zh-CN"><b>按胜负</b>只看赢或输。对同一个对手，险胜和大胜的记分相同。</p>
+        <p lang="en"><b>By results</b> counts a win or a loss. Against the same opponent, a narrow win and a decisive win earn the same match score.</p>
       </div>
-      <p lang="zh-CN">赛前还是事后，看用的是哪条线。虚线是实时评分，只用当时打完的比赛；实线是平滑评分，把之后的比赛也用上，是事后回看。两组区别互不相干，合起来是四种看法：</p>
-      <p lang="en">Before or after the fact is a separate question, and the lines answer it. The dashed line is the live rating, built only from matches played so far; the solid line is the smoothed rating, which also uses later matches and looks back. The two choices don't depend on each other, so together they give four views:</p>
+      <p lang="zh-CN">两种算法都可以看实时评分和事后回看的平滑评分。</p>
+      <p lang="en">Both bases have a live series and a smoothed series.</p>
       <div class="tablewrap">
         <table class="board plain" id="views">
-          <thead><tr><th></th><th><span lang="zh-CN">赛前（虚线，实时评分）</span><span lang="en">Before the match (dashed, live)</span></th><th><span lang="zh-CN">事后回看（实线，平滑评分）</span><span lang="en">In hindsight (solid, smoothed)</span></th></tr></thead>
+          <thead><tr><th></th><th><span lang="zh-CN">当时的估计（虚线）</span><span lang="en">At the time (dashed)</span></th><th><span lang="zh-CN">事后回看（实线，平滑评分）</span><span lang="en">In hindsight (solid, smoothed)</span></th></tr></thead>
           <tbody>
-            <tr><td><b><span lang="zh-CN">按回合：预测</span><span lang="en">By rallies: forecast</span></b></td><td><span lang="zh-CN">赛事预测用的就是这个</span><span lang="en">What the tournament forecasts use</span></td><td><span lang="zh-CN">当时打得多好</span><span lang="en">How well they played then</span></td></tr>
-            <tr><td><b><span lang="zh-CN">按胜负：反馈</span><span lang="en">By results: verdict</span></b></td><td><span lang="zh-CN">也能预测，但不如按回合准</span><span lang="en">Also forecasts, less accurately</span></td><td><span lang="zh-CN">当时赢得多不多</span><span lang="en">How much they won then</span></td></tr>
+            <tr><td><b><span lang="zh-CN">按回合</span><span lang="en">By rallies</span></b></td><td><span lang="zh-CN">同年代赛前预测的基础</span><span lang="en">Basis for same-era forecasts</span></td><td><span lang="zh-CN">当时打得多好</span><span lang="en">How well they played then</span></td></tr>
+            <tr><td><b><span lang="zh-CN">按胜负</span><span lang="en">By results</span></b></td><td><span lang="zh-CN">也能预测，但不如按回合准</span><span lang="en">Also forecasts, less accurately</span></td><td><span lang="zh-CN">当时赢得多不多</span><span lang="en">How much they won then</span></td></tr>
           </tbody>
         </table>
       </div>
-      <p lang="zh-CN">林丹和李宗伟就是一例。两人都用实线回看：按回合，李宗伟的巅峰略高（<span data-peak="LEE Chong Wei" data-mode="r">+415</span> 对 <span data-peak="LIN Dan" data-mode="r">+394</span>）；按胜负，林丹更高（<span data-peak="LIN Dan" data-mode="w">+441</span> 对 <span data-peak="LEE Chong Wei" data-mode="w">+405</span>）。打得多好和赢得多少，结论可以不一样。</p>
-      <p lang="en">Lin Dan and Lee Chong Wei show the difference. Looking back at both on the solid line: by rallies, Lee's peak is a little higher (<span data-peak="LEE Chong Wei" data-mode="r">+415</span> to <span data-peak="LIN Dan" data-mode="r">+394</span>); by results, Lin's is higher (<span data-peak="LIN Dan" data-mode="w">+441</span> to <span data-peak="LEE Chong Wei" data-mode="w">+405</span>). How well you played and how much you won can point different ways.</p>
+      <p lang="zh-CN">林丹和李宗伟就是一例。两人都用实线回看：按回合，李宗伟的巅峰略高（<span data-peak="LEE Chong Wei" data-mode="r">+411</span> 对 <span data-peak="LIN Dan" data-mode="r">+391</span>）；按胜负，林丹更高（<span data-peak="LIN Dan" data-mode="w">+441</span> 对 <span data-peak="LEE Chong Wei" data-mode="w">+405</span>）。打得多好和赢得多少，结论可以不一样。</p>
+      <p lang="en">Lin Dan and Lee Chong Wei show the difference. Looking back at both on the solid line: by rallies, Lee's peak is a little higher (<span data-peak="LEE Chong Wei" data-mode="r">+411</span> to <span data-peak="LIN Dan" data-mode="r">+391</span>); by results, Lin's is higher (<span data-peak="LIN Dan" data-mode="w">+441</span> to <span data-peak="LEE Chong Wei" data-mode="w">+405</span>). How well you played and how much you won can point different ways.</p>
     </section>
 
     <section class="prose">
       <h2 id="match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></h2>
-      <p lang="zh-CN">评分每场更新一次：赛前模型给出预期胜率，赛后看这场"记几分"，评分按两者之差调整。差别只在"记几分"：</p>
-      <p lang="en">The rating updates once per match. Before it, the model gives an expected win rate; after it, the match earns a score, and the rating moves by the difference. The two methods differ only in that score:</p>
+      <p lang="zh-CN">每场比赛先单独记分。模型比较记分和赛前预期，把同一天的比赛放在一起更新评分。下面的 w 是回合表现所占的权重。</p>
+      <p lang="en">Each match gets a score. The model compares it with the pre-match expectation and updates the rating once for the day’s matches. The weight w sets how much rally performance counts.</p>
       <div class="formula"><span lang="zh-CN">记分 = (1 − w) × 胜负 + w × 按回合占比推算的胜率</span><span lang="en">score = (1 − w) × result + w × win rate implied by rally share</span></div>
-      <p lang="zh-CN"><b>胜负</b>赢记 1、输记 0。<b>按回合占比推算的胜率</b>是：假设每一分互相独立，一个每分胜率等于这场实际回合占比的球员，在 21 分三局两胜下赢下整场的概率。w = 1 就是"按回合"，w = 0 就是"按胜负"。现行模型男单 w = 1，女单 w = 0.8。2006 年以前是发球得分制，局分不代表回合数，两种算法都只看胜负，所以 2006 年以前的球员两种算法几乎一样。</p>
-      <p lang="en"><b>Result</b> is 1 for a win and 0 for a loss. <b>Win rate implied by rally share</b>: assume every rally is independent, take a player whose chance of winning each rally equals this match's actual rally share, and work out how often they would win a best-of-three match to 21. w = 1 means by rallies, w = 0 by results. The current model uses w = 1 for men's singles and w = 0.8 for women's. Before 2006, side-out scoring meant game scores didn't reflect rallies, so both methods count results only, and players from before 2006 come out almost the same either way.</p>
+      <p lang="zh-CN"><b>胜负</b>一项，赢记 1，输记 0。<b>按回合推算</b>时，假设每一分互相独立，单分胜率等于这场实际拿下的回合比例，再按该场赛制计算赢下整场的概率。下表用 21 分三局两胜举例。发球得分制一律用 w = 0。</p>
+      <p lang="en"><b>Result</b> is 1 for a win and 0 for a loss. For the <b>rally estimate</b>, assume independent rallies and set the probability of winning each one to the observed share won. The match format determines the chance of winning the match. These examples use best of three to 21. Side-out matches always use w = 0.</p>
     </section>
     <div class="tablewrap">
       <table class="board plain" id="examples">
@@ -318,8 +321,8 @@ th .short { display: none; }
     <p class="cap" lang="zh-CN">以 21-19 21-19 为例：赢家拿到 52.5% 的回合，每分胜率 52.5% 的球员大约能赢下 69% 的比赛，所以按回合只记 0.69。15-21 21-19 21-19 的赢家回合占比不到一半，按回合记 0.43，相当于"这场发挥略逊，但赢了"。</p>
     <p class="cap" lang="en">Take 21-19 21-19: the winner took 52.5% of the rallies, and a player who wins 52.5% of rallies wins about 69% of matches, so by rallies the match scores only 0.69. In 15-21 21-19 21-19 the winner took under half the rallies and scores 0.43 by rallies, roughly "played a bit worse, but won".</p>
     <div class="callout">
-      <p lang="zh-CN"><b>谁赢的险仗多，按胜负对他有利；谁输的险仗多，按回合对他有利。</b>大比分的比赛，两种算法都记 1，没有差别。</p>
-      <p lang="en"><b>Win a lot of close matches and by results favours you; lose a lot of them and by rallies does.</b> A lopsided win scores 1 under both methods, so it makes no difference.</p>
+      <p lang="zh-CN"><b>险胜多的球员，按胜负算往往更有利。惜败多的球员，按回合算往往更有利。</b>分差很大时，两种算法给赢家的记分都接近 1。</p>
+      <p lang="en"><b>Frequent narrow wins tend to favour the results basis. Frequent close losses favour rallies.</b> In a very one-sided match, both scores for the winner approach 1.</p>
     </div>
 
     <section class="prose">
@@ -381,8 +384,8 @@ th .short { display: none; }
     <p class="cap" lang="zh-CN">真实差异：至少 60 场的球员，各自平均值的标准差，扣掉抽样误差。两半相关：把每名球员的比赛分成两半（每半至少 40 场），看两半的平均值是否一致。</p>
     <p class="cap" lang="en">Real spread: the standard deviation of player averages (players with at least 60 matches), minus sampling error. Split-half correlation: each player's matches are split into two halves (at least 40 matches each), and the two averages are compared.</p>
     <div class="callout">
-      <p lang="zh-CN"><b>个人部分很小，也不稳定。</b>球员之间的真实差异只有约 ±1%。同一名球员的两半数据对不太上：男单两种分法的相关是 +0.21 和 +0.27，女单 +0.30 和 +0.15。</p>
-      <p lang="en"><b>The personal part is small and unstable.</b> It varies by only about ±1% between players, and a player's two halves barely agree: the two splits correlate at +0.21 and +0.27 in men's singles, +0.30 and +0.15 in women's.</p>
+      <p lang="zh-CN"><b>个人部分很小，也不稳定。</b>球员之间的差异约为 ±1 个百分点。看上表最后一行，按奇偶年或 2016 年前后拆开，同一人的两段表现都只有较弱的相关性。</p>
+      <p lang="en"><b>The personal component is small and unstable.</b> The spread is about ±1 percentage point. As the last row shows, the two halves correlate weakly whether split by odd and even years or around 2016.</p>
     </div>
 
     <section class="prose">
@@ -398,16 +401,16 @@ th .short { display: none; }
     </div>
     <section class="prose">
       <p id="spot-text"></p>
-      <p lang="zh-CN">交手记录也站在林丹一边：库内 36 次交手（含汤姆斯杯、苏迪曼杯 4 次），林丹赢 24 次，按两人当时的评分只预期 18.3 次；其中奥运会、世锦赛、全英赛、亚运会和总决赛 10 次，林丹赢 8 次，预期 4.7 次。</p>
-      <p lang="en">The head-to-head favours Lin Dan too: of their 36 meetings in the database (4 of them in the Thomas and Sudirman Cups), Lin won 24, where their ratings at the time predicted only 18.3. In the 10 meetings at the Olympics, World Championships, All England, Asian Games and season finals, Lin won 8 against 4.7 expected.</p>
-      <p lang="zh-CN">结论：按"每一分打得多好"衡量，两人相当，李宗伟略高（巅峰 <span data-peak="LEE Chong Wei" data-mode="r">+415</span> 对 <span data-peak="LIN Dan" data-mode="r">+394</span>）；按"赢没赢"衡量，林丹更高（<span data-peak="LIN Dan" data-mode="w">+441</span> 对 <span data-peak="LEE Chong Wei" data-mode="w">+405</span>）。两人的共有部分差不多，拉开距离的是个人部分：林丹在接近比赛里比别人更常赢。所以林丹赢下的险仗多，李宗伟输掉的险仗多，按胜负算就对林丹有利。</p>
-      <p lang="en">In short: measured by how well each rally was played, the two are level, with Lee slightly ahead (peak <span data-peak="LEE Chong Wei" data-mode="r">+415</span> to <span data-peak="LIN Dan" data-mode="r">+394</span>); measured by who won, Lin is higher (<span data-peak="LIN Dan" data-mode="w">+441</span> to <span data-peak="LEE Chong Wei" data-mode="w">+405</span>). Their shared parts are about the same; what separates them is the personal part, Lin winning close matches more often than other players do. So Lin won many close matches and Lee lost many, and counting by results favours Lin.</p>
+      <p lang="zh-CN">上表统计两人各自面对所有对手的比赛。只看两人直接交手，本站收录了 37 场完赛记录，林丹 25 胜、李宗伟 12 胜。把林丹每次交手前按评分估算的胜率相加，预期约为 19 胜。</p>
+      <p lang="en">The table covers each player against all opponents. In their 37 completed meetings on record, Lin Dan won 25 and Lee Chong Wei won 12. Summing Lin’s rating-based chances before each meeting gives about 19 expected wins.</p>
+      <p lang="zh-CN">结论：按"每一分打得多好"衡量，两人相当，李宗伟略高（巅峰 <span data-peak="LEE Chong Wei" data-mode="r">+411</span> 对 <span data-peak="LIN Dan" data-mode="r">+391</span>）；按"赢没赢"衡量，林丹更高（<span data-peak="LIN Dan" data-mode="w">+441</span> 对 <span data-peak="LEE Chong Wei" data-mode="w">+405</span>）。两人的共有部分差不多，拉开距离的是个人部分：林丹在接近比赛里比别人更常赢。所以林丹赢下的险仗多，李宗伟输掉的险仗多，按胜负算就对林丹有利。</p>
+      <p lang="en">In short: measured by how well each rally was played, the two are level, with Lee slightly ahead (peak <span data-peak="LEE Chong Wei" data-mode="r">+411</span> to <span data-peak="LIN Dan" data-mode="r">+391</span>); measured by who won, Lin is higher (<span data-peak="LIN Dan" data-mode="w">+441</span> to <span data-peak="LEE Chong Wei" data-mode="w">+405</span>). Their shared parts are about the same; what separates them is the personal part, Lin winning close matches more often than other players do. So Lin won many close matches and Lee lost many, and counting by results favours Lin.</p>
     </section>
 
     <section class="prose">
       <h2 id="rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></h2>
-      <p lang="zh-CN">按回合巅峰排名前 20，以及两种算法下的名次。"差额"是每场胜负减公式胜率的平均，"转化能力"是其中的个人部分。2006 年以前的球员只有发球得分制比赛，两种算法基本相同。两种算法各自做时代校正（回合制时代的系数不同），所以同一名球员两列数值之差不能直接读成差额，看名次更可靠。</p>
-      <p lang="en">The top 20 by peak on rallies, with each player's rank under both methods. "Gap" is the average per match of the result minus the formula win rate; "conversion" is the personal part of it. Players from before 2006 have only side-out matches, so both methods give nearly the same result for them. Each method has its own era correction (the rally-era factors differ), so the difference between a player's two peak columns isn't the gap; the ranks are the safer read.</p>
+      <p lang="zh-CN">下表按单打“按回合”巅峰列出前 20 名，同时给出他们在“按胜负”下的名次。“差额”是每场胜负减去公式胜率后的平均值，“转化能力”是其中的个人部分。两种评分各自做时代校正，不能直接把两列巅峰分相减当作差额。</p>
+      <p lang="en">The top 20 by rally-based singles peak appear with their ranks by results. “Gap” averages the result minus the implied win probability per match. “Conversion” is its personal component. Each basis has its own era adjustment, so subtracting the two peak ratings does not give this gap.</p>
       <p lang="zh-CN">也可以只看一个时代，名次在这个时代里重排。按回合的巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。发球制时代两种算法几乎一样，差别都出在回合制时代。</p>
       <p lang="en">You can also view one era, with the ranks redone inside it. A peak by rallies before 2007 puts a player in the side-out era; from 2007 on, the rally era. In the side-out era the two methods barely differ, and every real difference comes from the rally era.</p>
     </section>
@@ -448,9 +451,17 @@ th .short { display: none; }
 </section>
 
 <section class="part" id="simulate"><p class="pn">4</p><h2 class="ph"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></h2>
-<p lang="zh-CN">这些都是概率，不是预言。我们用 2024 年 1 月到 2026 年 11 月的比赛检验过，这段比赛没参与调参。每场都猜赛前胜率过半的一方赢：男单 5,690 场猜对 70.5%，女单 4,874 场猜对 77.1%。换句话说，男单大约每 10 场有 3 场爆冷，女单大约 2 场。夺冠概率 30% 的热门，十次里有七次拿不到冠军。结果只供参考。</p><p lang="en">These are chances, not prophecies. We checked them on matches from January 2024 to November 2026, which played no part in tuning. Picking the side with the better pre-match chance every time: in men's singles it was right in 70.5% of 5,690 matches, in women's singles 77.1% of 4,874. Put another way, about 3 in 10 men's matches and about 2 in 10 women's end in an upset. A favourite with a 30% chance of the title misses it seven times in ten. Treat the results as a guide.</p>
-<p lang="zh-CN">双打没有比赛模拟页，赛前胜率用同样的办法检验过：2024 年 1 月到 2026 年 9 月的比赛，同样没参与调参。男双、女双分别比男单、女单猜得准一点（73.1% 对 70.5%，79.0% 对 77.1%），混双没有对应的单打项目。模型说热门有几成胜算，热门实际也差不多赢几成。</p>
-<p lang="en">Doubles has no simulator page, but its pre-match odds went through the same check, on matches from January 2024 to September 2026 that played no part in tuning. Men's and women's doubles came out a little more predictable than men's and women's singles (73.1% against 70.5%, 79.0% against 77.1%); mixed has no singles counterpart. When the model gives the favourite a certain chance, the favourite wins about that often.</p>
+<p lang="zh-CN"><a href="simulate.html">单打模拟</a>有两种时间口径。同年代对阵只用所选月份 1 日以前打完的比赛。载入真实签表时，截止到开赛前一天。模型还考虑评分的不确定度和交手表现，男单另有主场和年龄修正。</p>
+<p lang="en">The <a href="simulate.html">singles simulator</a> uses matches completed before the first day of the selected month for same-era matchups. A real draw uses results through the day before the event. Uncertainty and previous meetings affect the odds. Men’s singles also accounts for home advantage and age.</p>
+<p lang="zh-CN"><b>跨年代</b>对阵可以为两人分别选月份，用各自当月的平滑相对评分估算胜率。它比较两人在各自时代的优势，用到了后来的比赛，不能用下面的赛前命中率衡量。</p>
+<p lang="en"><b>Cross-era</b> matchups use each player’s smoothed relative rating in a separately chosen month. They compare dominance within each era and use later results. The pre-match accuracy figures below do not apply.</p>
+<p lang="zh-CN"><a href="events.html">大赛</a>页另算夺冠难度。<b>比赛分</b>看赛前阵容，估算一名相对评分 +200 的参赛者夺冠有多难。<b>冠军分</b>看冠军实际击败的对手，取其中最强的至多四场胜仗。两项分数都不会加到球员的生涯评分里。</p>
+<p lang="en">The <a href="events.html">Majors</a> page measures title difficulty. The <b>field score</b> asks how difficult the draw would be for a +200 entrant. The <b>champion score</b> considers up to four of the strongest opponents the champion beat. Neither adds points to career ratings.</p>
+<h3 id="backtest"><span lang="zh-CN">历史赛前预测检验</span><span lang="en">Historical pre-match accuracy</span></h3>
+<p lang="zh-CN">每场选赛前胜率较高的一方，统计实际猜中的比例。2024 年 1 月至 2026 年 11 月的单打回测中，男单 5,690 场猜中 70.5%，女单 4,874 场猜中 77.1%。这些数字衡量单场胜负，不能直接用作夺冠概率的准确率。</p>
+<p lang="en">Picking the pre-match favourite in each singles match from January 2024 through November 2026 gave 70.5% correct over 5,690 men’s matches and 77.1% over 4,874 women’s matches. These figures measure individual match outcomes. They do not measure the accuracy of title probabilities.</p>
+<p lang="zh-CN">双打目前只展示生涯曲线和大赛分析，模拟器只开放单打。下表单独检验双打赛前模型，样本为 2024 年 1 月至 2026 年 9 月的比赛。</p>
+<p lang="en">The simulator covers singles. Doubles has career curves and majors analysis. The following separate test of the doubles forecasting model covers January 2024 through September 2026.</p>
 <div class="tablewrap">
   <table class="board plain" id="doubles-hits">
     <thead><tr><th><span lang="zh-CN">项目</span><span lang="en">Event</span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">猜对</span><span lang="en">Right</span></th><th class="num"><span lang="zh-CN">模型给热门的平均胜率</span><span lang="en">Favourite's average chance</span></th></tr></thead>
@@ -463,35 +474,35 @@ th .short { display: none; }
 </div>
 <p class="cap" lang="zh-CN">"猜对"是每场都押赛前胜率过半的一方，押中的比例。单打的检验时间到 2026 年 11 月，比双打多两个月。</p>
 <p class="cap" lang="en">"Right" is how often the side with the better pre-match chance won. The singles check runs to November 2026, two months longer than the doubles one.</p>
-<p lang="zh-CN">双打为什么更好猜，我们还没查实。可能是双打强弱更悬殊：模型给热门八成以上胜算的比赛，男双占 39%，女双占 55%，混双占 43%。单打的这个比例我们没算，所以只是推测。刚凑到一起、合作不到 3 场的组合，比赛并没有难猜多少，因为两人各自的分数是现成的。</p>
-<p lang="en">Why doubles is easier to call we haven't pinned down. Perhaps the gaps are wider: the model gives the favourite 80% or more in 39% of men's, 55% of women's and 43% of mixed doubles matches. We haven't worked out that share for singles, so this is a guess. Matches involving a brand-new pair, with fewer than 3 matches together, are hardly harder to call, because both players already have ratings of their own.</p>
-<p lang="zh-CN">胜率怎么算、真实赛事的签表怎么来，见<a href="simulate.html">比赛模拟</a>页下方的“怎么算的”。</p>
+<p lang="zh-CN">例如，男双热门的平均预测胜率为 74.6%，实际赢了 73.1%。这两个数接近，只说明整个样本的平均值接近。要判断刚换搭档时准不准，还要单独看新组合。</p>
+<p lang="en">For example, men’s doubles favourites averaged a 74.6% predicted chance and won 73.1% of matches. These averages describe the sample as a whole. Accuracy for new partnerships needs a separate check.</p>
+<p lang="zh-CN">胜率怎么算、真实赛事的签表怎么来，见<a href="simulate.html">单打模拟</a>页下方的“怎么算的”。</p>
 <p lang="en">How the odds and the real draws are worked out is under "How it works" on the <a href="simulate.html">match simulator</a> page.</p>
 </section>
 
 <section class="part" id="limits"><p class="pn">5</p><h2 class="ph"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></h2>
 
-      <p lang="zh-CN">拿来预测比赛，它比 BWF 排名准：2024 年 1 月到 2025 年 1 月双方都有排名的男单比赛里，对数损失 0.5409，按排名算是 0.6025。但下面这些地方要留意。</p>
-      <p lang="en">As a forecaster it beats the BWF ranking: on men's singles matches from January 2024 to January 2025 where both players held a ranking, its log loss was 0.5409, against 0.6025 for the ranking. Keep the following in mind, though.</p>
+      <p lang="zh-CN">在 2024 年 1 月至 2025 年 1 月双方都有 BWF 排名的男单比赛中，评分模型的对数损失为 0.5409，按排名预测为 0.6025，越低越好。这项比较只涵盖上述样本。</p>
+      <p lang="en">For men’s singles matches from January 2024 through January 2025 where both players held a BWF ranking, log loss was 0.5409 for the model and 0.6025 for forecasts based on rankings. Lower is better. The comparison covers that sample only.</p>
       <h3><span lang="zh-CN">数据</span><span lang="en">Data</span></h3>
       <ul class="limits">
-        <li lang="zh-CN"><b>2007 年以前的数据薄。</b>1980–1988 年的个人赛每年只有约 120–280 场，多是全英赛、世锦赛和各站决赛；1989–2004 年每年约 800–1,300 场，2005 年起两千多场。那时是发球得分制，只计胜负。早期球员的曲线误差大，阴影也宽。</li>
-        <li lang="en"><b>Data before 2007 is thin.</b> 1980–1988 has only about 120–280 individual-event matches a year, mostly the All England, the World Championships and tournament finals; 1989–2004 has about 800–1,300 a year, and from 2005 over two thousand. Scoring was side-out then, so only results count. Early players' curves carry large errors and wide shading.</li>
+        <li lang="zh-CN"><b>早年记录较少。</b>有些巡回赛只保留了决赛。发球得分制的局分也无法还原回合占比。早期评分的不确定度通常更高，巅峰可能落在记录缺失的年份。</li>
+        <li lang="en"><b>Early coverage is thin.</b> Some tournaments have only a final on record. Side-out scores also lack rally shares. Early ratings tend to carry more uncertainty, and a peak may fall outside the available records.</li>
         <li lang="zh-CN"><a href="#scoring-history">历次计分制和场数</a>按赛事与比分区分。早年的 7 分和女单、部分双打的 11 分属于发球得分制，试行的 11 分五局三胜属于每球得分制。</li>
       <li lang="en"><a href="#scoring-history">Scoring rules and match counts</a> distinguish the old side-out formats from the 11-point rally trials.</li>
-        <li lang="zh-CN"><b>赛事不全。</b>不含国际挑战赛及以下级别，非洲、大洋洲和泛美赛事（包括它们的团体赛）不参与评分。主要在这些赛事里打球的人，评分可能不准。2007 年以后的赛果库也有缺口：按每个人的晋级路线查，BWF 顶级赛事里约有 260 场在库里找不到，其中半决赛 27 场、1/4 决赛 48 场。这里面有多少是没记录的赛前弃权（本来就不计分），多少是打了却漏记的，还没有逐场核对。</li>
-        <li lang="en"><b>Some events are missing.</b> International Challenge and lower events aren't included, and African, Oceanian and Pan American events (their team events too) don't count toward ratings. Players who mostly compete there may be rated off. The results database after 2007 has gaps as well: following each player's path through the draw, about 260 matches at BWF top-tier events are missing, 27 of them semi-finals and 48 quarter-finals. How many are unrecorded walkovers (which wouldn't count anyway) and how many were played but left out hasn't been checked match by match.</li>
-        <li lang="zh-CN"><b>名字可能对错。</b>维基百科补录的比赛靠名字对上球员，会遇到拼写不同、同名不同人。近似匹配都列出来可以复核，仍可能有少数对错或拆错，另有约两百对写法相近的名字还没人工核对完。</li>
-        <li lang="en"><b>Names can be matched wrongly.</b> Matches added from Wikipedia are tied to players by name, which runs into spelling variants and different people sharing a name. Every near match is listed for review, yet a few may still be merged or split wrongly, and about two hundred pairs of similar names still await a manual check.</li>
+        <li lang="zh-CN"><b>赛事覆盖不全。</b>国际挑战赛及以下级别，以及另存的非洲、大洋洲和泛美地区赛不计入评分。主要参加这些赛事的球员，曲线可能不完整。部分签表也缺场次，有时难以区分赛前弃权和漏记。</li>
+        <li lang="en"><b>Coverage varies.</b> International Challenge and lower events and separately archived African, Oceanian and Pan American regional events are excluded. Players who mainly enter these events can have incomplete curves. Some draws also have gaps that may be walkovers or missing records.</li>
+        <li lang="zh-CN"><b>姓名可能匹配有误。</b>不同拼写可能把同一个人拆成多条记录，同名也可能造成误合并。兼项总览只关联已核对的记录。找不到某一项时，可以再按该项目中的登记名搜索。</li>
+        <li lang="en"><b>Name matching can fail.</b> Spelling variants can split a career and namesakes can be grouped in error. Multi-event profiles link matched records. If an event is missing, try searching for the name recorded in that discipline.</li>
       </ul>
       <h3><span lang="zh-CN">模型</span><span lang="en">Model</span></h3>
       <ul class="limits">
         <li lang="zh-CN"><b>假设每一分互相独立。</b>按回合换算胜率靠这个假设。真实比赛的波动更大，模型用一个缩放系数去补，补不到完全贴合。</li>
         <li lang="en"><b>It assumes every rally is independent.</b> Turning rally share into a win rate depends on that. Real matches swing more, and the model makes up for it with a scaling factor that doesn't fit perfectly.</li>
-        <li lang="zh-CN"><b>只看场上的结果。</b>模型只知道每场的胜负和比分，场外的事一概不知：伤病、生病、私事、训练和备战安排，是否用过兴奋剂，是否让球或打假赛。所以评分会和球员当时的真实状态有出入。<span class="more">具体规则是：中途退赛和赛前弃权不计入评分，伤停只会让不确定度变大；带伤打完输掉的比赛照常扣分，故意输掉的比赛模型也分不出来，一样计分。</span></li>
-        <li lang="en"><b>It sees only what happens on court.</b> The model knows each match's result and score and nothing else: injuries, illness, private matters, training and preparation, doping, thrown or fixed matches. So a rating can drift from a player's real form at the time.<span class="more">The rules: retirements and walkovers don't count; an injury layoff only raises the uncertainty; a match played through an injury and lost costs points as usual, and the model can't tell a deliberately lost match from any other, so it counts too.</span></li>
-        <li lang="zh-CN"><b>评分很稳，所以反应慢。</b>每场比赛只改一部分分数，一场惊艳的胜利或一次爆冷，不会让评分一下子拔高或跌落。这样能少被单场的运气带偏，代价是球员状态真的变了，要过几场才追得上：上升期的新人会被低估一阵，下滑期的老将会被高估一阵。停赛后不确定度变大，复出后会改得快一些。<span class="more">例子：2010 年后出道的男单球员，头半年的实时评分平均比事后回看低约 103 分，两年后还低约 40 分。2023 年世锦赛开赛前，安赛龙的实时评分是 2548，事后回看当月只有 2465；1/4 决赛前模型给他约 86% 的胜率，结果输给了普兰诺伊。</span><span class="more">回看时，实线用到了之后的比赛，没有这个滞后，但也会把一段时间的起伏抹平。想看当时的超常发挥或低迷，打开实时评分（虚线）：它每场都跟着结果走，一段好状态会在虚线上鼓起一块。</span></li>
-        <li lang="en"><b>Ratings are stable, so they react slowly.</b> Each match moves only part of the rating, so one stunning win or one upset won't lift or sink it at once. That keeps single-match luck from pulling it off course. The price: when a player's form really changes, the rating needs a few matches to catch up, so rising newcomers stay underrated for a while and fading veterans overrated. After a layoff the uncertainty grows, so the rating adjusts faster on return.<span class="more">For example: men's singles players who debuted after 2010 had live ratings about 103 points below the hindsight value in their first six months, and still about 40 below two years in. Going into the 2023 World Championships, Axelsen's live rating was 2548, while hindsight puts that month at only 2465; the model gave him about 86% before his quarter-final, and he lost it to Prannoy.</span><span class="more">Looking back, the solid line uses later matches and has no such lag, but it also smooths out short swings. To see a hot streak or a slump as it happened, switch on the live rating (dashed line): it follows every result, and a good run shows up as a bump.</span></li>
+        <li lang="zh-CN"><b>从赛果看不到场外原因。</b>中途退赛和赛前弃权不计入生涯评分。带伤打完的比赛照常计入，模型无法从比分分辨伤病、备战安排或临场状态。</li>
+        <li lang="en"><b>Results leave out context.</b> Retirements and walkovers are excluded from career ratings. A match completed while injured counts as usual. Scores alone cannot separate injuries, preparation and form on the day.</li>
+        <li lang="zh-CN"><b>实时评分跟得慢。</b>每个比赛日只调整一部分，进步快的新人可能暂时被低估，状态下滑的老将也可能暂时被高估。停赛后不确定度变大，复出后调整会快一些。平滑评分能缓解滞后，也会抹平一部分短期起伏。</li>
+        <li lang="en"><b>Live ratings can lag.</b> Updates are gradual, so improving players can be underrated and declining players overrated. After a break, higher uncertainty lets the rating adjust more quickly. Smoothing reduces lag but can hide short-term swings.</li>
         <li lang="zh-CN"><b>男单预测按年龄修正。</b>评分跟得慢，年轻球员赢得比预测多，老将赢得少：2016 年以来，男单 20 岁及以下的球员平均每场比预测多赢 3.8 个百分点，27–29 岁的少赢 2.2 个。所以男单赛前胜率加了一项年龄修正：用 1995–2015 年的数据，算出每个年龄一年里评分平均涨跌多少（20 岁约 +50 分，25–28 岁基本持平，30 岁以后每年约 −30 分），双方差得越多，修正越大。2024 年以来的男单比赛，对数损失从 0.5535 降到 0.5499。修正只改赛前胜率，评分和曲线不变。女单也有同样的偏差，但修正后预测没有明显变准，所以没用。</li>
         <li lang="en"><b>Men's forecasts adjust for age.</b> Because ratings lag, young players win more than forecast and veterans less: since 2016, men aged 20 or under have won 3.8 percentage points more per match than forecast, and those aged 27–29 have won 2.2 fewer. So men's pre-match odds now include an age term. Data from 1995–2015 give the average yearly rating change at each age (about +50 at 20, roughly flat from 25 to 28, about −30 a year past 30), and the bigger the gap between the two players, the bigger the adjustment. On men's matches since 2024 it cut log loss from 0.5535 to 0.5499. It changes only pre-match odds; ratings and curves stay as they were. Women's singles shows the same bias, but the adjustment didn't make forecasts clearly better, so it's off there.</li>
         <li lang="zh-CN"><b>大赛和普通比赛一样算。</b>奥运会、世锦赛和一站普通巡回赛，每场比赛改分的分量相同，冠军头衔本身不加分。赢下大赛能涨分，是因为一路赢了强手。给大赛单独算加成试过，对预测几乎没有帮助，所以没用。和赛事级别有关的只有新人的起评分，见<a href="#update">单场评分更新</a>。</li>
@@ -503,18 +514,18 @@ th .short { display: none; }
       </ul>
       <h3><span lang="zh-CN">数值解读</span><span lang="en">Reading the numbers</span></h3>
       <ul class="limits">
-        <li lang="zh-CN"><b>差几十分说明不了谁更强。</b>顶尖球员的平滑评分有 65–75 分的标准差。李宗伟 <span data-peak="LEE Chong Wei" data-mode="r">+415</span> 和林丹 <span data-peak="LIN Dan" data-mode="r">+394</span> 这样的差距，在误差以内。</li>
-        <li lang="en"><b>A few dozen points don't settle who was stronger.</b> Top players' smoothed ratings carry a standard deviation of 65–75 points. A gap like Lee Chong Wei's <span data-peak="LEE Chong Wei" data-mode="r">+415</span> against Lin Dan's <span data-peak="LIN Dan" data-mode="r">+394</span> falls within the error.</li>
-        <li lang="zh-CN"><b>曲线最近的一段还会变。</b>平滑评分靠之后的比赛修正。数据截到 2026 年 12 月中，最近几个月后面没有比赛可用，实线和虚线基本重合。有了新比赛，这一段会改：12 月总决赛的结果加进来以后，安洗莹 2026 年 9 月的平滑评分降了约 40 分，她的巅峰从 +693（2026 年 9 月）变成了 +641（2026 年 8 月）。</li>
-        <li lang="en"><b>The latest stretch of each curve will still change.</b> Smoothed ratings lean on later matches. The data end in mid-December 2026, so the last few months have nothing after them, and the solid and dashed lines nearly coincide there. New matches will revise that stretch: once the December World Tour Finals were added, An Se Young's smoothed rating for September 2026 dropped by about 40, and her peak went from +693 (September 2026) to +641 (August 2026).</li>
+        <li lang="zh-CN"><b>差几十分说明不了谁更强。</b>顶尖球员的平滑评分有 65–75 分的标准差。李宗伟 <span data-peak="LEE Chong Wei" data-mode="r">+411</span> 和林丹 <span data-peak="LIN Dan" data-mode="r">+391</span> 这样的差距，在误差以内。</li>
+        <li lang="en"><b>A few dozen points don't settle who was stronger.</b> Top players' smoothed ratings carry a standard deviation of 65–75 points. A gap like Lee Chong Wei's <span data-peak="LEE Chong Wei" data-mode="r">+411</span> against Lin Dan's <span data-peak="LIN Dan" data-mode="r">+391</span> falls within the error.</li>
+        <li lang="zh-CN"><b>近期评分还会变。</b>新赛果会修正此前几个月的平滑评分。一次数据更新后，近期实力榜的顺序、历史巅峰分数和对应月份都有可能改变。</li>
+        <li lang="en"><b>Recent ratings can change.</b> New results can revise the smoothed curve for earlier months. An update can change the active rankings, the value of a career peak and the month it occurred.</li>
         <li lang="zh-CN"><b>"相对同时代"受前 20 名整体水平影响。</b>见<a href="#strong-eras">强者集中的时代</a>一节。</li>
         <li lang="en"><b>The relative score depends on the top 20 as a group.</b> See <a href="#strong-eras">strong eras</a>.</li>
         <li lang="zh-CN"><b>转化能力很小，也不太稳定。</b>球员之间的真实差异只有约 ±1%，把一名球员的比赛分成两半，两半的结果对不太上。别拿它下太硬的结论。</li>
         <li lang="en"><b>Conversion is small and unstable.</b> The real spread between players is only about ±1%, and if you split a player's matches in two, the halves don't agree well. Don't draw firm conclusions from it.</li>
-        <li lang="zh-CN"><b>男单和女单不能互比。</b>两个项目分开算，同样的分数不代表同样的水平。</li>
-        <li lang="en"><b>Men's and women's ratings can't be compared.</b> The two events are rated separately, and the same number doesn't mean the same level.</li>
-        <li lang="zh-CN"><b>只收生涯至少 30 场正赛的球员。</b>比赛少的球员不在曲线和名次里。</li>
-        <li lang="en"><b>Only players with at least 30 main-draw matches appear.</b> Players with fewer are left out of the curves and the ranks.</li>
+        <li lang="zh-CN"><b>五个项目分开比较。</b>同为 +100，表示各自领先本项目同期基准 100 分，无法据此推算跨项目交手的结果。</li>
+        <li lang="en"><b>Compare within a discipline.</b> Two +100 scores in different disciplines each mean 100 points above their own benchmark. They cannot predict a match across disciplines.</li>
+        <li lang="zh-CN"><b>曲线有场数门槛。</b>单打和双打个人都要在该项目累计至少 30 场，双打组合要共同打满 20 场。兼项球员的场数分开算。门槛只决定是否展示曲线，较少出场者的有效比赛仍会影响对手评分。</li>
+        <li lang="en"><b>Curve eligibility.</b> Individuals need at least 30 matches in the discipline. Doubles pairs need 20 matches together. Each discipline counts separately. These thresholds govern display. Valid matches against less frequent players still affect ratings.</li>
       </ul>
 
       
@@ -522,12 +533,14 @@ th .short { display: none; }
 
 <section class="part" id="data"><p class="pn">6</p><h2 class="ph"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></h2>
 
-      <p lang="zh-CN">BWF 顶级赛事赛果（2007–2026），加上从维基百科补录的 1983–2006 年 Grand Prix 分站（1980 年代中期以前，多数分站只有决赛）、1980–2006 年全英赛、1980–1997 年世界杯、1988 年奥运会表演赛和 1980–2026 年的亚锦赛、亚运会、欧锦赛、欧运会、英联邦运动会（取自德文维基百科），以及 1980–2017 年世锦赛和 1992–2012 年奥运会（取自英文维基百科）。团体赛的单打也参与评分：汤姆斯杯、尤伯杯、苏迪曼杯、亚运会团体赛和亚洲、欧洲、英联邦团体锦标赛，约 9,500 场，主要取自中文、英文维基百科。加进来以后，个人赛的预测明显更准。另外还有 1970–1979 年的全英赛（德文维基百科）和 1977 年世锦赛（英文维基百科），约 700 场，只用来定 1980 年的起点。</p>
-      <p lang="en">BWF top-tier results (2007–2026), plus results added from Wikipedia: Grand Prix events from 1983 to 2006 (before the mid-1980s most have only finals), the All England 1980–2006, the World Cup 1980–1997, the 1988 Olympic demonstration event, and the Asian Championships, Asian Games, European Championships, European Games and Commonwealth Games from 1980 to 2026 (from German Wikipedia), along with the World Championships 1980–2017 and the Olympics 1992–2012 (from English Wikipedia). Singles rubbers from team events count too: the Thomas Cup, Uber Cup, Sudirman Cup, Asian Games team events and the Asian, European and Commonwealth team championships, about 9,500 matches, mostly from Chinese and English Wikipedia. Adding them made forecasts for individual events clearly better. The All England 1970–1979 (German Wikipedia) and the 1977 World Championships (English Wikipedia), about 700 matches, only set where players start in 1980.</p>
-      <p lang="zh-CN">非洲、大洋洲锦标赛和泛美运动会也补录了，但不参与评分：这些地区的球员大多只和彼此比赛，加进来反而让 BWF 赛事的预测变差。不含国际挑战赛及以下级别。</p>
-      <p lang="en">The African and Oceanian championships and the Pan American Games are recorded too, but they don't count toward ratings: players there mostly meet each other, and including them made forecasts for BWF events worse. International Challenge and lower events aren't included.</p>
-      <p lang="zh-CN">出生日期取自 Wikidata，另有 14 人从英文维基百科补充，按名字、性别、国籍和出道时的年龄对上球员。</p>
-      <p lang="en">Birth dates come from Wikidata, with 14 more from English Wikipedia; they are tied to players by name, sex, country and age at the first match.</p>
+      <p lang="zh-CN"><b>个人赛。</b>2007 年以来的主要来源是 BWF 赛事赛果库。维基百科补充了早年全英赛、大奖赛、世锦赛、奥运会、洲际赛事和部分近期巡回赛。另补录了部分 2005–2006 年大奖赛和 2008 年缺失的分站。1970 年代的全英赛和 1977 年世锦赛只用于估计 1980 年的起始水平。</p>
+      <p lang="en"><b>Individual events.</b> The main source since 2007 is the BWF results archive. Wikipedia supplements early All England, Grand Prix, World Championship, Olympic and continental results and some recent tour events. Additional records fill gaps in the 2005–2006 Grand Prix and the 2008 tour. The All England in the 1970s and the 1977 Worlds initialise ratings for 1980.</p>
+      <p lang="zh-CN"><b>早期网页存档。</b><a href="https://web.archive.org/">Wayback Machine</a> 保存了许多早年的网页。有些原网页现在可能已经打不开了，可以用原网址查找当时的存档。</p>
+      <p lang="en"><b>Archived pages.</b> The <a href="https://web.archive.org/">Wayback Machine</a> preserves many older web pages. Some of the original pages may no longer open. Use the original URL to look for an archived copy.</p>
+      <p lang="zh-CN"><b>团体赛。</b>汤姆斯杯、尤伯杯、苏迪曼杯、亚运会团体赛以及部分洲际团体赛的单打和双打都参与评分。每场按实际出场的球员和组合计入对应项目。团体总比分不另加分。</p>
+      <p lang="en"><b>Team events.</b> Singles and doubles matches from the Thomas, Uber and Sudirman Cups, Asian Games team events and selected continental team competitions count in their own disciplines. The overall team result adds no extra points.</p>
+      <p lang="zh-CN"><b>出生日期。</b>主要取自 Wikidata，并用维基百科等资料补充。核对时参考姓名、性别、国籍和首次参赛时的年龄。</p>
+      <p lang="en"><b>Birth dates.</b> Wikidata is the main source, supplemented by Wikipedia and other references. Matching takes account of name, sex, country and age at first appearance.</p>
 
 </section>
 </article>
@@ -544,6 +557,11 @@ th .short { display: none; }
   Site.footer();
   const $ = (x) => document.getElementById(x);
   document.title = T("方法 · 羽毛球生涯曲线", "Method · Badminton Career Curves");
+  $("toc").setAttribute("aria-label", T("目录", "Contents"));
+  if (EN) {
+    document.querySelectorAll("[data-en-title]").forEach(el => { el.title = el.dataset.enTitle; });
+    document.querySelectorAll("[data-en-aria]").forEach(el => el.setAttribute("aria-label", el.dataset.enAria));
+  }
 
   Site.load("worlds-strength.json").then(({formats, sevenPartial}) => {
     const partial = Object.values(sevenPartial).reduce((a,b) => a+b,0);
@@ -591,6 +609,18 @@ th .short { display: none; }
     const value = player?.[node.dataset.mode]?.peakRel;
     if (Number.isFinite(value)) node.textContent = (value > 0 ? "+" : "") + value;
   }
+  // The exported monthly rows carry the era factor in column 6.
+  for (const cell of document.querySelectorAll("[data-factor]")) {
+    const [d, basis, era] = cell.dataset.factor.split("-");
+    for (const player of career) {
+      if (player.d !== d) continue;
+      const row = player[basis].c.find(([month]) => era === "0" ? month <= "2006-08" : month >= "2008-08");
+      if (Number.isFinite(row?.[6])) {
+        cell.textContent = row[6].toFixed(3);
+        break;
+      }
+    }
+  }
   const LAST = Math.max(...career.map((p) => Proj.mi(p.last)));
 
   // What a gap means: win rate on the Elo scale, and the rank range on the rally basis.
@@ -612,8 +642,8 @@ th .short { display: none; }
   }).join("")).join("");
   const Ld = A.spot["LIN Dan"], C = A.spot["LEE Chong Wei"];
   $("spot-text").textContent = EN
-    ? `In close matches, Lin Dan won ${Ld.groups.close.won} of ${Ld.groups.close.n}, where the formula gives only ${Ld.groups.close.iid.toFixed(0)} and all players with the same rally share average ${Ld.groups.close.pop.toFixed(1)}; Lee Chong Wei won ${C.groups.close.won} of ${C.groups.close.n}, formula ${C.groups.close.iid.toFixed(1)}, all players ${C.groups.close.pop.toFixed(1)}. Per match, the gap breaks down like this: Lin Dan ${spct(Ld.total[0])}, of which shared ${spct(Ld.shared[0])} and personal ${spct(Ld.personal[0])} (standard error ${pct(Ld.personal[1])}); Lee Chong Wei ${spct(C.total[0])}, shared ${spct(C.shared[0])}, personal ${spct(C.personal[0])} (standard error ${pct(C.personal[1])}). Lee won more lopsided matches (average rally share ${pct(C.share)}, Lin ${pct(Ld.share)}), and those score 1 under both methods, so they add no gap.`
-    : `接近比赛里，林丹 ${Ld.groups.close.n} 场赢 ${Ld.groups.close.won} 场，公式只给 ${Ld.groups.close.iid.toFixed(0)} 场，同样回合占比的所有球员平均能赢 ${Ld.groups.close.pop.toFixed(1)} 场；李宗伟 ${C.groups.close.n} 场赢 ${C.groups.close.won} 场，公式 ${C.groups.close.iid.toFixed(1)} 场，所有人 ${C.groups.close.pop.toFixed(1)} 场。拆开每场的差额：林丹 ${spct(Ld.total[0])}，其中共有部分 ${spct(Ld.shared[0])}、个人部分 ${spct(Ld.personal[0])}（标准误 ${pct(Ld.personal[1])}）；李宗伟 ${spct(C.total[0])}，共有部分 ${spct(C.shared[0])}、个人部分 ${spct(C.personal[0])}（标准误 ${pct(C.personal[1])}）。李宗伟大比分取胜更多（平均回合占比 ${pct(C.share)}，林丹 ${pct(Ld.share)}），这类比赛两种算法都记 1，没有差额。`;
+    ? `In close matches, Lin Dan won ${Ld.groups.close.won} of ${Ld.groups.close.n}, where the formula gives only ${Ld.groups.close.iid.toFixed(0)} and all players with the same rally share average ${Ld.groups.close.pop.toFixed(1)}; Lee Chong Wei won ${C.groups.close.won} of ${C.groups.close.n}, formula ${C.groups.close.iid.toFixed(1)}, all players ${C.groups.close.pop.toFixed(1)}. Per match, the gap breaks down like this: Lin Dan ${spct(Ld.total[0])}, of which shared ${spct(Ld.shared[0])} and personal ${spct(Ld.personal[0])} (standard error ${pct(Ld.personal[1])}); Lee Chong Wei ${spct(C.total[0])}, shared ${spct(C.shared[0])}, personal ${spct(C.personal[0])} (standard error ${pct(C.personal[1])}). Lee won more lopsided matches (average rally share ${pct(C.share)}, Lin ${pct(Ld.share)}), and both methods score those close to 1, leaving little difference.`
+    : `接近比赛里，林丹 ${Ld.groups.close.n} 场赢 ${Ld.groups.close.won} 场，公式只给 ${Ld.groups.close.iid.toFixed(0)} 场，同样回合占比的所有球员平均能赢 ${Ld.groups.close.pop.toFixed(1)} 场；李宗伟 ${C.groups.close.n} 场赢 ${C.groups.close.won} 场，公式 ${C.groups.close.iid.toFixed(1)} 场，所有人 ${C.groups.close.pop.toFixed(1)} 场。拆开每场的差额：林丹 ${spct(Ld.total[0])}，其中共有部分 ${spct(Ld.shared[0])}、个人部分 ${spct(Ld.personal[0])}（标准误 ${pct(Ld.personal[1])}）；李宗伟 ${spct(C.total[0])}，共有部分 ${spct(C.shared[0])}、个人部分 ${spct(C.personal[0])}（标准误 ${pct(C.personal[1])}）。李宗伟大比分取胜更多（平均回合占比 ${pct(C.share)}，林丹 ${pct(Ld.share)}），这类比赛两种算法的记分都接近 1，差额很小。`;
 
   const S = { d: "MS", era: "all" };
   const press = (ids, on) => ids.forEach((id) => $(id).setAttribute("aria-pressed", String(id === on)));

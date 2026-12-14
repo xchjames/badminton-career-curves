@@ -9,13 +9,26 @@ window.Profile = (() => {
     return [!Site.EN && Site.dn(n)!==nameOf(person) ? Site.dn(n) : "", person.country,
       person.year && T(person.year+" 年生", "born "+person.year)].filter(Boolean).join(" · ");
   };
-  function tabs(person, active) {
+  function tabs(person, active, currentName) {
     if (!person) return "";
     const events=[["all",Site.profileUrl({d:person.events[0][0],n:person.events[0][1]})],
       ...person.events.map(([d,n]) => [d,playerUrl(d,n)])];
+    let records = "";
+    if (person.alternate) {
+      const alternatives = person.alternate.filter(([d])=>d===active);
+      if (active === "all") {
+        const labels = person.alternate.map(([d,n])=>shortDisc(d)+" · "+Site.dn(n));
+        records = '<p class="record-note">'+T("总览显示各项目的主记录。进入对应项目可切换其他登记名。","Overview uses the primary series. Open an event for other recorded names.")+" "+esc(labels.join(" / "))+"</p>";
+      } else if (alternatives.length) {
+        const options = [person.events.find(([d])=>d===active), ...alternatives].map(([d,n])=>
+          '<a data-event="'+d+'" href="'+playerUrl(d,n)+'"'+(currentName===n?' aria-current="page"':'')+'>'+esc(Site.dn(n))+'</a>');
+        records = '<div class="record-note">'+T("按登记名查看独立评分记录","Separate series by recorded name")+'<div class="record-links">'+options.join("")+'</div></div>';
+      }
+    }
+    if (person.events.length < 2) return records;
     return `<nav class="profile-tabs" style="--count:${events.length};--at:${events.findIndex(([d])=>d===active)}" aria-label="${T("球员项目","Player events")}">
       ${events.map(([d,href])=>`<a data-event="${d}" href="${href}" ${active===d?'aria-current="page"':''} title="${d==="all"?T("总览","Overview"):esc(discName(d))}">${d==="all"?T("总览","Overview"):shortDisc(d)}</a>`).join("")}
-    </nav>`;
+    </nav>${records}`;
   }
 
   function overview(main, person, entries, signal) {
@@ -26,7 +39,7 @@ window.Profile = (() => {
     const points=series.flatMap(s=>s.points), times=[...new Set(points.map(q=>q.t))].sort((a,b)=>a-b);
     const first=times[0],last=times.at(-1),span=key(first).slice(0,4)+"–"+key(last).slice(0,4);
     const caption=T("各项目分别与同时代前 20 比较。可对照起伏和巅峰时间，分数不能直接换算成跨项目实力。","Each event has its own top-20 benchmark. Compare the timing of peaks and trends. The scores measure different fields.");
-    main.innerHTML=`<div class="crumb"><a href="curves.html">${T("球员","Players")}</a>　/　${T("生涯总览","Career overview")}</div>
+    main.innerHTML=`<div class="crumb"><a href="players.html">${T("球员","Players")}</a>　/　${T("生涯总览","Career overview")}</div>
       <div class="head"><div><h1>${esc(name)}<small>${esc(sub(person))}</small></h1>
       <p class="sum">${span}　·　${T(entries.length+" 个项目",entries.length+" events")}</p></div>
       <div class="acts"><button class="btn" id="copy">${T("复制链接","Copy link")}</button><button class="btn" id="save">${T("存图","Save image")}</button></div></div>

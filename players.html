@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>球员 · 羽毛球生涯曲线</title>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("lang"), s = null;
+  try { s = localStorage.getItem("lang"); } catch (e) {}
+  var l = q === "en" || q === "zh" ? q : s === "en" || s === "zh" ? s : /^zh/i.test(navigator.language || "") ? "zh" : "en";
+  document.documentElement.lang = l === "en" ? "en" : "zh-CN";
+  if (l === "en") document.title = "Players · Badminton Career Curves";
+})();
+</script>
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="home.css">
+</head>
+<body>
+<header id="top"></header>
+<main class="wrap">
+  <div class="toolbar">
+    <div id="disciplines" class="disciplines" role="group"></div>
+    <div class="finder" role="search">
+      <svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/></svg>
+      <input id="bq" type="search" autocomplete="off">
+    </div>
+  </div>
+  <div class="directoryHead"><h1 id="title"></h1><span id="count" role="status"></span></div>
+  <div id="directory"></div>
+  <div id="pages"></div>
+</main>
+<footer id="foot"></footer>
+<script src="site-config.js"></script>
+<script src="site.js"></script>
+<script src="players.js"></script>
+</body>
+</html>

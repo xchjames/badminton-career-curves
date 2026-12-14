@@ -72,10 +72,20 @@ details.read li { margin: 6px 0; }
 .board a.det { font-size: 13px; margin-left: 10px; }
 .board .note { font-size: 13px; color: var(--muted); margin-top: 10px; max-width: 60em; }
 @media (max-width: 760px) {
-  .title { margin-top: 16px; flex-direction: column; align-items: stretch; gap: 12px; }
-  .title h1 { font-size: 30px; }
-  .title p { font-size: 14px; }
-  .acts .btn { flex: 1; justify-content: center; }
+  .title { margin-top: 12px; align-items: center; gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+  .title h1 { font-size: 24px; color: var(--thread); }
+  .title p { display: none; }
+  .acts { gap: 6px; }
+  .acts .btn { border: 0; padding: 0 5px; font-size: 13px; font-weight: 500; }
+  .vis, .row { margin-top: 12px; gap: 8px 10px; }
+  .vis .seg:first-child { width: 100%; border-radius: 0; border: none; border-bottom: 1px solid var(--line); }
+  .vis .seg:first-child button { flex: 1; color: var(--muted); background: none; font-size: 16px; padding-inline: 4px; border-bottom: 2px solid transparent; }
+  .vis .seg:first-child button[aria-pressed=true] { color: var(--thread); font-weight: 700; border-color: currentColor; }
+  .vis .seg button { min-height: 44px; padding-inline: 9px; font-size: 13px; }
+  .row .add:has(input) { width: 100%; }
+  .row .add input { font-size: 16px; }
+  .row .add .hits { top: 46px; max-height: 35dvh; }
+  .chip a, .board button.n, .board .who { min-width: 0; overflow-wrap: anywhere; }
   .picks summary { display: inline-flex; }
   .picks[open] summary { margin-bottom: 10px; }
   .chips { gap: 4px 14px; }
@@ -118,22 +128,17 @@ details.read li { margin: 6px 0; }
 (async function () {
   const { T, esc, dn, label, month, signed, playerUrl, discName } = Site;
   const EN = Site.EN;
-  Site.header("players");
+  Site.header("compare");
   Site.footer();
   const $ = (id) => document.getElementById(id);
   const MAX = 8;
-  const DEFAULTS = {
-    MS: ["Morten Frost", "Yang Yang", "LIN Dan", "LEE Chong Wei", "Viktor AXELSEN"],
-    WS: ["Li Lingwei", "Susi Susanti", "ZHANG Ning", "TAI Tzu Ying", "AN Se Young"],
-  };
   const DEF = { base: "r", u: "team", rel: true, x: "year", band: false, live: false };
   const st = { d: "MS", ...DEF, picks: [], slot: {}, era: "all", sex: "M" };
   const SHORT = { MS: ["男单", "men's singles"], WS: ["女单", "women's singles"], MD: ["男双", "men's doubles"], WD: ["女双", "women's doubles"], XD: ["混双", "mixed doubles"] };
   const short = (d) => T(SHORT[d][0], SHORT[d][1]);
 
-  $("h1").textContent = T("生涯曲线对比", "Career curves compared");
-  $("lede").textContent = T("几名球员放在一张图上，每月一个点。默认跟同时代的顶尖球员比：单打的 0 分大约是当时世界第八到十名的水平。不同年代的人可以直接比。",
-    "Several players on one chart, one point per month. By default players are measured against the best of their time: in singles, 0 is about the level of the world's eighth to tenth best. Players from different decades compare directly.");
+  $("h1").textContent = T("曲线对比", "Compare");
+  $("lede").textContent = T("选择同一项目的球员或组合，最多可同时查看 8 条曲线。", "Compare up to eight players or pairs in the same discipline.");
   $("copy").textContent = T("复制链接", "Copy link");
   $("save").textContent = T("存图", "Save image");
   $("setlabel").textContent = T("图表设置", "Chart settings");
@@ -171,15 +176,10 @@ details.read li { margin: 6px 0; }
     for (const n of pool(d).keys()) if (n.toLowerCase() === low || nameKey(n) === s) return n;
     return null;
   }
-  // Singles start with a fixed set; doubles with the two best of each scoring era and the
-  // best pair (or player) still playing.
+  // The same two peak leaders as on the homepage unless the link specifies names.
   function defaults() {
-    if (!isD()) return DEFAULTS[st.d].filter((n) => byD[st.d].has(n));
-    const all = [...pool().values()].sort((a, b) => b.r.peakRel - a.r.peakRel);
-    const recent = latest.slice(0, 4) - 1 + latest.slice(4);
-    const now = all.filter((p) => p.last >= recent).sort((a, b) => b.r.c[b.r.c.length - 1][5] - a.r.c[a.r.c.length - 1][5]);
-    const out = [...all.filter((p) => p.r.peakRelAt < "2007").slice(0, 2), ...all.filter((p) => p.r.peakRelAt >= "2007").slice(0, 2), ...now.slice(0, 1)];
-    return [...new Set(out.map((p) => p.n))];
+    return [...pool().values()].sort((a,b)=>b[st.base].peakRel-a[st.base].peakRel)
+      .slice(0,2).map(p=>p.n);
   }
   async function readHash() {
     const h = new URLSearchParams(location.hash.slice(1));
@@ -187,10 +187,10 @@ details.read li { margin: 6px 0; }
     st.d = key ? key.toUpperCase() : "MS";
     if (isD()) await ensureDoubles();
     st.u = h.get("u") === "player" ? "player" : "team";
+    st.base = !isD() && h.get("base") === "result" ? "w" : "r";
     let list = key ? h.get(key).split(",").map((s) => resolve(st.d, s)).filter(Boolean) : [];
     if (!list.length) list = defaults();
     setPicks([...new Set(list)].slice(0, MAX));
-    st.base = !isD() && h.get("base") === "result" ? "w" : "r";
     st.rel = h.get("rel") !== "0";
     st.x = (!isD() || st.u === "player") && h.get("x") === "age" ? "age" : "year";
     st.band = h.get("band") === "1";
@@ -244,22 +244,34 @@ details.read li { margin: 6px 0; }
   function chips() {
     $("chips").innerHTML = st.picks.map((n) => `<span class="chip"><i style="background:${col(n)}"></i><a href="${playerUrl(st.d, n)}">${esc(label(n))}</a><button type="button" data-x="${esc(n)}" aria-label="${T("移除", "Remove")} ${esc(label(n))}">×</button></span>`).join("");
     $("chips").querySelectorAll("button[data-x]").forEach((b) => b.onclick = () => { removePick(b.dataset.x); update(); });
-    $("picksum").textContent = T(`已选 ${st.picks.length} 人`, `${st.picks.length} selected`);
+    $("picksum").textContent = T(`已选 ${st.picks.length} ${isD() && st.u === "team" ? "对" : "人"}`, `${st.picks.length} selected`);
   }
   function addBox() {
     const box = $("add");
-    box.innerHTML = `<button class="btn" type="button" id="addbtn">＋${T("加人", "Add player")}</button>`;
+    box.innerHTML = `<button class="btn" type="button" id="addbtn">＋${isD() && st.u === "team" ? T("添加组合", "Add pair") : T("添加球员", "Add player")}</button>`;
     $("addbtn").onclick = () => {
       box.innerHTML = `<input id="addq" type="search" autocomplete="off" placeholder="${T(`加${short(st.d)}${what()}`, `Add ${short(st.d)} ${what()}`)}"><ul class="hits" id="addhits" hidden></ul>`;
       const q = $("addq"), list = $("addhits");
       let hits = [], at = 0;
       const show = () => {
-        list.hidden = !hits.length;
+        list.hidden = !q.value.trim();
+        if (!hits.length) {
+          list.innerHTML = `<li class="nohit">${T("当前项目没有可添加的匹配项", "No other matches in this discipline")}</li>`;
+          return;
+        }
         list.innerHTML = hits.map((p, i) => `<li><a href="#" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && label(p.n) !== dn(p.n) ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
       };
       const pick = (p) => { if (p) { addPick(p.n); update(); } addBox(); };
       const findHere = (v) => {
-        if (!isD()) return Site.find(v, 40, false).filter((p) => p.d === st.d && !st.picks.includes(p.n)).slice(0, 8);
+        if (!isD() || st.u === "player") {
+          const person = n => Site.profile(st.d,n) || n;
+          const used = new Set(st.picks.map(person));
+          return Site.find(v, Infinity, false).filter(p=>{
+            if (p.d !== st.d || used.has(person(p.n))) return false;
+            used.add(person(p.n));
+            return true;
+          }).slice(0,8);
+        }
         const k = v.trim().toLowerCase(), z = v.trim();
         if (!k) return [];
         return [...pool().values()].filter((p) => !st.picks.includes(p.n) && (p.n.toLowerCase().includes(k) || nameKey(p.n).includes(z)))
@@ -267,32 +279,16 @@ details.read li { margin: 6px 0; }
       };
       q.oninput = () => { hits = findHere(q.value); at = 0; show(); };
       q.onkeydown = (e) => {
+        if (e.isComposing || e.keyCode===229) return;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); e.preventDefault(); }
         else if (e.key === "Enter") { e.preventDefault(); pick(hits[at]); }
         else if (e.key === "Escape") addBox();
       };
       list.onmousedown = (e) => { const a = e.target.closest("a[data-i]"); if (a) { e.preventDefault(); pick(hits[+a.dataset.i]); } };
-      q.onblur = () => setTimeout(() => { if ($("addq")) addBox(); }, 150);
+      q.onblur = () => setTimeout(() => { if ($("addq") === q) addBox(); }, 150);
       q.focus();
     };
   }
-  // The header search adds the player here instead of leaving the page.
-  Site.onPick = async (p) => {
-    const person = Site.profile(p.d,p.n);
-    if (person) {
-      const here = person.events.find(([d]) => d === st.d);
-      if (!here) { location.href = Site.profileUrl(p); return; }
-      p = { d: here[0], n: here[1] };
-    }
-    if (!byD[p.d]) { location.href = playerUrl(p.d, p.n); return; }
-    if (p.d !== st.d || (isD(p.d) && st.u !== "player")) {
-      st.d = p.d;
-      if (isD()) { await ensureDoubles(); st.u = "player"; st.base = "r"; }
-      setPicks([]);
-    }
-    addPick(p.n); update();
-  };
-
   const SETS = [
     ["d", T("项目", "Event"), ["MS", "WS", "MD", "WD", "XD"].map((d) => [d, T(SHORT[d][0], { MS: "MS", WS: "WS", MD: "MD", WD: "WD", XD: "XD" }[d])])],
     ["u", T("看", "Show"), [["team", T("组合", "Pairs")], ["player", T("个人", "Players")]]],
@@ -342,7 +338,7 @@ details.read li { margin: 6px 0; }
     const narrow = W < 640;
     // On a phone the chart runs edge to edge (CSS) and stands taller than wide, but never
     // takes much more than two thirds of the screen's height.
-    const H = narrow ? Math.min(Math.round(W * 1.15), Math.max(320, Math.round(innerHeight * 0.7))) : 480;
+    const H = narrow ? Math.min(Math.round(W * (st.picks.length > 3 ? 1.15 : 0.95)), Math.max(310, Math.round(innerHeight * 0.56))) : 480;
     const pairs = isD() && st.u === "team";
     const M = { l: narrow ? 44 : 52, r: narrow ? 66 : pairs ? 230 : 136, t: 18, b: 30 };
     const players = st.picks.map((n) => pool().get(n)).filter(Boolean);
@@ -574,11 +570,14 @@ details.read li { margin: 6px 0; }
     wireBoard();
   }
 
-  function update() { const open = $("read").open; writeHash(); chips(); settings(); draw(); board(); readNotes(); $("read").open = open; }
+  function update() { addBox(); const open = $("read").open; writeHash(); chips(); settings(); draw(); board(); readNotes(); $("read").open = open; }
+  const startAdding = new URLSearchParams(location.hash.slice(1)).has("add");
   await readHash();
   if (matchMedia("(max-width: 760px)").matches) $("picks").open = false;
   addBox();
   update();
+  if (startAdding) { $("picks").open = true; $("addbtn").click(); }
+  matchMedia("(max-width: 760px)").addEventListener("change", e => { $("picks").open = !e.matches; });
   window.addEventListener("hashchange", () => { readHash().then(update); });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", update);
   let lastW = 0;

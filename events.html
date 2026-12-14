@@ -18,6 +18,7 @@ html[lang="en"] [lang="zh-CN"], html:not([lang="en"]) [lang="en"] { display: non
 .title { margin-top: 30px; padding-bottom: 14px; border-bottom: 3px double var(--thread); }
 .title h1 { font-size: 40px; font-weight: 800; margin: 0; }
 .title p { margin: 8px 0 0; color: var(--muted); font-size: 16px; max-width: 60em; }
+.title details.set summary { display: flex; align-items: center; min-height: 44px; color: var(--thread); }
 .title p b { color: var(--ink); }
 .ctl { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 18px; align-items: center; }
 .chartwrap { position: relative; margin-top: 12px; }
@@ -138,9 +139,13 @@ details.read p { margin: 8px 0; line-height: 1.8; }
 <header id="top"></header>
 <main class="wrap" id="main">
   <div class="title">
-    <h1><span lang="zh-CN">每届大赛有多难拿</span><span lang="en">How hard each big title was to win</span></h1>
-    <p lang="zh-CN">世锦赛、奥运会、全英赛、总决赛，每届难拿的程度都不一样。这里每届给两个分。<b>比赛分</b>看开赛前谁来了、当时有多强，说的是这届本来有多难拿。<b>冠军分</b>看冠军实际赢了谁，说的是这个冠军拿得有多硬。都是 0 到 100，男单、女单、男双、女双、混双各排各的；发球得分制和每球得分制两个时期也各排各的，每个时期最难的一届是 100，最容易的是 0，中间按名次均匀排开，80 分就是比大约八成的届次难。切到“合并”，就是 1980 年以来所有届次放在一起排。点开一届，还能看到冠军自己这届打得怎么样。</p>
-    <p lang="en">No two big titles are equally hard to win. Every World Championships, Olympic Games, All England and Finals here gets two scores. The <b>field score</b> looks at who entered and how strong they were going in: how hard the event was to win. The <b>champion score</b> looks at whom the champion actually beat: how hard the title was won. Both run from 0 to 100, each of the five events (singles and doubles) ranked on its own, and so are the side-out and rally-scoring eras: each era's hardest edition is 100 and its easiest 0, the rest spread evenly by rank, so an 80 is harder than about 80% of editions. Switch to "All years" to rank every edition since 1980 together. Open an edition to see how well the champion played.</p>
+    <h1><span lang="zh-CN">大赛夺冠难度</span><span lang="en">Major title difficulty</span></h1>
+    <p lang="zh-CN"><b>比赛分</b>看赛前阵容有多强，<b>冠军分</b>看冠军在夺冠路上击败了谁。</p>
+    <p lang="en">The <b>field score</b> measures the strength of the entry list. The <b>champion score</b> reflects the opponents the winner beat.</p>
+    <details class="set"><summary><span lang="zh-CN">如何读分</span><span lang="en">About the scores</span></summary>
+    <p lang="zh-CN">世锦赛、奥运会、全英赛和总决赛按项目、计分时代分别排名。最难的一届为 100 分，最容易的一届为 0 分，其余按名次等距换算。80 分表示难度超过约八成的同组赛事。选择“合并”可比较 1980 年以来的历届赛事。</p>
+    <p lang="en">Editions of the World Championships, Olympics, All England and Finals are ranked by discipline and scoring era. The toughest edition scores 100, the easiest 0. An 80 puts an edition above roughly 80% of its group. Choose “All years” to compare editions since 1980.</p>
+    </details>
   </div>
   <div id="app">
     <div class="ctl">
