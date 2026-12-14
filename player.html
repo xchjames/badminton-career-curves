@@ -177,14 +177,15 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const sub = [EN_NAME(), me.c, p.b ? T(`${p.b.slice(0, 4)} 年生`, `born ${p.b.slice(0, 4)}`) : ""].filter(Boolean).join(" · ");
   function EN_NAME() { return Site.EN || label(n) === dn(n) ? "" : dn(n); }
 
-  // The data has a first month. A player already playing in its first year had a career
-  // before it that the curve cannot show, and a peak at its start may not be the real one.
+  // The data has a first month. A player already playing before it had a career the curve
+  // cannot show, and a peak at its start may not be the real one. Singles know this from
+  // the 1970s warm-up ("pre", "peakCut"); doubles go by the first year and two years.
   const pool = DBL ? career.filter((x) => x.d === d) : index.filter((x) => x.d === d);
   const start = pool.reduce((m, x) => (x.first < m ? x.first : m), "9999");
   const mo = (t) => +t.slice(0, 4) * 12 + +t.slice(5, 7);
   let cut = "";
-  if (mo(p.first) - mo(start) < 12) {
-    const atStart = mo(p.r.peakRelAt) - mo(start) < 24;
+  if (DBL ? mo(p.first) - mo(start) < 12 : p.pre) {
+    const atStart = DBL ? mo(p.r.peakRelAt) - mo(start) < 24 : !!p.r.peakCut;
     cut = T(`曲线从 ${start.slice(0, 4)} 年开始。更早的只有 1970 年代的全英赛和 1977 年世锦赛，只用来定 ${start.slice(0, 4)} 年的起点，不算进巅峰和排名。${name}${/[　-鿿]$/.test(name) ? "" : " "}那时已经在打球，更早的成绩不在图上` +
         (atStart ? "；图上的巅峰就落在曲线开头，真正的巅峰可能更早、更高。" : "。"),
       `The curves start in ${start.slice(0, 4)}. Before that there are only the 1970s All Englands and the 1977 World Championships, which set where players start in ${start.slice(0, 4)} but count for no peak or ranking. ${name} was already playing then, so the earlier career is not on the chart` +
@@ -194,8 +195,8 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const v = p[opt.base];
   const stat = (k, val, s, id, tip) => `<div class="st"${id ? ` id="${id}"` : ""}${tip ? " data-help-box" : ""}><span>${k}${tip ? Site.help(tip) : ""}</span><b>${val}</b>${s ? `<small>${s}</small>` : ""}</div>`;
   // Peak and best two years follow the basis switch; draw() refreshes them.
-  const peakStats = (v) => [stat(T("巅峰", "Peak"), signed(v.peakRel), month(v.peakRelAt), "st-peak", (DBL ? T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。", "How far above the era's top-20 average, in the best month of the career.")
-    : T("比世界第八到十名高出多少，取生涯最高的那个月。准确说，0 分是同时代前 20 名的平均水平。", "How far above the world's eighth to tenth best, in the best month of the career. Strictly, 0 is the average of the era's top 20."))), stat(T("最好两年平均", "Best two years"), signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2", T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))];
+  const peakStats = (v) => [stat(T("巅峰", "Peak"), (v.peakCut ? "≥ " : "") + signed(v.peakRel), month(v.peakRelAt), "st-peak", (DBL ? T("比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。", "How far above the era's top-20 average, in the best month of the career.")
+    : T("比世界第八到十名高出多少，取生涯最高的那个月。准确说，0 分是同时代前 20 名的平均水平。", "How far above the world's eighth to tenth best, in the best month of the career. Strictly, 0 is the average of the era's top 20."))), stat(T("最好两年平均", "Best two years"), (v.best2Cut ? "≥ " : "") + signed(v.best2Rel) + (v.best2Span < 24 ? "*" : ""), v.best2Span < 24 ? T(`只有 ${v.best2Span} 个月`, `${v.best2Span} months only`) : "", "st-best2", T("生涯里最好的连续 24 个月，取平均。带 * 的不满两年，只平均了最长的一段。", "The best 24 months in a row, averaged. A * means the career has no two full years, so the longest stretch is used."))];
 
   main.innerHTML = `
     <div class="crumb"><a href="curves.html">${T("球员", "Players")}</a>　/　${esc(discName(d))}</div>

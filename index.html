@@ -227,7 +227,7 @@ section.blk { margin-top: 56px; }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { hero(); lists(); });
 
   // Both lists follow Figure 1's rallies / results switch (HB).
-  const V = (p) => (HB === "w" ? { peak: p.peakW ?? p.peak, peakAt: p.peakWAt ?? p.peakAt, now: p.nowW ?? p.now, y: p.yw } : { peak: p.peak, peakAt: p.peakAt, now: p.now, y: p.y });
+  const V = (p) => (HB === "w" ? { peak: p.peakW ?? p.peak, peakAt: p.peakWAt ?? p.peakAt, now: p.nowW ?? p.now, y: p.yw, cut: p.peakWCut } : { peak: p.peak, peakAt: p.peakAt, now: p.now, y: p.y, cut: p.peakCut });
   function spark(p, whole) {
     const yy = V(p).y, ys = whole ? yy : yy.slice(-10);
     if (ys.length < 2) return `<svg class="spark" aria-hidden="true"></svg>`;
@@ -249,8 +249,8 @@ section.blk { margin-top: 56px; }
       <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(V(p).now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
     const best = (d) => index.filter((p) => p.d === d).sort((a, b) => V(b).peak - V(a).peak).slice(0, 10);
     const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}${HB === "w" ? "&base=result" : ""}`;
-    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}${tag}</span><small>${T("每人生涯最高的那个月；小曲线是整个生涯", "each player's best month; the small line is the whole career")}</small></h2>
-      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, signed(V(p).peak), month(V(p).peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
+    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}${tag}</span><small>${T("每人生涯最高的那个月；小曲线是整个生涯；带 ≥ 的 1980 年以前就在打球，真正的巅峰可能更早、更高", "each player's best month; the small line is the whole career; ≥ marks players already playing before 1980, whose real peak may have come earlier, and higher")}</small></h2>
+      <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, (V(p).cut ? "≥ " : "") + signed(V(p).peak), month(V(p).peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
   }
   lists();
 

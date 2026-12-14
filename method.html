@@ -399,6 +399,8 @@ th .short { display: none; }
       <p lang="en">The top 20 by peak on rallies, with each player's rank under both methods. "Gap" is the average per match of the result minus the formula win rate; "conversion" is the personal part of it. Players from before 2006 have only side-out matches, so both methods give nearly the same result for them. Each method has its own era correction (the rally-era factors differ), so the difference between a player's two peak columns isn't the gap; the ranks are the safer read.</p>
       <p lang="zh-CN">也可以只看一个时代，名次在这个时代里重排。按回合的巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。发球制时代两种算法几乎一样，差别都出在回合制时代。</p>
       <p lang="en">You can also view one era, with the ranks redone inside it. A peak by rallies before 2007 puts a player in the side-out era; from 2007 on, the rally era. In the side-out era the two methods barely differ, and every real difference comes from the rally era.</p>
+      <p lang="zh-CN">带 ≥ 的球员 1980 年以前就在打球，那几年的成绩没算进来，真正的巅峰可能更早，也更高。</p>
+      <p lang="en">A ≥ marks players already playing before 1980. Those years are not counted, so their real peak may have come earlier, and higher.</p>
     </section>
     <div class="seg" role="group" aria-label="按巅峰所在时代" data-en-aria="Era of the peak">
       <button id="r-all" aria-pressed="true"><span lang="zh-CN">全部</span><span lang="en">All</span></button>
@@ -609,7 +611,7 @@ th .short { display: none; }
       const mv = move > 0 ? `<span class="up">↑${move}</span>` : move < 0 ? `<span class="down">↓${-move}</span>` : "—";
       const has = p.convN >= 50;
       const tag = S.era === "all" ? `<span class="era">${eraName(eraOf(p))}</span>` : "";
-      return `<tr><td><a href="${Site.playerUrl(p.d, p.n)}">${Site.esc(label(p.n))}</a><span class="lbl"> ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</span>${tag}</td><td class="num">+${p.r.peakRel}<span class="lbl"> ${nth(rr.get(p.n))}</span></td><td class="num">+${p.w.peakRel}<span class="lbl"> ${nth(rw.get(p.n))}</span></td><td class="num">${mv}</td><td class="num">${has ? spct(p.convAll) : "—"}</td><td class="num">${has ? spct(p.conv) : "—"}</td></tr>`;
+      return `<tr><td><a href="${Site.playerUrl(p.d, p.n)}">${Site.esc(label(p.n))}</a><span class="lbl"> ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</span>${tag}</td><td class="num">${p.r.peakCut ? "≥ " : ""}+${p.r.peakRel}<span class="lbl"> ${nth(rr.get(p.n))}</span></td><td class="num">${p.w.peakCut ? "≥ " : ""}+${p.w.peakRel}<span class="lbl"> ${nth(rw.get(p.n))}</span></td><td class="num">${mv}</td><td class="num">${has ? spct(p.convAll) : "—"}</td><td class="num">${has ? spct(p.conv) : "—"}</td></tr>`;
     }).join("");
   }
 
