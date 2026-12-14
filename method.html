@@ -399,8 +399,6 @@ th .short { display: none; }
       <p lang="en">The top 20 by peak on rallies, with each player's rank under both methods. "Gap" is the average per match of the result minus the formula win rate; "conversion" is the personal part of it. Players from before 2006 have only side-out matches, so both methods give nearly the same result for them. Each method has its own era correction (the rally-era factors differ), so the difference between a player's two peak columns isn't the gap; the ranks are the safer read.</p>
       <p lang="zh-CN">也可以只看一个时代，名次在这个时代里重排。按回合的巅峰在 2007 年以前的算发球制时代，2007 年起算回合制时代。发球制时代两种算法几乎一样，差别都出在回合制时代。</p>
       <p lang="en">You can also view one era, with the ranks redone inside it. A peak by rallies before 2007 puts a player in the side-out era; from 2007 on, the rally era. In the side-out era the two methods barely differ, and every real difference comes from the rally era.</p>
-      <p lang="zh-CN">带 ≥ 的球员 1980 年以前就在打球，那几年的成绩没算进来，真正的巅峰可能更早，也更高。</p>
-      <p lang="en">A ≥ marks players already playing before 1980. Those years are not counted, so their real peak may have come earlier, and higher.</p>
     </section>
     <div class="seg" role="group" aria-label="按巅峰所在时代" data-en-aria="Era of the peak">
       <button id="r-all" aria-pressed="true"><span lang="zh-CN">全部</span><span lang="en">All</span></button>
@@ -651,6 +649,8 @@ th .short { display: none; }
   });
   bsvg.addEventListener("pointerleave", () => { btip.hidden = true; const cur = $("bcur"); if (cur) cur.setAttribute("visibility", "hidden"); });
 
+  // The (?) on the peak column says what a ≥ means.
+  $("ranks").querySelector("thead th:nth-child(2)").insertAdjacentHTML("beforeend", Site.help(T("两列都是比同时代前 20 名的平均水平高出多少，取生涯最高的那个月。带 ≥ 的球员 1980 年以前就在打球，那几年的成绩不算进来，真正的巅峰可能更早，也更高。", "Both columns: how far above the era's top-20 average, in the best month of the career. A ≥ marks players already playing before 1980: those years are not counted, so their real peak may have come earlier, and higher.")));
   const disc = () => { persist(); ranks(); bins(); };
   $("a-ms").onclick = () => { S.d = "MS"; press(["a-ms", "a-ws"], "a-ms"); disc(); };
   $("a-ws").onclick = () => { S.d = "WS"; press(["a-ms", "a-ws"], "a-ws"); disc(); };

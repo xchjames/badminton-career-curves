@@ -249,7 +249,7 @@ section.blk { margin-top: 56px; }
       <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")}</h3><ol class="rank">${now(d).map((p, i) => row(p, i, signed(V(p).now), quiet(p))).join("")}</ol></div>`).join("")}</div>`;
     const best = (d) => index.filter((p) => p.d === d).sort((a, b) => V(b).peak - V(a).peak).slice(0, 10);
     const cmp = (d) => `curves.html#${d.toLowerCase()}=${best(d).slice(0, 5).map((p) => encodeURIComponent(p.zh || p.n)).join(",")}${HB === "w" ? "&base=result" : ""}`;
-    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}${tag}</span><small>${T("每人生涯最高的那个月；小曲线是整个生涯；带 ≥ 的 1980 年以前就在打球，真正的巅峰可能更早、更高", "each player's best month; the small line is the whole career; ≥ marks players already playing before 1980, whose real peak may have come earlier, and higher")}</small></h2>
+    $("best").innerHTML = `<h2><span>${T("历代巅峰", "BEST PEAKS EVER")}${tag}${Site.help(T("分数取每人生涯最高的那个月；小曲线是整个生涯。带 ≥ 的球员 1980 年以前就在打球，那几年的成绩不算进来，真正的巅峰可能更早，也更高。", "The score is each player's best month; the small line is the whole career. A ≥ marks players already playing before 1980: those years are not counted, so their real peak may have come earlier, and higher."))}</span></h2>
       <div class="cols">${["MS", "WS"].map((d) => `<div><h3>${T(d === "MS" ? "男单" : "女单", d === "MS" ? "Men" : "Women")} · <a href="${cmp(d)}">${T("前五放一张图上比 ›", "Compare the top five ›")}</a></h3><ol class="rank">${best(d).map((p, i) => row(p, i, (V(p).cut ? "≥ " : "") + signed(V(p).peak), month(V(p).peakAt), true)).join("")}</ol></div>`).join("")}</div>`;
   }
   lists();
