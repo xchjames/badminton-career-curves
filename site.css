@@ -62,6 +62,9 @@ button { font: inherit; color: inherit; }
 .hits li a { display: flex; justify-content: space-between; gap: 12px; padding: 8px 16px; color: var(--ink); }
 .hits li a:hover, .hits li a.on { background: var(--bg-soft); text-decoration: none; }
 .hits small { color: var(--muted); }
+.event-tags { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 4px; text-align: right; }
+.event-tag { font-size: 12px; padding: 1px 6px; white-space: nowrap; color: var(--thread); border: 1px solid var(--line); border-radius: 6px; }
+.hits a > span { min-width: 0; overflow-wrap: anywhere; }
 
 /* Type */
 .kick { font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; }
@@ -106,7 +109,11 @@ details.set[open] summary::after { content: " ▴"; }
   .nav { display: none; }
   .logo { font-size: 16px; gap: 8px; }
   .cork { width: 18px; height: 18px; }
-  .search { width: auto; flex: 1; }
+  .search { width: auto; flex: 1; min-width: 0; }
+  .search .hits { width: calc(100vw - 32px); right: -56px; left: auto; max-height: 65vh; overflow-y: auto; }
+  .search .event-tags { min-width: 98px; }
+  :lang(en).logo { white-space: normal; font-size: 14px; max-width: 126px; line-height: 1.15; }
+  :lang(en).logo .cork { flex: none; }
   .search input { height: 44px; }
   .langbtn { min-width: 44px; min-height: 44px; }
   .btn { height: 44px; }

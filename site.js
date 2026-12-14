@@ -26,9 +26,18 @@
   }));
 
   let index = null, zhNames = {};
-  const ready = Promise.all([load("players-index.json"), load("names-zh.json").catch(() => ({}))]).then(([rows, zh]) => {
+  const profiles = new Map();
+  const profile = (d, n) => profiles.get(d + ":" + n);
+  const ready = Promise.all([load("players-index.json"), load("names-zh.json").catch(() => ({})),
+    load("profiles.json").catch(() => []), load("doubles-index.json").catch(() => [])]).then(([rows, zh, people, doubles]) => {
     index = rows;
     zhNames = zh;
+    dindex = doubles;
+    const available = new Set(rows.concat(doubles).map(p => p.d + ":" + p.n));
+    for (const person of people) {
+      const keys = person.events.map(([d,n]) => d + ":" + n);
+      if (keys.every(k => available.has(k))) keys.forEach(k => profiles.set(k, person));
+    }
     return rows;
   });
   const zhOf = (n) => zhNames[n] || "";
@@ -37,11 +46,11 @@
   const label = (n) => (n.includes(" / ") ? n.split(" / ").map(label).join(" / ") : EN ? dn(n) : zhOf(n) || dn(n));
   const DOUBLES = new Set(["MD", "WD", "XD"]);
 
-  // Doubles: the search box loads a short list on first use; the doubles pages load the
+  // Search uses the small indexes. Doubles pages load the
   // full file, with pairs and players given the same shape as a singles entry (r and w
   // are the same curve, as doubles have one rating).
-  let dindex = null, dloading = null;
-  const loadDoublesIndex = () => (dloading = dloading || load("doubles-index.json").then((rows) => (dindex = rows)).catch(() => (dindex = [])));
+  let dindex = null;
+  const loadDoublesIndex = () => ready.then(() => dindex);
   let dfull = null;
   const loadDoubles = () => (dfull = dfull || load("doubles-data.json").then((raw) => {
     const norm = (x, team) => {
@@ -100,7 +109,7 @@
   }
 
   const key = (s) => String(s).toLowerCase().replace(/[\s\-.'’]/g, "");
-  function find(q, limit = 8) {
+  function find(q, limit = 8, group = true) {
     const k = key(q);
     if (!k || !index) return [];
     const hits = [];
@@ -110,22 +119,39 @@
       if (score >= 0) hits.push([score, -p.peak, p]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    return hits.slice(0, limit).map((h) => h[2]);
+    const seen = new Set(), out = [];
+    for (const [, , p] of hits) {
+      const person = group && profile(p.d,p.n);
+      if (person && seen.has(person)) continue;
+      if (person) seen.add(person);
+      out.push(p);
+      if (out.length >= limit) break;
+    }
+    return out;
+  }
+
+  const shortDisc = d => EN ? d : ({MS:"男单",WS:"女单",MD:"男双",WD:"女双",XD:"混双"})[d];
+  function profileUrl(p) {
+    const person = profile(p.d,p.n);
+    return person ? playerUrl(...person.events[0]) + "&view=all" : playerUrl(p.d,p.n);
   }
 
   // Pages may replace this: the compare page adds the player to the chart instead.
-  const site = { onPick: (p) => { location.href = playerUrl(p.d, p.n); } };
+  const site = { profile, profileUrl, shortDisc, onPick: (p) => { location.href = profileUrl(p); } };
 
   function wireSearch(input, list) {
     let hits = [], at = 0;
     const show = () => {
       list.hidden = !hits.length;
-      list.innerHTML = hits.map((p, i) => `<li><a href="${playerUrl(p.d, p.n)}" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && p.zh ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${esc(discName(p.d))} · ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
+      list.innerHTML = hits.map((p, i) => {
+        const person = profile(p.d,p.n);
+        const meta = person ? person.events.map(([d]) => `<b class="event-tag" title="${esc(discName(d))}">${shortDisc(d)}</b>`).join("")
+          : `${esc(discName(p.d))} · ${p.first.slice(0, 4)}–${p.last.slice(0, 4)}`;
+        return `<li><a href="${profileUrl(p)}" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && p.zh ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small class="event-tags">${meta}</small></a></li>`;
+      }).join("");
     };
     const refresh = () => ready.then(() => { hits = find(input.value); at = 0; show(); });
     input.addEventListener("input", refresh);
-    // Doubles names join the search once their list has arrived.
-    input.addEventListener("focus", () => { if (!dindex) loadDoublesIndex().then(() => { if (input.value) refresh(); }); });
     input.addEventListener("keydown", (e) => {
       if (e.key === "ArrowDown" || e.key === "ArrowUp") { at = (at + (e.key === "ArrowDown" ? 1 : hits.length - 1)) % Math.max(hits.length, 1); show(); e.preventDefault(); }
       else if (e.key === "Enter" && hits[at]) { e.preventDefault(); list.hidden = true; input.value = ""; site.onPick(hits[at]); }

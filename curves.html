@@ -113,7 +113,7 @@ details.read li { margin: 6px 0; }
 </main>
 <footer id="foot"></footer>
 <script src="site-config.js"></script>
-<script src="site.js"></script>
+<script src="site.js?v=profiles1"></script>
 <script>
 (async function () {
   const { T, esc, dn, label, month, signed, playerUrl, discName } = Site;
@@ -259,7 +259,7 @@ details.read li { margin: 6px 0; }
       };
       const pick = (p) => { if (p) { addPick(p.n); update(); } addBox(); };
       const findHere = (v) => {
-        if (!isD()) return Site.find(v, 40).filter((p) => p.d === st.d && !st.picks.includes(p.n)).slice(0, 8);
+        if (!isD()) return Site.find(v, 40, false).filter((p) => p.d === st.d && !st.picks.includes(p.n)).slice(0, 8);
         const k = v.trim().toLowerCase(), z = v.trim();
         if (!k) return [];
         return [...pool().values()].filter((p) => !st.picks.includes(p.n) && (p.n.toLowerCase().includes(k) || nameKey(p.n).includes(z)))
@@ -278,6 +278,12 @@ details.read li { margin: 6px 0; }
   }
   // The header search adds the player here instead of leaving the page.
   Site.onPick = async (p) => {
+    const person = Site.profile(p.d,p.n);
+    if (person) {
+      const here = person.events.find(([d]) => d === st.d);
+      if (!here) { location.href = Site.profileUrl(p); return; }
+      p = { d: here[0], n: here[1] };
+    }
     if (!byD[p.d]) { location.href = playerUrl(p.d, p.n); return; }
     if (p.d !== st.d || (isD(p.d) && st.u !== "player")) {
       st.d = p.d;
