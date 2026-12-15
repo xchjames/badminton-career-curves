@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>大赛 · 羽毛球生涯曲线</title>
+<title>历届大赛 · 羽毛球生涯曲线</title>
 <script>
 (function () {
   var q = new URLSearchParams(location.search).get("lang"), s = null;
@@ -19,6 +19,7 @@ html[lang="en"] [lang="zh-CN"], html:not([lang="en"]) [lang="en"] { display: non
 .title h1 { font-size: 40px; font-weight: 800; margin: 0; }
 .title p { margin: 8px 0 0; color: var(--muted); font-size: 16px; max-width: 60em; }
 .title details.set summary { display: flex; align-items: center; min-height: 44px; color: var(--thread); }
+.title > p[lang="zh-CN"] > span { display: inline-block; }
 .title p b { color: var(--ink); }
 .ctl { display: flex; flex-wrap: wrap; gap: 10px 14px; margin-top: 18px; align-items: center; }
 .chartwrap { position: relative; margin-top: 12px; }
@@ -59,7 +60,7 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; vertical-
 .card { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding-right: 6px; }
 .card h3 { font-size: 26px; font-weight: 800; margin: 12px 0 0; display: flex; align-items: center; gap: 10px; }
 .card .host { color: var(--muted); font-size: 14px; margin: 2px 0 0; }
-/* The card's two halves: before play (field score) and after the final (champion score).
+/* The card's two halves: before play (field score) and after the final (title path).
    The half whose score the list is sorted by carries the dark rule. */
 .halves { display: grid; gap: 36px; margin-top: 20px; }
 .half { border-top: 3px solid var(--line); padding-top: 10px; min-width: 0; }
@@ -133,28 +134,56 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   .card h3 { font-size: 22px; }
   .big b { font-size: 32px; }
 }
+#g-d { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:12px 0 0; border-bottom:1px solid var(--line) }
+#g-d button { font-size:16px; font-weight:700; color:var(--muted); border:0; border-bottom:3px solid transparent; background:none; min-height:46px; padding:0 3px; cursor:pointer }
+#g-d button[aria-pressed=true] { color:var(--thread); border-color:var(--thread) }
+#summary { display:flex; align-items:center; justify-content:space-between; gap:8px 24px; border-block:1px solid var(--line); margin-top:14px; padding:12px 0; flex-wrap:wrap }
+#summary div { min-width:0; overflow-wrap:anywhere }
+#summary .nums { display:flex; flex:1; max-width:540px; min-width:min(350px,100%); justify-content:space-between; gap:12px }
+#summary small { display:block; color:var(--muted); font-size:13px }
+#summary .nums b { font-size:25px; font-weight:700; color:var(--thread); line-height:1.2 }
+#summary a { color:var(--thread); text-underline-offset:4px; font-size:14px }
+.card, .rows, .tip { overflow-wrap:anywhere }
+.tip { max-width:min(320px,95%) }
+#card { scroll-margin-top:82px }
+#card .perf { margin-top:16px; border-block:1px solid var(--line); padding:12px 0 }
+#card .perf b { font-size:22px; color:var(--thread); margin-left:10px }
+#card .perf p { margin:4px 0 }
+@media(max-width:760px) {
+ .ctl { gap:8px; margin-top:12px }
+ #g-d button { font-size:15px }
+ #g-d button:lang(en) { font-size:12px; font-family:Arial,sans-serif; letter-spacing:normal; line-height:1.2 }
+ .ctl .seg button { padding:4px 7px; font-size:13px; min-height:40px }
+ #g-ev, #g-m { width:100% }
+ #g-ev button, #g-m button { flex:1; padding-inline:4px }
+ .grid { margin-top:22px }
+ #summary .nums { width:100%; max-width:none }
+}
 </style>
 </head>
 <body>
 <header id="top"></header>
 <main class="wrap" id="main">
   <div class="title">
-    <h1><span lang="zh-CN">大赛夺冠难度</span><span lang="en">Major title difficulty</span></h1>
-    <p lang="zh-CN"><b>比赛分</b>看赛前阵容有多强，<b>冠军分</b>看冠军在夺冠路上击败了谁。</p>
-    <p lang="en">The <b>field score</b> measures the strength of the entry list. The <b>champion score</b> reflects the opponents the winner beat.</p>
+    <h1><span lang="zh-CN">历届大赛</span><span lang="en">Major tournaments</span></h1>
+    <p lang="zh-CN"><span>这一届强手有多少？</span><span>冠军一路赢了谁？</span><span>自己又打得怎么样？</span></p>
+    <p lang="en">How strong was the field? Who did the champion beat? How well did they play?</p>
     <details class="set"><summary><span lang="zh-CN">如何读分</span><span lang="en">About the scores</span></summary>
-    <p lang="zh-CN">世锦赛、奥运会、全英赛和总决赛按项目、计分时代分别排名。最难的一届为 100 分，最容易的一届为 0 分，其余按名次等距换算。80 分表示难度超过约八成的同组赛事。选择“合并”可比较 1980 年以来的历届赛事。</p>
-    <p lang="en">Editions of the World Championships, Olympics, All England and Finals are ranked by discipline and scoring era. The toughest edition scores 100, the easiest 0. An 80 puts an edition above roughly 80% of its group. Choose “All years” to compare editions since 1980.</p>
+    <p lang="zh-CN"><b>阵容强度</b>看全体参赛者，也考虑分组、晋级和轮空规则。<b>夺冠之路</b>看冠军实际击败的对手，分数越高，这一路越难打。<b>冠军表现</b>结合对手水平和完整比分，衡量冠军发挥。</p>
+    <p lang="zh-CN">世锦赛、奥运会、全英赛和总决赛放在一起，按项目和计分时期分别排名。三个分数都是历史百分位。80 分表示这项指标高于约八成同组赛事。切换赛事只筛选显示结果。选择“合并”可比较 1980 年以来的历届赛事。</p>
+    <p lang="en"><b>Field strength</b> accounts for the entrants, groups, advancement rules and byes. <b>Title path</b> measures how hard it was to beat the opponents the champion actually defeated. <b>Performance</b> uses completed scores and opponent ratings.</p>
+    <p lang="en">Editions of the World Championships, Olympics, All England and Finals are ranked by discipline and scoring era. Each score is a percentile. An 80 puts an edition above roughly 80% of its group. Filtering events keeps these ranks. Choose “All years” to compare editions since 1980.</p>
     </details>
   </div>
   <div id="app">
+    <div role="group" id="g-d"></div>
     <div class="ctl">
-      <div class="seg" role="group" id="g-d"></div>
-      <div class="seg" role="group" id="g-v"></div>
       <div class="seg" role="group" id="g-m"></div>
       <div class="seg" role="group" id="g-ev"></div>
+      <div class="seg" role="group" id="g-v"></div>
       <div class="seg" role="group" id="g-sc"></div>
     </div>
+    <div id="summary"></div>
     <div class="chartwrap" id="wbox">
       <p class="legend" id="legend"></p>
       <svg class="chart" id="chart" role="img"></svg>
@@ -171,41 +200,17 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     </div>
     <details class="read" id="how">
       <summary><span lang="zh-CN">怎么算的</span><span lang="en">HOW IT IS WORKED OUT</span></summary>
-      <p lang="zh-CN">每个参赛者取开赛前一个月的实时评分，也就是生涯曲线上的虚线，换成“高出同期前 20 名多少”。虚线只用到当时为止的比赛。实线不行：它会用到之后的比赛，连这一届自己的结果也算了进去，冠军赛前的水平就被抬高了。</p>
-      <p lang="en">Each entrant is taken at their live rating the month before, the dashed line on the career curves, as a gap above that era's top 20. The live rating knows only the matches played so far. The solid line won't do: it also uses later matches, this event's own results included, so it would lift the champion's level going in.</p>
-      <p lang="zh-CN"><b>比赛分</b>：假设有一位 +200 的选手来打这一届，大约是世界第二、三名的水平，算他夺冠的机会。机会越小，这届越难拿。每项赛事按自己的赛制算。世锦赛、奥运会、全英赛按 32 人的种子签表算：+200 的选手当 2 号种子，前八按种子位置放，其余的人随机抽签，每场按胜率定输赢，爆冷也算进去，抽 400 次取平均。2 号种子多半要在决赛碰上最强的那个人，所以有统治级球员的那几届会显得很难。奥运会的小组赛也这么算，每组只有一人出线，打起来跟淘汰赛差不多。</p>
-      <p lang="en"><b>Field score</b>: picture a +200 player, about second or third in the world, entering, and work out their chance of the title. The smaller the chance, the harder the edition. Each event is worked out in its own format. The Worlds, the Olympics and the All England are played out on a seeded 32-player draw: the +200 player is seed 2, the top eight sit in their seeded places, the rest are drawn at random, every match goes by the win chances, upsets included, and 400 draws are averaged. Seed 2 usually has to beat the strongest player in the final, so editions with one dominant player come out hard. Olympic group stages are treated the same way: only one player leaves each group, so they play much like a knockout round.</p>
-      <p lang="zh-CN">总决赛只有八个人，分两个四人小组打循环，小组前两名进半决赛。+200 的选手顶掉八人里最弱的一个，其余七人随机分组，每种分法都算一遍再平均。小组赛输一场还可能出线，可对手全是前八。四项赛事放在一起排：赛制让冠军更好拿还是更难拿，也算在含金量里。</p>
-      <p lang="en">The Finals have only eight players: two round-robin groups of four, the top two of each going into the semi-finals. The +200 player takes the place of the weakest of the eight, the other seven are drawn into groups every possible way, and the chances are averaged. One group loss can still be survived, but every opponent is top-eight. All four events share one scale: a format that makes the title easier or harder to win is part of what it is worth.</p>
-      <p lang="zh-CN"><b>冠军分</b>：从冠军实际赢下的比赛中，取对手最强的至多四场，计算 +200 的选手全胜的机会。有效胜场不足四场时只算实际胜场，不补齐。比如 2026 年总决赛男单冠军小组一胜两负，随后连赢两场，合计三胜。四项赛事放在一起排。对手打到一半退赛的，算冠军赢了他，卡片上会标出来；没开打的弃权不算。</p>
-      <p lang="en"><b>Champion score</b>: the chance a +200 player wins up to four of the champion’s toughest wins. If fewer are available we use only those wins. The 2026 men’s Finals champion won three matches, including one group match. All four events share one scale. An opponent who retired mid-match counts as beaten and is marked on the card; a walkover, never played, does not count.</p>
-      <p lang="zh-CN"><b>这届打得</b>：看冠军在对手身上拿了多少分。我们先从五万多场双方都有评分曲线的比赛里，算出两人水平差多少时，平均各拿几成分。再反推：冠军这一届拿的分，相当于多高水平的人该拿的。对手越强、冠军拿的分越多，这个水平就越高。高于 +600 算“统治级”，低于 +300 算“赢得艰难”，中间是“稳稳拿下”。所以一路 2 比 0 横扫弱手，不一定是统治级；丢了几局但赢的全是顶尖高手，也可能是。</p>
-      <p lang="en"><b>How the champion played</b>: from the points the champion took off their opponents. Over fifty thousand matches between players who both have a curve give the average share of points for each gap in level. Working back, the champion's points in this edition are what a player of some level would take; the stronger the opponents and the more points taken, the higher that level. Above +600 is "Dominant", below +300 "Hard-fought", in between "Solid". So straight-games wins over weak players are not always dominant, and a run that dropped games but beat only the very best can be.</p>
-      <p lang="zh-CN">发球得分制和每球得分制各算一遍，所以两个年代可以放在一起比。只算打完了、有比分、对手有评分曲线的比赛。输掉的场次也算，总决赛冠军常在小组赛输一场，这一场会把“这届打得”往下拉，输得越惨、输给的人越弱，拉得越多。不到 3 场的不分档，1980 年代有几届就是这样。</p>
-      <p lang="en">Side-out and rally scoring are worked out separately, so the two eras compare. Only completed matches with a score, against an opponent with a curve, count. Losses count too: a Finals champion often drops a group match, and that match pulls "How the champion played" down, the more so the heavier the loss and the weaker the opponent. With fewer than three, there is no band, as in some 1980s editions.</p>
-      <p lang="zh-CN"><b>两分对照</b>：横轴是比赛分，纵轴是冠军分，每个点是一届。越往右上，签表越难，冠军赢的人也越强；越往左下，两样都软。另外两个角更值得看：右下是签里强手很多，冠军却没碰上最强的几个；左上是来的人不多，冠军赢的却正好是强手。两个分数关系不大：签表难的那届，冠军分只是稍微高一点，所以点散得很开。值得看的是落在角上的那几届。</p>
-      <p lang="en"><b>Both scores</b>: field score across, champion score up, one point per edition. Towards the top right, the draw was hard and the champion beat strong players; towards the bottom left, both were soft. The other two corners are the ones to look at: bottom right, a draw full of strong players whom the champion never met; top left, a thin field, but the champion beat the strong players in it. The two scores are only loosely linked: a hard draw comes with a slightly higher champion score at most, so the points spread wide. The editions out in the corners are the ones worth a look.</p>
-      <p lang="zh-CN"><b>对不上的两个角，多半是强手分布不均。</b>我们用比赛记录还原了男单世锦赛和全英赛共 71 届的签表，看冠军以外最强的四个人各自怎么出局。签表难、冠军软的 17 届，平均 2.41 人在另一个半区出局，冠军只碰上 0.65 人；签表不难、冠军硬的 17 届正相反，冠军平均碰上 2.24 人。一个角是强手扎在另一个半区，另一个角是强手正好落在冠军这一路。爆冷也会帮冠军清路：签表难、冠军软的那组里，平均还有 0.94 人在冠军的半区先输给了别人。</p>
-      <p lang="en"><b>The two mismatched corners mostly come from where the strong players were drawn.</b> We rebuilt the draws of 71 men's World Championships and All Englands from the match records and followed how the four strongest players other than the champion went out. In the 17 editions with a hard draw and a soft run, on average 2.41 of them went out in the other half and the champion met only 0.65. In the 17 with an easy draw and a hard run it was the reverse: the champion met 2.24 of them. One corner is the strong players bunched in the other half; the other is them landing in the champion's path. Upsets also clear the way: in the hard-draw, soft-run group, another 0.94 on average lost to someone else in the champion's half before he reached them.</p>
-      <p lang="zh-CN">“前十到场”：赛前按这里的评分排前十，赛前一年半内打过比赛、之后也没退役的人里，有几个来参赛。奥运会每个协会的名额有上限，总决赛每个协会最多两人，强国常有人来不了，这些都会体现在分数里。</p>
-      <p lang="en">"Top 10 present": of the top ten by these ratings before the event (players with a match in the 18 months before who had not retired), how many entered. Each nation has capped Olympic places and at most two players at the Finals, so strong nations often leave players at home, and the scores show it.</p>
-      <p lang="zh-CN"><b>双打</b>：一对组合的水平，是两个人赛前一个月实时评分的平均，跟同期前 20 名组合比。双打评分本来就按人算，一对组合打起来就看两人的平均分，所以临时凑的组合也有水平。“前十到场”按组合排，只算一起打过至少 20 场的组合，两个人一起报了名才算来了。奥运会双打从 2012 年起是四对一组、前两名出线，比单打宽松，这里仍按淘汰赛算，所以双打的奥运会会显得略难一点。“这届打得”要用的得分规律，男双、女双、混双各拟合一条。其余和单打一样。</p>
-      <p lang="en"><b>Doubles</b>: a pair's level is the mean of its two players' live ratings the month before, against that era's top 20 pairs. Doubles ratings are kept per player and a pair plays at the mean of its two, so a one-off pairing has a level too. "Top 10 present" ranks pairs with 20 or more matches together, and a pair counts as there only if both entered together. Olympic doubles have had groups of four since 2012, two going through, looser than in singles; they are still worked out as a knockout, so Olympic doubles come out a little hard. The point shares behind "How the champion played" are fitted for each doubles event. Everything else is as for singles.</p>
-      <p lang="zh-CN"><b>男单比赛分的走势</b>（切到“合并”，看世锦赛、奥运会、全英赛）：比赛分主要看最强的一两个人有多强，因为 +200 的选手多半要在半决赛、决赛碰上他们。2006 到 2012 年平均 85 分，林丹、李宗伟都在巅峰，常常同时到场。2013 到 2021 年平均 54 分，起伏很大：最强的两个人都来了的那几届就高，比如 2021 年全英赛，前十只来了五个，却有 85 分；最强的人也不算太强的就低，比如 2018 年全英赛，最强的李宗伟只有 +165，比赛分只有 7 分。2022、2023 年安赛龙在 +349 到 +420，比赛分在 63 到 84 分；2024 年以后没有人超过 +330，比赛分在 29 到 66 分。每年只有两三届大赛，这算走势，算不上规律。</p>
-      <p lang="en"><b>How the men's field score has moved</b> (switch to "All years" and look at the Worlds, Olympics and All England): the field score mostly follows how strong the best one or two players were, since the +200 player usually meets them in the semi-final or final. From 2006 to 2012 it averaged 85, with Lin Dan and Lee Chong Wei both at their peak and often both there. From 2013 to 2021 it averaged 54 and swung widely: editions with both of the strongest two scored high, like the 2021 All England at 85 although only five of the top ten came; editions whose best player was not that strong scored low, like the 2018 All England at 7, its best player Lee Chong Wei at only +165. In 2022 and 2023 Axelsen stood at +349 to +420 and the score ran from 63 to 84; since 2024 nobody has stood above +330 and it has run from 29 to 66. With only two or three big events a year, this is a trend, not a law.</p>
-      <h3><span lang="zh-CN">要注意</span><span lang="en">Caveats</span></h3>
-      <p lang="zh-CN">两个分可以差很远。2010 年男单世锦赛签表很难，可陈金一路赢的对手都不算顶尖；2021 年那届签表不难，骆建佑第一轮就赢了安赛龙。</p>
-      <p lang="en">The two scores can be far apart. The men's draw at the 2010 Worlds was very hard, but none of the players Chen Jin beat on the way were the very best; the 2021 draw was easy, yet Loh Kean Yew beat Axelsen in the first round.</p>
-      <p lang="zh-CN">分数是相对当时的，比的是在那个年代难不难拿，不比哪个年代整体更强。实时评分对上升期的新人会偏低一阵，签表里新人多的那几届，比赛分会略低。</p>
-      <p lang="en">The scores are relative to their time: they say how hard a title was to win then, not which decade was stronger. Live ratings run low for a while on rising players, so editions full of newcomers score a little low.</p>
-      <p lang="zh-CN">“这届打得”只分三档，因为一届只有几百分，算出来的水平误差大约正负 200。离分界线近的几届，放到旁边一档也说得通。</p>
-      <p lang="en">"How the champion played" has only three bands because one edition is a few hundred points, and the level it gives is good to about ±200. Editions near a boundary could sit in the next band.</p>
-      <p lang="zh-CN"><b>分赛制排</b>：2006 年全英赛以前是发球得分制，从 2006 年世锦赛起是每球得分制。默认两个时期各排各的，每个时期最难的一届是 100，所以 1995 年的 80 分和 2015 年的 80 分，说的都是“在自己那个年代算难”。切到“合并”，所有届次放在一把尺子上排，可以跨年代比。总决赛从 2008 年才有，全在每球得分制时期。</p>
-      <p lang="en"><b>By era</b>: scoring was side-out up to the 2006 All England and rally scoring from the 2006 World Championships. By default each era is ranked on its own, its hardest edition at 100, so an 80 in 1995 and an 80 in 2015 both mean hard for their time. "All years" puts every edition on one scale, for comparing across the change. The Finals began in 2008, all in the rally era.</p>
-      <p lang="zh-CN">赛前不到 5 场比赛的球员按很弱算（1970 年代的全英赛也算场数）。早年很多参赛者没有评分，这时要看八强：拿 2000 年以后数据齐全的几十届来试，只删签表后面的人，比赛分最多偏低十几分；八强也删掉的话，会偏低七八十分。所以有评分的参赛者不到 32 人、也不到四分之三时，八强里至少 7 人有评分才打比赛分，冠军从八强起的对手都有评分、赢的人里至少 4 个有评分才打冠军分。这样打分的届次标“数据少”，比赛分大约偏低 10 分，只供参考。两条都不满足的放在名单最后，主要是 1980 年前后和中国队刚回到国际羽联那几届。</p>
-      <p lang="en">Players with fewer than 5 matches before the event count as weak (the 1970s All Englands count towards the five). Many early entrants have no rating, and then the quarter-finalists decide it: in dozens of well-covered editions since 2000, removing players from the bottom of the draw lowered the field score by at most a dozen or so points, but removing the top eight lowered it by seventy or eighty. So where fewer than 32 entrants, and fewer than three quarters of them, have a rating, an edition gets a field score only if at least 7 of the 8 quarter-finalists have one, and a champion score only if every opponent the champion beat from the quarter-finals on has one, and at least four in all do. Those editions are marked "thin": their field scores run about 10 points low, so take them as rough. Editions that meet neither rule sit at the end of the list, mostly around 1980 and the years China rejoined the world body.</p>
-      <p lang="zh-CN">总决赛按赛季记，2010 年和 2020 年那两届实际是第二年一月打的。东京奥运会推迟到 2021 年举行，这里仍按届名记作 2020 年。</p>
-      <p lang="en">Finals are filed under their season; the 2010 and 2020 editions were played the following January. The Tokyo Olympics were put back to 2021 but are listed as the 2020 Games.</p>
+      <h3><span lang="zh-CN">阵容强度</span><span lang="en">Field strength</span></h3>
+      <p lang="zh-CN">每届冻结在开赛前一个月末。取此前 12 个月参赛、累计至少 5 场的球员或组合，按实时分排出前 20，均值为零点。双打取两名球员本项目实时分的平均，换搭档也能估计。个人至少有 5 场记录，最近一次距开赛不超过 18 个月。前十到场只看此前的比赛。若一年内符合条件的人数比去年同期减少超过四成，前 20 基准回看 18 个月，前十到场仍按一年算。</p>
+      <p lang="en">At the end of the previous month, the top 20 active entrants set the benchmark. Eligibility requires five matches and an appearance in the preceding year. A new pair uses the mean of its two live player ratings in that event. Individuals need five appearances, the last within 18 months. Attendance uses only prior records. If the eligible pool shrinks by over 40% year on year, the benchmark extends to 18 months. Attendance still uses 12.</p>
+      <p lang="zh-CN">用各项目和计分制此前的比赛校准分差与胜率，样本少时向通用公式靠拢。将一名或一对 +200 的假想参赛者放进阵容，替换估计最弱的一方。按记录中的签表人数、分组大小和出线名额重新抽签，保留轮空。淘汰赛参考者为二号种子。奥运会小组按强弱分散种子，总决赛随机分组。缺少评分的参赛者按 −700 分估计。小组两方同胜场看直接交手，多方并列随机破同分。模拟不复刻原签位、同协会回避或临时取消资格。</p>
+      <p lang="en">Prior matches by event and scoring format calibrate win chances, with shrinkage for small samples. A +200 entrant replaces the weakest estimated entry. Draws use the recorded field size, groups, qualifiers and byes. The reference is seeded second in knockouts. Olympic groups separate seeds. Finals groups are random. Unrated entrants are assigned −700. Two-way ties use head-to-head and larger ties are randomized. Exact positions, association restrictions and disqualifications are not reproduced.</p>
+      <h3><span lang="zh-CN">夺冠之路</span><span lang="en">Title path</span></h3>
+      <p lang="zh-CN">把 +200 参考者赢下冠军各场胜仗的概率相乘。重遇同一对手要再赢一次。未开打的弃权不计，中途退赛按较高一方的累计得分占一场典型比赛的比例折算，最多计 95%。另列最难四胜供比较。缺分的对手跳过，八强起的胜场有对手缺分或已知胜场不足时留空。小组赛输球只影响冠军表现。</p>
+      <p lang="en">Multiply the reference entrant’s win chances across all rated victories, including rematches. Walkovers contribute nothing. Retirements count fractionally by points played, capped at 95%. The four toughest wins are also shown. Unrated wins are omitted. Missing late opponents or too few rated wins leave the score blank. Group losses affect performance only.</p>
+      <h3><span lang="zh-CN">冠军表现</span><span lang="en">Performance</span></h3>
+      <p lang="zh-CN">根据赛前对手水平和每场得失分，反推打出这一总得分所需的水平。至少需要三场完整、有比分且对手有评分的比赛，包含负场。短局试验赛制不评。三项分数均按同项目历史名次换算，不增加生涯评分。历史排名使用当前完整档案，可能随新赛事变化。</p>
+      <p lang="en">Estimate the level needed to earn the recorded points against these opponents. At least three completed, scored matches against rated opponents are required. Losses count. Short-format trials are omitted. All three historical percentiles can change as the archive grows and none add points to career ratings.</p>
       <p lang="zh-CN">评分本身怎么算，见<a href="method.html">方法</a>。</p>
       <p lang="en">For how the ratings themselves work, see <a href="method.html">Method</a>.</p>
     </details>
@@ -219,10 +224,10 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   const { T, EN, esc, dn, label, signed } = Site;
   Site.header("events");
   Site.footer();
-  document.title = T("大赛 · 羽毛球生涯曲线", "Big titles · Badminton Career Curves");
+  document.title = T("历届大赛 · 羽毛球生涯曲线", "Major tournaments · Badminton Career Curves");
   const $ = (x) => document.getElementById(x);
   let W, index, dindex;
-  try { [W, index, dindex] = await Promise.all([Site.load("worlds-strength.json"), Site.ready, Site.loadDoublesIndex()]); }
+  try { [W, index, dindex] = await Promise.all([Site.load("major-scores.json"), Site.ready, Site.loadDoublesIndex()]); }
   catch (e) { $("app").innerHTML = `<p class="msg">${T("大赛的数据没有载入，请刷新再试。", "The big-title data did not load. Please reload.")}</p>`; return; }
 
   // State in the address: #d=WS&v=both&m=pidx&ev=OG&sort=year&sel=OG2016. Defaults are left out.
@@ -240,19 +245,23 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     for (const key of Object.keys(DEF)) if (h.get(key)) S[key] = h.get(key);
     if (!["year", "score"].includes(S.sort)) S.sort = DEF.sort;
     if (!DISCS.includes(S.d)) S.d = "MS";
-    if (!["idx", "pidx"].includes(S.m)) S.m = "idx";
+    if (!["idx", "pidx", "play"].includes(S.m)) S.m = "idx";
     if (!["year", "both"].includes(S.v)) S.v = "year";
+    if (S.m==="play") S.v="year";
     if (!["all", "WC", "OG", "AE", "FIN"].includes(S.ev)) S.ev = "all";
     if (!["era", "all"].includes(S.sc)) S.sc = "era";
   }
   readHash();
   window.addEventListener("hashchange", () => { readHash(); render(); });
-  // Field score (midx: each event in its real format, all four on one scale) and champion
-  // score (rpidx), both by rank (0 the easiest edition, 100 the hardest, evenly between), within each scoring era or over all years (the ...All keys). The page
-  // reads r.idx and r.pidx, set here from the choice.
-  // (The file's own idx keeps the older split, Finals apart, for the classic page.)
-  for (const d of DISCS) for (const r of W[d]) Object.assign(r, { iE: r.midx, iA: r.midxAll, pE: r.rpidx, pA: r.rpidxAll });
-  const applySc = () => { const a = S.sc === "all"; for (const d of DISCS) for (const r of W[d]) { r.idx = a ? r.iA : r.iE; r.pidx = a ? r.pA : r.pE; } };
+  const metric = {idx:T("阵容强度","Field strength"),pidx:T("夺冠之路","Title path"),play:T("冠军表现","Performance")};
+  function applySc() {
+    const suffix = S.sc === "all" ? "All" : "";
+    for (const d of DISCS) for (const r of W[d]) {
+      r.idx = r["midx"+suffix];
+      r.pidx = r["rpidx"+suffix];
+      r.play = r["perfIdx"+suffix];
+    }
+  }
   const ERA = { so: ["发球得分制", "side-out"], ra: ["每球得分制", "rally scoring"] };
   const save = () => {
     const h = Object.keys(S).filter((k) => S[k] !== null && S[k] !== DEF[k] && (k !== "sel" || picked)).map((k) => `${k}=${encodeURIComponent(S[k])}`).join("&");
@@ -312,13 +321,15 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     el.innerHTML = items.map(([val, zh, en]) => `<button type="button" data-v="${val}">${T(zh, en)}</button>`).join("");
     el.querySelectorAll("button").forEach((b) => b.onclick = () => {
       S[k] = b.dataset.v;
-      if (k === "d" || k === "ev") { S.sel = null; picked = false; }
+      if (k === "ev" && S.ev !== "all" && !rows().some((r) => key(r) === S.sel)) { S.sel = null; picked = false; }
+      if (k === "m" && S.m === "play") S.v = "year";
+      if (k === "v" && S.v === "both" && S.m === "play") S.m = "idx";
       render();
     });
   };
-  seg("g-d", DISCS.map((d) => [d, DN[d][0], { MS: "MS", WS: "WS", MD: "MD", WD: "WD", XD: "XD" }[d]]), "d", T("项目", "Discipline"));
-  seg("g-v", [["year", "按年份", "Over time"], ["both", "两分对照", "Both scores"]], "v", T("怎么画", "View"));
-  seg("g-m", [["idx", "比赛分", "Field score"], ["pidx", "冠军分", "Champion score"]], "m", T("看哪个分", "Score"));
+  seg("g-d", DISCS.map((d) => [d, DN[d][0], { MS: "Men’s singles", WS: "Women’s singles", MD: "Men’s doubles", WD: "Women’s doubles", XD: "Mixed doubles" }[d]]), "d", T("项目", "Discipline"));
+  seg("g-v", [["year", "按年份", "Over time"], ["both", "阵容与路径", "Compare"]], "v", T("怎么画", "View"));
+  seg("g-m", [["idx", "阵容强度", "Field strength"], ["pidx", "夺冠之路", "Title path"], ["play", "冠军表现", "Performance"]], "m", T("看哪个分", "Score"));
   seg("g-ev", [["all", "全部", "All"], ["WC", "世锦赛", "Worlds"], ["OG", "奥运会", "Olympics"], ["AE", "全英赛", "All England"], ["FIN", "总决赛", "Finals"]], "ev", T("赛事", "Event"));
   seg("g-sc", [["era", "分赛制", "By era"], ["all", "合并", "All years"]], "sc", T("怎么排", "Ranked"));
   seg("g-sort", [["score", "按分数", "By score"], ["year", "按年份", "By year"]], "sort", T("排序", "Sort"));
@@ -370,15 +381,15 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       g += `<text class="lab" x="${sx + (right ? 12 : -12)}" y="${t > 85 ? sy + 20 : sy - 12}" text-anchor="${right ? "start" : "end"}" style="fill:${cv("--ink")}">${ey(s)} ${esc(evShort(s.ev))} · ${t}</text>`;
     }
     svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
-    svg.setAttribute("aria-label", T("历届大赛的含金量", "How hard each big title was to win"));
+    svg.setAttribute("aria-label", T("“"+metric[S.m]+"”历年走势", metric[S.m]+" over time"));
     svg.innerHTML = g;
     PTS = rs.map((r) => ({ r, cx: x(ey(r)), cy: y(v(r)) }));
     G = { Wd, H, M, both: false };
     $("legend").innerHTML = evs.map((k) => `<span>${icon(k)}${esc(evName(k))}</span>`).join("") +
       (rs.some((r) => r.thin) ? `<span>${T("空心：数据少，仅供参考", "Hollow: thin data, rough")}</span>` : "") +
-      `<span class="ax">${S.m === "idx" ? T("纵轴：比赛分，100 = 最难拿", "Up the side: field score, 100 = hardest to win") : T("纵轴：冠军分，100 = 冠军拿得最硬", "Up the side: champion score, 100 = hardest run")}</span>`;
+      `<span class="ax">${T("纵轴　","Vertical axis · ") + metric[S.m] + T("（历史百分位）"," percentile")}</span>`;
   }
-  // Both scores: field score across, champion score up. Top right, a hard draw and a hard
+  // Both scores: field score across, title path up. Top right, a hard draw and a hard
   // run; bottom left, both soft. Only the corner editions are named, and the picked one.
   function drawBoth(cv, Wd, phone) {
     const H = phone ? Math.round(Wd * 0.95) : 430;
@@ -418,15 +429,15 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       g += tag(s, phone && px + 10 + wide(full) > Wd - 2 && px - 10 - wide(full) < 0 ? name(s) : full);
     }
     svg.setAttribute("viewBox", `0 0 ${Wd} ${H}`);
-    svg.setAttribute("aria-label", T("历届大赛的比赛分和冠军分", "Field score against champion score, every edition"));
+    svg.setAttribute("aria-label", T("历届大赛的阵容强度和夺冠之路", "Field strength against title path, every edition"));
     svg.innerHTML = g;
     PTS = rs.map((r) => ({ r, cx: x(r.idx), cy: y(r.pidx) }));
     G = { Wd, H, M, both: true };
     const evs = W.events.map((e) => e[0]).filter((k) => rs.some((r) => r.ev === k));
     $("legend").innerHTML = evs.map((k) => `<span>${icon(k)}${esc(evName(k))}</span>`).join("") +
-      (S.sc === "era" ? `<span>${T("两个赛制时期各排各的", "Each scoring era on its own scale")}</span>` : "") +
+      (S.sc === "era" ? `<span>${T("同项目、同赛制时期内排名", "Ranked by event and era")}</span>` : "") +
       (rs.some((r) => r.thin) ? `<span>${T("空心：数据少，仅供参考", "Hollow: thin data, rough")}</span>` : "") +
-            `<span class="ax">${T("横轴：比赛分　纵轴：冠军分", "Across: field score · Up: champion score")}</span>`;
+            `<span class="ax">${T("横轴　阵容强度　　纵轴　夺冠之路", "Field strength (horizontal) · Title path (vertical)")}</span>`;
   }
   function near(ev) {
     const box = svg.getBoundingClientRect(), px = ((ev.clientX - box.left) / box.width) * G.Wd, py = ((ev.clientY - box.top) / box.height) * G.H;
@@ -444,8 +455,9 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     const r = p.r;
     if (cur) { cur.setAttribute("x1", p.cx); cur.setAttribute("x2", p.cx); cur.setAttribute("visibility", "visible"); }
     tip.innerHTML = `<div class="when">${ey(r)} ${esc(evName(r.ev))} · ${esc(host(r))}</div>` +
-      `<div class="r"><span>${T("比赛分", "Field score")}</span><b>${r.idx ?? "—"}</b></div><div class="r"><span>${T("冠军分", "Champion score")}</span><b>${r.pidx ?? "—"}</b></div>` +
-      `<div class="r"><span>${T("前十到场", "Top 10 present")}</span><b>${r.att}/10</b></div><div class="r"><span>${T("冠军", "Champion")}</span><span>${esc(label(r.champ))}</span></div>`;
+      `<div class="r"><span>${T("阵容强度", "Field strength")}</span><b>${r.idx ?? "—"}</b></div><div class="r"><span>${T("夺冠之路", "Title path")}</span><b>${r.pidx ?? "—"}</b></div>` +
+      `<div class="r"><span>${metric.play}</span><b>${r.play ?? "—"}</b></div>` +
+      `<div class="r"><span>${T("前十到场", "Top 10 present")}</span><b>${r.pool ? r.att + "/" + Math.min(r.pool,10) : "—"}</b></div><div class="r"><span>${T("冠军", "Champion")}</span><span>${esc(label(r.champ))}</span></div>`;
     tip.hidden = false;
     const wrap = $("wbox").getBoundingClientRect(), px = ev.clientX - wrap.left;
     let left = px + 16; if (left + tip.offsetWidth > wrap.width - 4) left = px - tip.offsetWidth - 16;
@@ -480,7 +492,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     $("thin").innerHTML = thin.map(item).join("");
     $("thin").hidden = $("thinHead").hidden = !thin.length;
     $("thinHead").textContent = T("数据太少，没有打分", "Too few data to score");
-    $("lt").textContent = T(`${DN[S.d][0]} · ${S.m === "idx" ? "按比赛分" : "按冠军分"}`, `${DN[S.d][2]} · ${S.m === "idx" ? "FIELD SCORE" : "CHAMPION SCORE"}`);
+    $("lt").textContent = T(DN[S.d][0],DN[S.d][2])+" · "+metric[S.m];
     for (const li of document.querySelectorAll(".list li[data-k]")) {
       li.onclick = (e) => { if (!e.target.closest("a")) pick(li.dataset.k); };
       li.onkeydown = (e) => { if (e.key === "Enter" && !e.target.closest("a")) pick(li.dataset.k); };
@@ -490,15 +502,18 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   // The card for the selected edition.
   function card() {
     const r = sel(), el = $("card");
-    if (!r) { el.innerHTML = ""; return; }
-    const ref = W.ref, N = W.pathN;
+    if (!r) { el.innerHTML = $("summary").innerHTML = ""; return; }
+    const ref = W.ref;
     const disc = T(DN[S.d][0], DN[S.d][1]), dbl = DBL();
     // Doubles count pairs: "对" where singles say "人".
-    const U = dbl ? "对" : "人", Un = (k) => T(`${k} ${U}`, `${k} ${dbl ? (k === 1 ? "pair" : "pairs") : (k === 1 ? "player" : "players")}`);
-    // The champion's level in this edition, in three bands (see "How it is worked out").
-    const tier = (x) => r.format === "sideout-9" ? `<dd class="tier-na">${T("9 分制不分档", "Not graded for 9-point play")}</dd>` : r.format === "sideout-7" ? `<dd class="tier-na">${T("7 分制不分档", "Not graded for 7-point play")}</dd>` : x === null || x === undefined ? `<dd class="tier-na">${T("比分不够，不分档", "Too few scores")}</dd>`
-      : x >= 600 ? `<dd class="tier-hi">${T("统治级", "Dominant")}</dd>`
-      : x < 300 ? `<dd class="tier-lo">${T("赢得艰难", "Hard-fought")}</dd>` : `<dd>${T("稳稳拿下", "Solid")}</dd>`;
+    const U = dbl ? "对" : "人";
+    const pct = (x) => x == null ? "—" : x < .001 ? "&lt;0.1%" : (x * 100).toFixed(1) + "%";
+    const {groups,advance,byes} = r.layout;
+    const format = groups.length
+      ? T(`${groups.length} 组（${groups.join(" / ")}），每组前 ${advance} ${U}出线`, `${groups.length} groups (${groups.join(" / ")}), top ${advance} advance`)
+      : T("单淘汰","Knockout");
+    $("summary").innerHTML = `<div><small>${ey(r)} ${esc(evShort(r.ev))} · ${disc}</small>${who(r.champ)}</div>
+      <div class="nums">${Object.entries(metric).map(([k,title])=>`<div><small>${title}</small><b>${r[k] ?? "—"}</b></div>`).join("")}</div>`;
     let h = `<h2>${T("这一届", "THIS EDITION")}</h2><h3>${icon(r.ev)}${ey(r)} ${esc(evName(r.ev))}</h3><p class="host">${esc(host(r))} · ${disc} · ${T(`${r.n} ${U}参赛`, `${r.n} ${dbl ? "pairs" : "entrants"}`)}</p>`;
     const big = (m, zh, en) => {
       const n = peers(r, m).length, rk = rank(r, m);
@@ -508,49 +523,42 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       return `<div class="big"><span class="k">${T(zh, en)}</span><b>${r[m]}</b><span class="rn">${T(`${era}${n} 届${scope}里排第 ${rk}`, `#${rk} of ${n} ${era}${scope} editions`)}</span></div>`;
     };
     // Two halves: what was known once the draw was out (the field score) and what the
-    // champion then did (the champion score). Stacked in the narrow side column and on
+    // champion then did (the title path). Stacked in the narrow side column and on
     // phones, side by side when the card spans the page.
-    const pct = (x) => (x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`);
-    if (r.idx === null && r.pidx === null)
-      h += `<p class="note">${T(`没有打分：${r.n} ${dbl ? "对参赛组合" : "名参赛者"}里只有 ${r.cover} ${U}有评分，八强里只有 ${r.qfK} ${U}有，看不出这届有多难。`, `Not scored: only ${r.cover} of the ${r.n} ${dbl ? "pairs" : "entrants"} have a rating, and ${r.qfK} of the last eight, too few to tell how hard it was.`)}</p>`;
-    const dots = Array.from({ length: 10 }, (_, i) => `<i class="${i < r.att ? "on" : ""}"></i>`).join("");
-    const fin = scale(r.ev) === "fin", she = S.d === "WS" || S.d === "WD";
-    const ta = dbl ? T(she ? "她们" : "他们", "they") : T(she ? "她" : "他", she ? "she" : "he"), Ta = dbl ? T(she ? "她们" : "他们", "They") : T(she ? "她" : "他", she ? "She" : "He");
-    const who2 = dbl ? T("组合", "pair") : T("选手", "player");
-    let pre = `<section class="half${S.m === "idx" ? " on" : ""}"><h4>${T("开赛前", "Before play")}<span>${T("看来了谁", "who entered")}</span></h4>` + big("idx", "比赛分", "Field score");
-    if (r.thin && r.idx !== null) pre += `<p class="note">${T(`数据少：${r.n} ${dbl ? "对参赛组合" : "名参赛者"}里 ${r.cover} ${U}有评分，八强里 ${r.qfK} ${U}有。比赛分大约偏低 10 分，只供参考。`, `Thin data: ${r.cover} of the ${r.n} ${dbl ? "pairs" : "entrants"} have a rating, ${r.qfK} of the last eight. The field score runs about 10 points low; take it as rough.`)}</p>`;
-    // The +200 chances only where that half's score is given: an unscored edition's
-    // levels are too thin to read them off.
-    const chanceTip = fin
-      ? T(`+${ref} 大约是世界第二、三${dbl ? "对" : "名"}。${ta}顶替八${U}里最弱的一个，另外七${U}随机分组，小组赛输一场也还可能出线。`, `+${ref} is about world no. 2 or 3. ${Ta} take${dbl ? "" : "s"} the weakest ${dbl ? "pair" : "player"}'s place, the other seven are drawn into groups at random, and ${ta} can lose one group match and still go through.`)
-      : T(`+${ref} 大约是世界第二、三${dbl ? "对" : "名"}。${ta}当 2 号种子打 32 ${U}的签：前两轮碰排名靠后的${dbl ? "组合" : "人"}，再过前八里的种子，决赛多半碰上最强的那${dbl ? "对" : "个人"}。爆冷也算在里面。`, `+${ref} is about world no. 2 or 3. ${Ta} ${dbl ? "are" : "is"} seed 2 in a 32-${dbl ? "pair" : "player"} draw: two early rounds against lower-ranked ${dbl ? "pairs" : "players"}, then the seeds among the top eight, most likely the strongest of all in the final. Upsets are counted.`);
+    h += `<p class="note">${format}${byes ? T(` · 淘汰赛 ${byes} 个轮空位`, ` · ${byes} knockout byes`) : ""}</p>`;
+    h += `<section class="perf"><span>${metric.play}</span><b>${r.play ?? "—"}</b>
+      <p class="note">${r.play == null ? T("完整比分或历史资料不足，暂不排名。","Insufficient complete scores or history.")
+      : T(`同组第 ${rank(r,"play")} / ${peers(r,"play").length} · 按 ${r.perfN} 场完整比分估计，表现水平 ${lv(Math.round(r.perf))}`,
+          `#${rank(r,"play")} of ${peers(r,"play").length} · level ${lv(Math.round(r.perf))} from ${r.perfN} completed matches`)}</p></section>`;
+    let pre = `<section class="half${S.m === "idx" ? " on" : ""}"><h4>${T("开赛前", "Before play")}<span>${T("阵容与赛制", "Field and format")}</span></h4>` + big("idx", "阵容强度", "Field strength");
+    if (r.cover < r.n || r.pool < 20) pre += `<p class="note">${T(`${r.cover} / ${r.n} ${U}有赛前评分。${r.pool<20?"同期样本不足 20。":""}${r.cover<r.n?"未评级参赛者按弱手模拟，阵容强度可能偏低。":""}`, `${r.cover} of ${r.n} rated. ${r.pool<20?"Fewer than 20 active entries. ":""}${r.cover<r.n?"Unrated entries are treated as weak, so difficulty may be understated.":""}`)}</p>`;
+    if (r.disrupted) pre += `<p class="note">${T("同期活跃人数明显减少，前 20 基准回看 18 个月。跨届比较请留意。","With fewer active entrants, the benchmark uses an 18-month window. Compare editions cautiously.")}</p>`;
+    const who2 = T(dbl ? "组合" : "选手",dbl ? "pair" : "player");
+    const dots = Array.from({length: Math.min(10, r.pool)}, (_, i) => `<i class="${i < r.att ? "on" : ""}"></i>`).join("");
+    const chanceTip = T("假设相对评分 +200 的参赛者替代估计最弱的一方，按本届结构重新抽签。概率越低，赛事越难。","A +200 entrant replaces the weakest estimated entry in a redraw of this format. Lower odds mean greater difficulty.");
     pre += `<dl class="stats">${r.idx === null ? "" : `<div data-help-box><dt>${T(`+${ref} 的${who2}夺冠机会`, `A +${ref} ${who2} wins it`)}${Site.help(chanceTip)}</dt><dd>${pct(r.chanceM)}</dd></div>`}` +
-      `<div><dt>${T("前八平均水平", "Top-8 average")}</dt><dd>${signed(r.depth)}</dd></div>` +
-      `<div class="wide" data-help-box><dt>${T("前十到场", "Top 10 present")}${Site.help(dbl ? T("开赛前按这里的评分排出前十对组合，只算一起打过至少 20 场、一年半内一起打过比赛、后来也还一起打的组合，看其中几对是两人一起来的。", "The top 10 pairs by these ratings before the event, counting only pairs with 20 or more matches together, one in the last year and a half, and more after; how many of them entered together.") : T("开赛前按这里的评分排出前十，只算一年半内打过比赛、后来也没退役的人，看其中几个来了。", "The top 10 by these ratings before the event, counting only players with a match in the last year and a half who had not retired; how many of them entered."))}</dt><dd>${r.att}/10<span class="dots" aria-hidden="true">${dots}</span></dd></div></dl>`;
+      `<div><dt>${T("前八平均水平", "Top-8 average")}</dt><dd>${r.top8.length===8 ? signed(r.depth) : "—"}</dd></div>` +
+      `<div class="wide" data-help-box><dt>${T("前十到场", "Top 10 present")}${Site.help(T("先按近一年参赛且累计至少五场的球员或组合排出前十，再看到场多少。","Top ten from the prior year’s active players or pairs with at least five matches to date."))}</dt><dd>${r.pool ? r.att + "/" + Math.min(r.pool,10) : "—"}<span class="dots" aria-hidden="true">${dots}</span></dd></div></dl>`;
     pre += `<h5>${T(dbl ? "最强的八对" : "最强的八个人", "The strongest eight")}</h5><ul class="rows nr">` +
       r.top8.map(([n, x]) => `<li><span>${who(n)}${n === r.champ ? `<span class="tag">${T("冠军", "champion")}</span>` : ""}</span><span class="v">${lv(x)}</span></li>`).join("") + `</ul>`;
     pre += `<h5>${T("没来的前十", "Top 10 not there")}</h5>` + (r.miss.length ? `<div class="chips">${r.miss.map((n) => `<span>${who(n)}</span>`).join("")}</div>` : `<p class="note">${r.att >= 10 ? T("前十都来了。", "All of the top 10 came.") : T(dbl ? "那时有评分的组合太少，排不满前十。" : "那时有评分的人太少，排不满前十。", `Too few ${dbl ? "pairs" : "players"} had a rating then to fill a top 10.`)}</p>`) + `</section>`;
 
-    const hard = new Set(r.beat.map((b, i) => [i, b[1] === null ? -1e9 : b[1]]).sort((a, b) => b[1] - a[1]).slice(0, N).map((x) => x[0]));
-    const few = r.beat.length <= N, k = Math.min(r.beat.length, N);
+    const hard = new Set(r.hard);
     const RD = { F: ["决赛", "Final"], SF: ["半决赛", "Semi-final"], QF: ["1/4 决赛", "Quarter-final"], R16: ["16 强赛", "Last 16"], R32: ["32 强赛", "Last 32"], R64: ["64 强赛", "Last 64"], R128: ["128 强赛", "Last 128"], R256: ["256 强赛", "Last 256"], G: ["小组赛", "Group"], R1: ["第一轮", "Round 1"], R2: ["第二轮", "Round 2"], R3: ["第三轮", "Round 3"] };
     const rd = (c) => (RD[c] ? T(RD[c][0], RD[c][1]) : c);
     const sc = r.beatSc || [];
-    const pathTip = r.idx === null
-      ? T(`冠军真碰上的 ${k} ${dbl ? "对" : "个人"}，${ta}得一场场全赢下来。`, `The ${k} ${dbl ? "pairs" : "players"} the champion met; ${ta} ${dbl ? "have" : "has"} to beat every one.`)
-      : T(`开赛前的 ${pct(r.chanceM)} 把各种分组都平均了，强手可能先被别人淘汰。这里的 ${pct(r.path)} 只算冠军真碰上的 ${k} ${dbl ? "对" : "个人"}，每场都得赢。`,
-        `The ${pct(r.chanceM)} before play averages over every draw, and a strong rival may go out to someone else first. The ${pct(r.path)} here counts only the ${k} ${dbl ? "pairs" : "players"} the champion met, and each match has to be won.`);
-    let post = `<section class="half${S.m === "pidx" ? " on" : ""}"><h4>${T("打完以后", "After the final")}<span>${T("看冠军怎么赢的", "how the title was won")}</span></h4>` + big("pidx", "冠军分", "Champion score") +
+    const pathTip = T("参考者要逐场赢下这些比赛，重复交手分别计算。对手中途退赛按进度折算。","Each win counts, including rematches. Retirements count in proportion to progress.");
+    let post = `<section class="half${S.m === "pidx" ? " on" : ""}"><h4>${T("打完以后", "After the final")}<span>${T("实际对手", "Opponents beaten")}</span></h4>` + big("pidx", "夺冠之路", "Title path") +
       `<dl class="stats"><div class="wide"><dt>${T("冠军", "Champion")}</dt><dd>${who(r.champ)}</dd></div>` +
       `<div><dt>${T("冠军赛前水平", "Champion going in")}</dt><dd>${lv(r.champLv)}</dd></div>` +
-      `<div data-help-box><dt>${T("这届打得", "How the champion played")}${Site.help(T(`看冠军在对手身上拿了多少分，折算成多高水平的${dbl ? "组合" : "人"}才拿得到。输掉的场次也算。高于 +600 算统治级，低于 +300 算赢得艰难，中间是稳稳拿下。`, `The points the champion won off these opponents, turned into the level a ${dbl ? "pair" : "player"} would need to win that many. Lost matches count too. Above +600 is dominant, below +300 hard-fought, in between solid.`))}</dt>${tier(r.perf)}</div>` +
-      (r.pidx === null ? "" : `<div class="wide" data-help-box><dt>${T(`+${ref} 的${who2}连赢这 ${k} ${U}`, `A +${ref} ${who2} beats all ${k}`)}${Site.help(pathTip)}</dt><dd>${pct(r.path)}</dd></div>`) + `</dl>`;
-    if (k < N && r.pidx !== null) post += `<p class="note">${T(`本届冠军分只计 ${k} 场胜利，比较时请留意胜场数。`, `Only ${k} wins counted toward this champion score.`)}</p>`;
+      `<div><dt>${T("胜 / 负","Wins / losses")}</dt><dd>${r.beat.length} / ${r.lost.length}</dd></div>` +
+      (r.path == null ? "" : `<div data-help-box><dt>${T(`+200 连赢 ${r.knownWins} 场`, `+200 wins all ${r.knownWins}`)}${Site.help(pathTip)}</dt><dd>${pct(r.path)}</dd></div>` +
+        (r.knownWins>4 ? `<div><dt>${T("只看最难四胜","Four hardest wins")}</dt><dd>${pct(r.path4)}</dd></div>` : "")) + "</dl>";
+    if (r.knownWins < r.beat.length) post += `<p class="note">${T(`${r.beat.length-r.knownWins} 场胜利缺少对手评分，未计入「夺冠之路」。`, `${r.beat.length-r.knownWins} wins against unrated opponents omitted.`)}</p>`;
+    if (new Set(r.beat.map(b=>b[0])).size<r.beat.length) post += `<p class="note">${T("同一对手多次交手，每场胜利分别计算。","Rematches are counted as separate wins.")}</p>`;
     post += `<h5>${T("冠军一路赢了", "The champion beat")}</h5><ol class="rows">` +
-      r.beat.map(([n, x, c, ret], i) => `<li class="${hard.has(i) && !few ? "hard" : ""}"><span class="r">${esc(rd(c))}</span><span>${who(n)}${ret ? `<span class="tag">${T("对手退赛", "retired")}</span>` : ""}<span class="gs">${sc[i] ? esc(sc[i].replace(/ /g, "　")) : T("比分缺", "no score")}</span></span><span class="v">${lv(x)}</span></li>`).join("") + `</ol>` +
-      (few ? "" : `<p class="note">${T(`加粗的 ${N} ${dbl ? "对" : "个"}最强，冠军分只算${she ? "她们" : "他们"}。`, `The ${N} in bold are the strongest; the champion score counts only them.`)}</p>`) +
-      // A match the champion lost on the way (a Finals group match): it counts in "How the
-      // champion played", not in the champion score.
+      r.beat.map(([n, x, c, ret], i) => `<li class="${hard.has(i) && r.knownWins > 4 ? "hard" : ""}"><span class="r">${esc(rd(c))}</span><span>${who(n)}${ret ? `<span class="tag">${T("退赛 · 计 "+Math.round(r.weights[i]*100)+"%", "retired · "+Math.round(r.weights[i]*100)+"%")}</span>` : ""}<span class="gs">${sc[i] ? esc(sc[i].replace(/ /g, "　")) : T("比分缺", "no score")}</span></span><span class="v">${lv(x)}</span></li>`).join("") + `</ol>` +
+      (r.knownWins>4 ? `<p class="note">${T("最难的四场胜利用粗体标出。「夺冠之路」计入所有对手有评分的胜场。","Bold marks the four hardest wins. All rated wins count toward the title path score.")}</p>` : "") +
       ((r.lost || []).length ? `<h5>${T("冠军输过", "The champion lost to")}</h5><ol class="rows">` +
         r.lost.map(([n, x, c, g]) => `<li><span class="r">${esc(rd(c))}</span><span>${who(n)}<span class="gs">${g ? esc(g.replace(/ /g, "　")) : ""}</span></span><span class="v">${lv(x)}</span></li>`).join("") + `</ol>` : "") +
       (r.format === "sideout-9" ? `<p class="note">${T("本届试行发球得分制，每局 9 分，五局三胜。生涯评分只计胜负，本届不按局分评表现。","Best of five to 9, side-out scoring. Only results count toward career ratings. No points-based grade is shown.")}</p>`
