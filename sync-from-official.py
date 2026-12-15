@@ -136,9 +136,11 @@ if V2.is_dir():
     v2.append("classic.html")
     for path in sorted(V2.rglob("*")):
         rel = path.relative_to(V2).as_posix()
-        if not path.is_file() or rel in {"site-config.js", "method.html", "simulate.html"} or rel.startswith("sim-research"):
+        if not path.is_file() or rel in {"site-config.js", "method.html", "simulate.html"} or rel.startswith(("sim-research", "sim-pairs-", "sim-doubles")):
             continue
         text = path.read_bytes()
+        if rel == "site.js":
+            text = text.replace('"simulate", "单打模拟"'.encode(), '"simulate", "比赛模拟"'.encode())
         if b"badminton-analysis" in text:
             sys.exit(f"site-v2/{rel} names badminton-analysis somewhere")
         (HERE / rel).parent.mkdir(parents=True, exist_ok=True)

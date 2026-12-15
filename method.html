@@ -284,8 +284,8 @@ th .short { display: none; }
     <section class="prose">
       <h2 id="forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></h2>
       <div class="callout">
-        <p lang="zh-CN"><b>按回合</b>先用比分估算这样的发挥能赢几成。男单直接采用这个数，女单再混入两成实际胜负。同年代的单打模拟以这套评分为基础。</p>
-        <p lang="en"><b>By rallies</b> estimates how often a performance like this would win. Men’s singles uses that estimate directly. Women’s singles gives the actual result a 20% weight. Same-era singles simulations start from these ratings.</p>
+        <p lang="zh-CN"><b>按回合</b>先用比分估算这样的发挥能赢几成。男单直接采用这个数，女单再混入两成实际胜负。2018 年前的单打模拟以这套评分为基础。</p>
+        <p lang="en"><b>By rallies</b> estimates how often a performance like this would win. Men’s singles uses that estimate directly. Women’s singles gives the actual result a 20% weight. Singles simulations before 2018 use these ratings.</p>
         <p lang="zh-CN"><b>按胜负</b>只看赢或输。对同一个对手，险胜和大胜的记分相同。</p>
         <p lang="en"><b>By results</b> counts a win or a loss. Against the same opponent, a narrow win and a decisive win earn the same match score.</p>
       </div>
@@ -460,24 +460,22 @@ th .short { display: none; }
 <h3 id="backtest"><span lang="zh-CN">历史赛前预测检验</span><span lang="en">Historical pre-match accuracy</span></h3>
 <p lang="zh-CN">多维模型按年用过去赛果训练。在 2018 年至 2026 年 11 月 29 日的 21,296 场可信完赛中，预测热门方获胜，五五开计半场。男单 11,711 场命中 69.94%，女单 9,585 场命中 76.61%，合计 72.94%。这是历史研究回测，研究过程中已看过这些比赛。逐场预测可使用当时已到达的本站赛果，整届模拟冻结开赛前状态。命中率只衡量单场胜负。</p>
 <p lang="en">Annual fits use earlier results. Across 21,296 eligible matches from 2018 through November 29, 2026, picking the favourite and counting ties as half a hit gave 69.94% for men (11,711 matches), 76.61% for women (9,585) and 72.94% overall. These are historical research results on previously examined data. Match forecasts can include earlier rounds after the two-day delay. Tournament simulations freeze pre-event ratings. Single-match accuracy does not measure title odds.</p>
-<p lang="zh-CN">双打目前只展示生涯曲线和大赛分析，模拟器只开放单打。下表单独检验双打赛前模型，样本为 2024 年 1 月至 2026 年 9 月的比赛。</p>
-<p lang="en">The simulator covers singles. Doubles has career curves and majors analysis. The following separate test of the doubles forecasting model covers January 2024 through September 2026.</p>
+<p lang="zh-CN"><a href="simulate.html?d=MD&amp;ev=wtf-2026">双打模拟</a>支持男双、女双和混双。胜率综合个人实力、搭档共同表现、经验和不确定性。换搭档时保留个人的本项记录，合作场次按新组合重新计算。两人一直搭档时，很难精确区分个人贡献。</p>
+<p lang="en">The <a href="simulate.html?d=MD&amp;ev=wtf-2026">doubles simulator</a> supports existing and custom pairs in all three disciplines. Predictions combine strength, partnership results, experience and uncertainty. Players keep their own history when changing partners. Individual contributions are difficult to separate for long-standing pairs.</p>
+<p lang="zh-CN">下表为 2024 年 1 月 9 日至 2026 年 7 月 5 日的逐场历史回测。每年用此前的比赛校准，评分只使用预测日前至少两天、日期可信的 21 分制完赛。9,756 场比赛中合计命中 75.73%。研究时已查看这些赛果。</p>
+<p lang="en">The historical evaluation covers 9,756 matches from January 9, 2024 through July 5, 2026. Annual fits use earlier data. Only completed 21-point matches with reliable dates at least two days before prediction enter the ratings. Accuracy was 75.73% on these previously examined results.</p>
 <div class="tablewrap">
   <table class="board plain" id="doubles-hits">
     <thead><tr><th><span lang="zh-CN">项目</span><span lang="en">Event</span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">猜对</span><span lang="en">Right</span></th><th class="num"><span lang="zh-CN">模型给热门的平均胜率</span><span lang="en">Favourite's average chance</span></th></tr></thead>
     <tbody>
-      <tr><td><span lang="zh-CN">男双</span><span lang="en">Men's doubles</span></td><td class="num">4,014</td><td class="num">73.1%</td><td class="num">74.6%</td></tr>
-      <tr><td><span lang="zh-CN">女双</span><span lang="en">Women's doubles</span></td><td class="num">3,585</td><td class="num">79.0%</td><td class="num">79.7%</td></tr>
-      <tr><td><span lang="zh-CN">混双</span><span lang="en">Mixed doubles</span></td><td class="num">3,576</td><td class="num">76.1%</td><td class="num">75.8%</td></tr>
+      <tr><td><span lang="zh-CN">男双</span><span lang="en">Men's doubles</span></td><td class="num">3,425</td><td class="num">72.8%</td><td class="num">74.1%</td></tr>
+      <tr><td><span lang="zh-CN">女双</span><span lang="en">Women's doubles</span></td><td class="num">3,015</td><td class="num">78.3%</td><td class="num">78.7%</td></tr>
+      <tr><td><span lang="zh-CN">混双</span><span lang="en">Mixed doubles</span></td><td class="num">3,316</td><td class="num">76.4%</td><td class="num">76.1%</td></tr>
     </tbody>
   </table>
 </div>
-<p class="cap" lang="zh-CN">"猜对"是每场都押赛前胜率过半的一方，押中的比例。单打的检验时间到 2026 年 11 月，比双打多两个月。</p>
-<p class="cap" lang="en">"Right" is how often the side with the better pre-match chance won. The singles check runs to November 2026, two months longer than the doubles one.</p>
-<p lang="zh-CN">例如，男双热门的平均预测胜率为 74.6%，实际赢了 73.1%。这两个数接近，只说明整个样本的平均值接近。要判断刚换搭档时准不准，还要单独看新组合。</p>
-<p lang="en">For example, men’s doubles favourites averaged a 74.6% predicted chance and won 73.1% of matches. These averages describe the sample as a whole. Accuracy for new partnerships needs a separate check.</p>
-<p lang="zh-CN">胜率怎么算、真实赛事的签表怎么来，见<a href="simulate.html">单打模拟</a>页下方的“怎么算的”。</p>
-<p lang="en">How the odds and the real draws are worked out is under "How it works" on the <a href="simulate.html">match simulator</a> page.</p>
+<p class="cap" lang="zh-CN">猜对指胜率较高的一方获胜，五五开计半场。首次合作或个人记录较少时，预测的不确定性较大。整届模拟沿用开赛前状态，表中数字只衡量逐场胜负。</p>
+<p class="cap" lang="en">A hit means the favourite won. Ties count as half a hit. Estimates for new partnerships and players with little history carry greater uncertainty. Tournament simulations freeze ratings before the event. These results cover individual matches only.</p>
 </section>
 
 <section class="part" id="limits"><p class="pn">5</p><h2 class="ph"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></h2>

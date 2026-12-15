@@ -78,7 +78,7 @@
 
   function header(page) {
     const section = page === "directory" ? "players" : page;
-    const items = [["home", "首页", "Home"], ["players", "球员", "Players"], ["compare", "曲线对比", "Compare"], ["events", "大赛", "Majors"], ["simulate", "单打模拟", "Simulator"], ["method", "方法", "Method"]].map(([id, zh, en]) => [id, url(LINKS[id]), zh, en]);
+    const items = [["home", "首页", "Home"], ["players", "球员", "Players"], ["compare", "曲线对比", "Compare"], ["events", "大赛", "Majors"], ["simulate", "比赛模拟", "Simulator"], ["method", "方法", "Method"]].map(([id, zh, en]) => [id, url(LINKS[id]), zh, en]);
     const nav = items.map(([id, href, zh, en]) => `<a href="${href}"${id === section ? ' aria-current="page"' : ""}>${T(zh, en)}</a>`).join("");
     const top = document.getElementById("top");
     top.className = "bar";

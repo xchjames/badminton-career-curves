@@ -12,6 +12,19 @@
 
 更新单打、双打数据和球员索引后，在本目录运行 `python build-home.py` 重新生成 `home-data.json`。首页只读取两份前十榜单所需的月度相对评分。球员页和对比页仍读取完整数据。正式版页面同步脚本会替换实验版同名页面，预览期间请保留本地改动。
 
+### 比赛模拟的双打模型
+
+从实验站目录运行，依赖 NumPy、pandas、同级的 doubles-performance-lab/round-01、singles-performance-lab 和 badminton-singles-ratings。核验用的逐场文件放在网站以外。
+
+```sh
+python -B build-sim-doubles.py --check ../doubles-performance-lab/sim-check
+node test-sim-doubles.cjs ../doubles-performance-lab/sim-check
+```
+
+三个项目分别加载 sim-pairs-MD.json、sim-pairs-WD.json 和 sim-pairs-XD.json。block_core 同时使用个人 Glicko-2 评分、固定搭档之间的协方差、经验、共同场次和主场。球员评分按项目独立更新。女双或混双没有本项记录时可参考另一项目作为初始值。合作次数和交手记录按无序组合识别。自由组队要求两名球员均有本项记录，混双须有明确的一男一女性别资料，同一球员不能在签表中重复上场。
+
+历史模拟从 2018 年起，每年以元旦前至少两天的可信比赛拟合权重。月初或开赛日前至少两天的状态可见。2026 年参数暂沿用至 2027 年 1 月。可信记录截止 2026-07-05，之后的签表可供重演，未核实日期的赛果不写入模型。档案验证覆盖 2024-01-09 至 2026-07-05 的 9,756 场，另检查全部 81 份双打签表。总决赛和奥运会在小组赛后按简化交叉规则排签，不能保证与实际抽签相同。局分为抽取胜者后的示例。双打暂不支持跨年代。
+
 ### 比赛模拟的单打研究模型
 
 在本目录运行，需 NumPy、pandas、Node.js 和同级的 singles-performance-lab、badminton-singles-ratings 两个目录。核验文件留在研究目录。
