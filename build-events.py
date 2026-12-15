@@ -254,11 +254,11 @@ def award(row,levels,slope):
 
 
 def rank(rows):
-    for key,prefix,high in [('chanceM','midx',False),('path','rpidx',False),('perf','perfIdx',True)]:
+    for key,prefix in [('chanceM','midx'),('path','rpidx')]:
         for era in (None,'ra','so'):
             name = prefix+('All' if era is None else '')
             group = [r for r in rows if era is None or r['era']==era]
-            good = sorted((r for r in group if r[key] is not None),key=lambda r:r[key],reverse=high)
+            good = sorted((r for r in group if r[key] is not None),key=lambda r:r[key])
             for r in group:
                 r[name] = None
             i = 0
@@ -392,7 +392,7 @@ def build(d,rows,db,report):
                 pair_count[ps] += 1
         current.update({p:(t,v) for p,v in updates[t].items()})
     rank(rows)
-    print(d,len(rows),*(sum(r[k] is not None for r in rows) for k in ('midx','rpidx','perfIdx')),flush=True)
+    print(d,len(rows),*(sum(r[k] is not None for r in rows) for k in ('midx','rpidx','perf')),flush=True)
 
 
 def main():

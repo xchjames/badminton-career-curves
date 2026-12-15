@@ -45,7 +45,9 @@ class Scores(unittest.TestCase):
                     self.assertLessEqual(row['path'],row['path4']+.000001)
                 if row['perf'] is not None:
                     self.assertGreaterEqual(row['perfN'],3)
-                for raw,k in [('chanceM','midx'),('path','rpidx'),('perf','perfIdx')]:
+                self.assertNotIn('perfIdx',row)
+                self.assertNotIn('perfIdxAll',row)
+                for raw,k in [('chanceM','midx'),('path','rpidx')]:
                     for key in (k,k+'All'):
                         self.assertEqual(row[key] is None,row[raw] is None)
                         if row[key] is not None:
@@ -55,6 +57,7 @@ class Scores(unittest.TestCase):
         md = edition(data,'MD','OG',2024)
         self.assertEqual(md['layout'],dict(groups=[4,4,4,5],advance=2,byes=0))
         self.assertEqual(md['knownWins'],7)
+        self.assertEqual(round(md['perf']),229)
         self.assertEqual(len(set(r[0] for r in md['beat'])),6)
         self.assertLess(md['path'],md['path4'])
         self.assertTrue(0<edition(data,'MS','AE',2012)['weights'][-1]<1)
