@@ -230,6 +230,8 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const nowRank = active.findIndex((x) => x.n === n) + 1;
   const BWF = await Site.load("bwf-ranking.json").catch(() => null);
   if(signal.aborted)return;
+  const viaCN = !!BWF?.doublesSources?.[d];
+  const bwfDate = viaCN ? BWF.doublesAsOf : BWF?.asOf;
   const bwf = (() => {
     const two = n.split(" / ");
     for (const x of (BWF && BWF[d]) || []) {
@@ -240,7 +242,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   })();
   const nowPart = nowRank ? T(`现役 ${active.length} ${TEAM ? "对" : "人"}里现在排第 <b>${nowRank}</b>`, `No. <b>${nowRank}</b> of ${active.length} active ${WHO} now`)
     + Site.help(T("近 12 个月有比赛的算现役，按最近一个月的分数排。", "Active means a match in the last 12 months; ranked by the latest month's score."))
-    + (bwf ? T(`，BWF 世界排名第 ${bwf}`, `, BWF world No. ${bwf}`) + Site.help(BWF ? T(`BWF 世界排名，${+BWF.asOf.slice(5, 7)} 月 ${+BWF.asOf.slice(8)} 日，取自维基百科。BWF 按过去 52 周的比赛积分排，比赛打得多、走得远就靠前，所以和这里的名次不一样，只作参考。${DBL && !TEAM ? "双打球员写的是所在组合的排名。" : ""}`, `BWF world ranking of ${BWF.asOf}, from Wikipedia. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player; take it as a reference.${DBL && !TEAM ? " For a doubles player, the rank of their pair." : ""}`) : "") : "")
+    + (bwf ? T(`，BWF 世界排名第 ${bwf}`, `, BWF world No. ${bwf}`) + Site.help(BWF ? T(`BWF 世界排名，${+bwfDate.slice(5, 7)} 月 ${+bwfDate.slice(8)} 日，取自${viaCN ? "中羽在线" : "维基百科"}。BWF 按过去 52 周的比赛积分排，比赛打得多、走得远就靠前，所以和这里的名次不一样，只作参考。${DBL && !TEAM ? "双打球员写的是所在组合的排名。" : ""}`, `BWF world ranking of ${bwfDate}, from ${viaCN ? "BadmintonCN" : "Wikipedia"}. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player; take it as a reference.${DBL && !TEAM ? " For a doubles player, the rank of their pair." : ""}`) : "") : "")
     : "";
   let run = "";
   if (tops.length) {

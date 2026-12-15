@@ -554,10 +554,11 @@ details.read li { margin: 6px 0; }
     const team = isD() && st.u === "team";
     const list = [...pool().values()].filter((p) => (!sexed || p.sex === st.sex) && v(p) && v(p).c && v(p).c.length && mi(p.last) >= LAST - 11)
       .sort((a, b) => now(b) - now(a)).slice(0, 30);
-    const asOf = BWF ? BWF.asOf : "";
+    const viaCN = !!BWF?.doublesSources?.[st.d];
+    const asOf = BWF ? (viaCN ? BWF.doublesAsOf : BWF.asOf) : "";
     const bwfHelp = asOf
-      ? T(`BWF 世界排名，${+asOf.slice(0, 4)} 年 ${+asOf.slice(5, 7)} 月 ${+asOf.slice(8)} 日，取自维基百科，只有前 20。BWF 按过去 52 周的比赛积分排，比赛打得多、走得远就靠前，所以顺序和这里的分数不一样，只作参考。${isD() && !team ? "双打球员写的是所在组合的排名。" : ""}`,
-        `BWF world ranking of ${asOf}, from Wikipedia, top 20 only. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player, and the order differs from these scores; take it as a reference.${isD() && !team ? " A doubles player shows the rank of their pair." : ""}`)
+      ? T(`BWF 世界排名，${+asOf.slice(0, 4)} 年 ${+asOf.slice(5, 7)} 月 ${+asOf.slice(8)} 日，取自${viaCN ? "中羽在线" : "维基百科"}，只有前 20。BWF 按过去 52 周的比赛积分排，比赛打得多、走得远就靠前，所以顺序和这里的分数不一样，只作参考。${isD() && !team ? "双打球员写的是所在组合的排名。" : ""}`,
+        `BWF world ranking of ${asOf}, from ${viaCN ? "BadmintonCN" : "Wikipedia"}, top 20 only. BWF ranks by tournament points over the last 52 weeks, so playing more and going further lifts a player, and the order differs from these scores; take it as a reference.${isD() && !team ? " A doubles player shows the rank of their pair." : ""}`)
       : T("BWF 排名没有载入。", "The BWF ranking did not load.");
     $("board").innerHTML = `<h2><span>${who(sexed, "现役", "ACTIVE")}</span>${segs(sexed, ERAS)}</h2>
       <table><thead><tr><th class="rk">#</th><th>${team ? T("组合", "Pair") : T("球员", "Player")}</th><th class="num">${T("现在", "Now")}${Site.help(isD() ? T("最近一个月比同时代前 20 名的平均水平高出多少。几个月没比赛的，取最后一场那个月。", "How far above the era's top-20 average in the latest month; for anyone who has not played since, the month of their last match.")

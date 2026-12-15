@@ -89,16 +89,42 @@ def metadata():
             x["level"] = cr.entry_level(next(r for r in batch if r["round"]=="Final"))
             out.setdefault(e["id"],{})[d] = x
     country = {n:c.most_common(1)[0][0] for n,c in nations.items()}
+    for events in out.values():
+        for draw in events.values():
+            codes=draw["host"].split(" / ")
+            if len(set(codes))==1:draw["host"]=codes[0]
     return sex,country,out
 
 
-def run(check):
+def run(check, output=HERE, include_completed=False):
     manifest = json.loads((LAB/"inventory.json").read_text())
     if sources()!=manifest["hashes"]:
         raise ValueError("Doubles inputs differ from the validated snapshot")
     matches, good, _ = collect()
     ms = [m for m in matches if uid(m) in good]
+    archive = ms
+    if include_completed:
+        from doubles_calendar import add_results
+        ms = add_results(matches,good,ROOT,uid,names,check)
+    output.mkdir(parents=True,exist_ok=True)
     sex,country,draws = metadata()
+
+    if include_completed:
+        sex['LIM Ji Yoon']='W'
+        country['LIM Ji Yoon']='KOR'
+        # Keep the same source names as clean/xd.csv. Resolve the three new
+        # mixed pairs with missing metadata without guessing from name order.
+        for name,known in [('K Khanal','Kshitiz Khanal'), ('R Sherchan','Rihanna Sherchan'),
+                           ('Oscar Reuterhäll','Oscar Reuterhall')]:
+            if sex[known] not in ('M','W') or sex[name] not in ('',sex[known]):
+                raise ValueError(name)
+            sex[name]=sex[known]
+        for name,partner in [('Nathalie Wang','Oscar Reuterhäll'), ('Joep Strooper','Sterre Bang')]:
+            expected={'M':'W','W':'M'}[sex[partner]]
+            if sex[name] not in ('',expected) or not any(m.discipline=='XD' and
+                    tuple(sorted((name,partner))) in sides(m) for m in ms):
+                raise ValueError(name)
+            sex[name]=expected
     people = {d:set() for d in DISC}
     for m in ms:
         people[m.discipline].update(names(m))
@@ -135,7 +161,7 @@ def run(check):
     # predictions are used exclusively for independent browser parity tests.
     from covariance import simulate
     f=read(LAB/"features-2.csv")
-    f["block_z"]=f.uid.map(simulate(ms,2))
+    f["block_z"]=f.uid.map(simulate(archive,2))
     if f.block_z.isna().any():
         raise ValueError("Missing training features")
     reference={r["uid"]:float(r["block_core"]) for r in rows(LAB/"block-2.csv")}
@@ -160,16 +186,19 @@ def run(check):
         obj=dict(d=d,version=1,years=years,players=individuals,matches=matches_by_disc[d],
                  start={lv:cr.start_elo(p,lv) for lv in ("standard","top","low","qual")},
                  rd=p.initial_rd,cross=p.cross_rd,period=p.period_days,slope=p.calibration_slope)
-        save(HERE/f"sim-pairs-{d}.json",obj)
+        save(output/f"sim-pairs-{d}.json",obj)
         print(d,len(individuals),len(matches_by_disc[d]),sum(d in x for x in draws.values()),
               "draws",max(m.day for m in ms if m.discipline==d),flush=True)
         if check:
             save(check/f"pairs-{d}.json",[[day(m.day),pair(m.names[0]),pair(m.names[1]),m.level,
-                  m.home,m.outcome,reference[uid(m)]] for m in ms if m.discipline==d and uid(m) in reference])
-    save(HERE/"sim-pairs-draws.json",draws)
+                  m.home,m.outcome,reference[uid(m)]] for m in archive if m.discipline==d and uid(m) in reference])
+    save(output/"sim-pairs-draws.json",draws)
 
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--check",type=Path)
-    run(parser.parse_args().check)
+    parser.add_argument("--output",type=Path,default=HERE)
+    parser.add_argument("--completed-2026",action="store_true")
+    args=parser.parse_args()
+    run(args.check,args.output,args.completed_2026)

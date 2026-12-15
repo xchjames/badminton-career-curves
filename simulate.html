@@ -427,7 +427,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
     <div class="body">
       <p>按项目分别估计四名球员的实力。长期搭档的成绩主要说明两个人一起打的水平，难以精确拆分个人贡献。换搭档时保留个人记录，重新计算两人的合作经验和评分不确定性。首次合作的结果更需谨慎。</p>
       <p>组合评分是两名球员本项评分的平均值，用于排种子。胜率还考虑比分、搭档相关性、个人经验、合作场次和主场。新人缺少本项记录时，女双和混双可能参考另一双打项目的既有水平。</p>
-      <p>自选对阵以月初为准，历史签表以开赛日为准。仅纳入至少两天前、日期可信的 21 分制完赛。整届模拟固定赛前状态。局分按抽中的胜者生成，仅作示例。</p>
+      <p>自选对阵以月初为准，历史签表以开赛日为准。只用至少两天前的 21 分制完赛。2026 年 7 月 5 日之后补录的双打按整站结束日入库，两天后才参与预测。整届模拟固定赛前状态。局分按抽中的胜者生成，仅作示例。</p>
       <p>签表依据赛果还原。三人以上同胜场时随机排位。小组赛后按组别交叉排签，可能与实际抽签不同。<a href="method.html#doubles-hits">查看双打回测</a></p>
     </div>
   </details>
@@ -1454,6 +1454,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
       note.textContent = when + (modern()
         ? " · 最近可用赛果 " + S.sim.dateOf(current().latest)
         : " · 仅使用此前的比赛记录");
+      if (doubles() && current().latest > S.sim.dayOf("2026-07-05")) note.textContent += "（按整站结束日计）";
       if (doubles() && day()-current().latest>60) note.textContent += "。近期赛果不全，胜率仅供参考。";
     }
     renderPicker(); renderRoster(); renderResult();
