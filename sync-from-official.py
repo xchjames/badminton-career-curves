@@ -24,11 +24,9 @@ Experiments kept here on top of the official page:
                      the active lists, copied when there.
   worlds-strength.json  the 大赛含金量 tab's data (worlds-strength.py), also copied
                      only when the source has it; without it the tab stays hidden.
-  simulate.html,     the match simulator, with sim-engine.js, sim-data.json,
-  sim-engine.js,     sim-meet.json and sim-draws.json, copied from
-  sim-data.json,     badminton-singles-ratings/site (sim-draws.json is built there
-  sim-meet.json,     by build-sim-draws.py, the other two by build-sim-data.py).
-  sim-draws.json     It carries the same switch.
+  simulate.html and sim-research.* are maintained here for the research model.
+  sim-engine.js, sim-data.json, sim-meet.json and sim-draws.json are the original
+                     forecast engine and data from badminton-singles-ratings/site.
   method.html        maintained here for the experimental rankings and doubles curves.
   site-v2 pages      the redesign (index.html, player.html, curves.html, events.html,
                      site.css, site.js, ...), copied from
@@ -37,9 +35,6 @@ Experiments kept here on top of the official page:
                      site-config.js is this repo's own and is never overwritten.
                      The new index.html replaces the official page, which is kept
                      as classic.html; the old addresses lead there.
-                     With site-v2/sim-skin.css, simulate.html is put in the new
-                     look here: the site's top bar replaces its page switch, and
-                     site.css and sim-skin.css load after its own styles.
 
     python sync-from-official.py [path-to-official-clone]
 """
@@ -54,7 +49,7 @@ OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-
 RATINGS = HERE.parent / "badminton-singles-ratings"
 COPIED = ["career-data.json", "basis-analysis.json"]
 COPIED_IF_THERE = ["career-projection.json", "worlds-strength.json", "doubles-projection.json", "bwf-ranking.json"]
-SIMULATOR = ["simulate.html", "sim-engine.js", "sim-data.json", "sim-meet.json", "sim-draws.json"]
+SIMULATOR = ["sim-engine.js", "sim-data.json", "sim-meet.json", "sim-draws.json"]
 PAGE_EDITS = [
     ("由 badminton-analysis 制作 · ", "实验版 · "),
     (">badminton-analysis.github.io</text>", ">xchjames.github.io</text>"),
@@ -141,7 +136,7 @@ if V2.is_dir():
     v2.append("classic.html")
     for path in sorted(V2.rglob("*")):
         rel = path.relative_to(V2).as_posix()
-        if not path.is_file() or rel in {"site-config.js", "method.html"}:
+        if not path.is_file() or rel in {"site-config.js", "method.html", "simulate.html"} or rel.startswith("sim-research"):
             continue
         text = path.read_bytes()
         if b"badminton-analysis" in text:
@@ -149,25 +144,6 @@ if V2.is_dir():
         (HERE / rel).parent.mkdir(parents=True, exist_ok=True)
         (HERE / rel).write_bytes(text)
         v2.append(rel)
-    if (V2 / "sim-skin.css").exists():
-        # The simulator in the new look: its page switch and web fonts go, the site's top
-        # bar comes in, and site.css plus sim-skin.css load after its own styles.
-        sim = read(HERE / "simulate.html")
-        snl = "\r\n" if "\r\n" in sim else "\n"
-        sim = re.sub(r'<link rel="preconnect" href="https://fonts\.googleapis\.com">\r?\n', "", sim)
-        sim = re.sub(r'<link rel="stylesheet" href="https://fonts\.googleapis\.com[^"]*">\r?\n', "", sim)
-        nav = r'[ \t]*<nav class="discs".*?</nav>\r?\n'
-        if (len(re.findall(nav, sim)) != 1 or "</style>" not in sim or sim.count("<body>") != 1
-                or sim.count('<script src="sim-engine.js"></script>') != 1):
-            sys.exit("simulate.html: page switch, <body> or sim-engine.js not where expected")
-        sim = re.sub(nav, "", sim, count=1)
-        sim = sim.replace("</style>", "</style>" + snl + '<link rel="stylesheet" href="site.css">' + snl +
-                          '<link rel="stylesheet" href="sim-skin.css">', 1)
-        sim = sim.replace("<body>", "<body>" + snl + '<header id="top"></header>', 1)
-        sim = sim.replace('<script src="sim-engine.js"></script>', '<script src="site-config.js"></script>' + snl +
-                          '<script src="site.js"></script>' + snl + '<script>Site.header("simulate");</script>' + snl +
-                          '<script src="sim-engine.js"></script>', 1)
-        (HERE / "simulate.html").write_text(sim, encoding="utf-8", newline="")
     for name in ["names-zh.json", "players-index.json", "doubles-index.json"]:
         shutil.copyfile(RATINGS / "site" / name, HERE / name)
         v2.append(name)

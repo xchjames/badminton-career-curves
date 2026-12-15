@@ -451,15 +451,15 @@ th .short { display: none; }
 </section>
 
 <section class="part" id="simulate"><p class="pn">4</p><h2 class="ph"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></h2>
-<p lang="zh-CN"><a href="simulate.html">单打模拟</a>有两种时间口径。同年代对阵只用所选月份 1 日以前打完的比赛。载入真实签表时，截止到开赛前一天。模型还考虑评分的不确定度和交手表现，男单另有主场和年龄修正。</p>
-<p lang="en">The <a href="simulate.html">singles simulator</a> uses matches completed before the first day of the selected month for same-era matchups. A real draw uses results through the day before the event. Uncertainty and previous meetings affect the odds. Men’s singles also accounts for home advantage and age.</p>
+<p lang="zh-CN"><a href="simulate.html">单打模拟</a>从 2018 年起采用多维模型。以月初或开赛日为预测日，只使用至少两天前的可信完赛。综合长期和近期实力、胜负、逐局比分特点、负荷、主场与交手偏差。赛前评分独立于生涯曲线，不额外叠加年龄参考线。2018 年前的比赛自动使用 Glicko-2，采用预测日之前的记录，男单包含年龄修正。</p>
+<p lang="en">The <a href="simulate.html">singles simulator</a> uses the multidimensional model from 2018. It uses verified results at least two days before the month or event starts. It combines long- and short-term strength, wins, game scores, workload, home advantage and past matchup residuals. Its ratings are separate from the career curves. For dates before 2018 the simulator automatically uses Glicko-2 with results through the preceding day and an age adjustment for men.</p>
 <p lang="zh-CN"><b>跨年代</b>对阵可以为两人分别选月份，用各自当月的平滑相对评分估算胜率。它比较两人在各自时代的优势，用到了后来的比赛，不能用下面的赛前命中率衡量。</p>
 <p lang="en"><b>Cross-era</b> matchups use each player’s smoothed relative rating in a separately chosen month. They compare dominance within each era and use later results. The pre-match accuracy figures below do not apply.</p>
 <p lang="zh-CN"><a href="events.html">历届大赛</a>页按五个项目分别排名。<b>阵容强度</b>综合参赛者水平和当届赛制，估算 +200 的参考者重新抽签后夺冠有多难。<b>夺冠之路</b>看这位参考者要赢下冠军实际赢的那些比赛有多难。两项均为历史百分位。详情中的「本届水平」根据对手水平和完整比分估计，与赛前水平一样，以同期前 20 的平均水平为 0。这些数值均不计入生涯评分。</p>
 <p lang="en">The <a href="events.html">Majors</a> page ranks all five events separately. Field strength uses a +200 entrant’s title odds in a redraw under that edition’s format. Title path uses the chance of beating the rated opponents the champion defeated. Both scores are historical percentiles. The tournament level in the details uses complete scores and opponent ratings. Like the pre-event level, it is relative to the top-20 average at the time. These figures do not affect career ratings.</p>
 <h3 id="backtest"><span lang="zh-CN">历史赛前预测检验</span><span lang="en">Historical pre-match accuracy</span></h3>
-<p lang="zh-CN">每场选赛前胜率较高的一方，统计实际猜中的比例。2024 年 1 月至 2026 年 11 月的单打回测中，男单 5,690 场猜中 70.5%，女单 4,874 场猜中 77.1%。这些数字衡量单场胜负，不能直接用作夺冠概率的准确率。</p>
-<p lang="en">Picking the pre-match favourite in each singles match from January 2024 through November 2026 gave 70.5% correct over 5,690 men’s matches and 77.1% over 4,874 women’s matches. These figures measure individual match outcomes. They do not measure the accuracy of title probabilities.</p>
+<p lang="zh-CN">多维模型按年用过去赛果训练。在 2018 年至 2026 年 11 月 29 日的 21,296 场可信完赛中，预测热门方获胜，五五开计半场。男单 11,711 场命中 69.94%，女单 9,585 场命中 76.61%，合计 72.94%。这是历史研究回测，研究过程中已看过这些比赛。逐场预测可使用当时已到达的本站赛果，整届模拟冻结开赛前状态。命中率只衡量单场胜负。</p>
+<p lang="en">Annual fits use earlier results. Across 21,296 eligible matches from 2018 through November 29, 2026, picking the favourite and counting ties as half a hit gave 69.94% for men (11,711 matches), 76.61% for women (9,585) and 72.94% overall. These are historical research results on previously examined data. Match forecasts can include earlier rounds after the two-day delay. Tournament simulations freeze pre-event ratings. Single-match accuracy does not measure title odds.</p>
 <p lang="zh-CN">双打目前只展示生涯曲线和大赛分析，模拟器只开放单打。下表单独检验双打赛前模型，样本为 2024 年 1 月至 2026 年 9 月的比赛。</p>
 <p lang="en">The simulator covers singles. Doubles has career curves and majors analysis. The following separate test of the doubles forecasting model covers January 2024 through September 2026.</p>
 <div class="tablewrap">

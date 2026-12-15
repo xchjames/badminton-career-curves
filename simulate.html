@@ -295,7 +295,7 @@ details.notes .lede { color: var(--fg); }
 <main class="wrap">
   <header>
     <h1>比赛模拟</h1>
-    <p class="lede">选一个月份、几名球员，就能算出单场胜率，或者一届淘汰赛、小组赛里每个人打到哪一轮的概率。用的是生涯曲线背后那套评分。也可以切到"跨年代"，让不同年代的球员各按自己选的月份交手。</p>
+    <p class="lede">选一个月份、几名球员，就能算出单场胜率，或者一届淘汰赛、小组赛里每个人打到哪一轮的概率。切到“跨年代”，可以比较两人在各自时代的表现。</p>
   </header>
 
   <div class="layout">
@@ -377,10 +377,11 @@ details.notes .lede { color: var(--fg); }
     <div class="col">
       <section class="panel" aria-live="polite">
         <h2 id="resultTitle">结果</h2>
+        <p id="modelNote" class="status" style="margin-bottom:12px" hidden></p>
         <div id="result"><p class="status">正在读取数据…</p></div>
       </section>
 
-      <section class="panel" id="simPanel">
+      <section class="panel" id="simPanel" hidden>
         <h2>模拟</h2>
         <div id="champ" class="champ" hidden aria-live="polite"></div>
         <div id="simOut"></div>
@@ -406,25 +407,22 @@ details.notes .lede { color: var(--fg); }
     <summary>怎么算的</summary>
     <div class="body">
       <p class="lede">先算任意两人对打的胜率，再按赛制推算每个人能打到哪一轮。这一步是直接算出来的，不靠反复模拟；只有一部分小组赛算起来太繁，改用随机模拟，结果区会注明。</p>
-      <h3>评分</h3>
-      <p>评分只算到所选月份 1 号以前打完的比赛，用的是生涯曲线那套模型（按回合算的 Glicko-2）。一个人越久没比赛，评分越没准（± 越大），算出的胜率也越靠近五五开。所有人都用同一个月的评分。想让不同年代的人交手，切到"跨年代"。</p>
-      <h3>两人之间的修正</h3>
-      <p>两人以前交过手，就看那几场里谁比评分预期多拿了回合，再把胜率往他那边挪一点。单场里的"H2H 修正"说的就是这个。男单在主场打的一方，每一分的胜率加一点；女单回测时看不出主场有用，所以不加。</p>
-      <p>男单还看年龄。评分是拿过去的比赛算的，正在上升的年轻人往往比评分更强，过了巅峰的老将正好相反。我们用 1995–2015 年的男单数据，算出每个年龄一年里评分平均涨多少、跌多少。两人这个数差得越多，胜率调得越多。比如评分一样的 21 岁和 31 岁，21 岁那位胜率约 57%。女单回测里年龄没起什么作用，所以不加。出生日期取自维基数据，查不到的按不涨不跌算。</p>
-      <h3>真实赛事</h3>
-      <p>在设置里选"真实赛事"，可以载入奥运会、世锦赛、全英赛和总决赛当年的签表，男单女单各一份，换项目时跟着换。模拟局分统一采用 21 分三局两胜，早年的比赛也一样。签表是从赛果倒推的：从决赛往前，一轮一轮看每个人上一场赢了谁。资格赛不算。缺一两场的，多半是弃权，当轮空处理。轮次名字对不上的，按每人比赛的先后重新排。前面几轮缺得太多的，就只从 32 强或 16 强开始。1980 年是数据的起点，那年多数人还没有评分，胜率差不多都是五五开。奥运会小组赛后的淘汰赛位置、总决赛 A 组第一对 B 组第二这类安排，都照真实签表。</p>
-      <p>评分只用到开赛前一天的比赛，所以这是一份赛前预测，可以和球员列表上方写的实际冠军对一对。只要改了球员、分组、赛制或月份，就不再按这份签表算。</p>
+      <h3>多维模型</h3>
+      <p>2018 年起，网站结合每场得分和胜负，估计长期实力、近期表现和不确定性。逐局比分特点、交手时超出预期的部分、比赛负荷和主场等因素一起修正胜率。赛前评分以 1500 为起点，± 表示一个模型标准差。年龄参考线和未来比赛不参与计算。</p>
+      <p>自选比赛以月初为预测日，历史签表以开赛日为预测日。只使用预测日前至少两天、日期可信的完赛。整届赛事沿用开赛时的状态，不把模拟比分写回评分。缺少可信记录的参赛者按新人估计，历史交手也只统计已纳入模型的场次。</p>
+      <h3>2018 年以前的比赛</h3>
+      <p>早期数据没有覆盖多维预测所需的完整历史。网站自动用 Glicko-2 估计胜率，考虑预测日前的评分、评分误差和交手偏差，男单另有主场与年龄修正。</p>
+      <h3>历史赛事</h3>
+      <p>签表从赛果还原，缺少部分轮次时按轮空处理或从资料完整的轮次开始。奥运会沿用还原的淘汰赛签位。总决赛统一按两组交叉出线模拟，可能与当届实际抽签不同。没有主场标记时默认中立。历史签表供回看，不能视为当年赛前已知的完整签表。</p>
       <div id="notesGroup">
         <h3>小组赛</h3>
         <p>每组打单循环。三人胜场相同时，真实规则先比净胜局、再比净胜分，这里简单当作三人机会均等。</p>
-        <p>出线以后，各组第一按 A、B、C 的顺序当 1 号、2 号、3 号种子，有轮空先给靠前的组。各组第二放到本组第一的另一个半区，同组两人要到决赛才可能再碰。只有两个组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。真实赛事的抽签规则各不相同，自己分组时一律用这个简化办法，载入真实赛事时照真实签表。</p>
+        <p>出线以后，各组第一按 A、B、C 的顺序当 1 号、2 号、3 号种子，有轮空先给靠前的组。各组第二放到本组第一的另一个半区，同组两人要到决赛才可能再碰。只有两个组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。历史赛事按上面的说明处理。</p>
       </div>
-      <h3>"模拟一次"的比分</h3>
-      <p>先按上面的胜率抽签定谁赢，再一分一分把比分打出来。每一分谁拿，看模型算的回合胜率，每场、每局再随机加一点状态起伏。打出来的胜者要是和抽中的不一样，就重打。所以比分只是这两个人可能打出的一种结果，不是比分预测。</p>
-      <h3>模型看不到的</h3>
-      <p>伤病、退赛、临场状态，模型都不知道。</p>
-      <h3>准不准</h3>
-      <p>这些都是概率，不是预言。我们用 2024 年 1 月到 2026 年 11 月的比赛检验过，这段比赛没参与调参。每场都猜赛前胜率过半的一方赢：男单 5,690 场猜对 70.5%，女单 4,874 场猜对 77.1%。换句话说，男单大约每 10 场有 3 场爆冷，女单大约 2 场。夺冠概率 30% 的热门，十次里有七次拿不到冠军。结果只供参考。</p>
+      <h3>模拟比分</h3>
+      <p>先按整场胜率抽出胜者，再生成符合胜负的局分。多维模型用整场胜率反推模拟用的每分概率，再加入场间和局间波动。比分仅作示例。2006 年 8 月以前只模拟胜负，此后按 21 分三局两胜模拟。</p>
+      <h3>验证结果</h3>
+      <p>2018 年至 2026 年 11 月 29 日的逐场回测中，多维模型在 21,296 场可信完赛中命中 72.94%。逐场回测允许使用当时已到达的本站赛果。整届模拟会冻结开赛前状态，两者不能直接比较。<a href="method.html#backtest">查看检验方法</a></p>
     </div>
   </details>
 
@@ -458,6 +456,7 @@ details.notes .lede { color: var(--fg); }
 <script src="site.js"></script>
 <script>Site.header("simulate");</script>
 <script src="sim-engine.js"></script>
+<script src="sim-research.js"></script>
 <script>
 (function () {
   "use strict";
@@ -472,6 +471,46 @@ details.notes .lede { color: var(--fg); }
   var wideQuery = window.matchMedia("(min-width: 900px), (orientation: landscape) and (max-height: 520px)");
   var phoneQuery = window.matchMedia("(max-width: 899px)");
   var quickQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // Load only the selected discipline. Never show old probabilities while
+  // loading a new model, or silently substitute the legacy model on failure.
+  const research = new Map(), pending = new Set();
+  function modern() { return !cross() && S.month >= "2018-01"; }
+  function current() { return research.get(S.disc).at(day()); }
+  function rating(p, d) {
+    if (!modern()) return S.sim.state(p, d);
+    if (!research.has(S.disc)) return null;
+    const st = research.get(S.disc).at(d).state(p.n);
+    return st.n || (eventOn() && S.list.includes(p.n)) ? st : null;
+  }
+  function forecast(a, b, d) {
+    return modern() ? current().forecast(a.n, b.n, homeOf(a,b)) : S.sim.forecast(a,b,d,homeOf(a,b));
+  }
+  function loadModel(disc) {
+    S.run = S.exact = null;
+    timers.forEach(clearTimeout);
+    $("#modelNote").hidden = $("#matrixPanel").hidden = $("#simPanel").hidden = true;
+    document.body.classList.remove("has-dock");
+    $("#resultTitle").textContent = "比赛预测";
+    $("#result").textContent = "正在读取" + (disc === "MS" ? "男单" : "女单") + "数据…";
+    $("#roster").replaceChildren();
+    $("#pcount").textContent = "球员";
+    suggEl.hidden = true;
+    if (pending.has(disc)) return;
+    pending.add(disc);
+    fetch("sim-research-" + disc + ".json").then(function (r) {
+      if (!r.ok) throw Error("HTTP " + r.status);
+      return r.json();
+    }).then(function (data) {
+      research.set(disc, new SimResearch(data,disc));
+    }).catch(function () {
+      if (modern() && S.disc === disc)
+        $("#result").innerHTML = '预测数据未能载入。<button class="btn" id="retryModel">重试</button>';
+    }).finally(function () {
+      pending.delete(disc);
+      if (modern() && S.disc === disc && research.has(disc)) { update(); renderSugg(); }
+    });
+  }
 
   function pct(p) {
     if (p == null || isNaN(p)) return "—";
@@ -518,21 +557,21 @@ details.notes .lede { color: var(--fg); }
     if (q.get("seed") === "list") S.seed = "list";
     if (q.get("t") === "x") S.time = "cross";
     if (q.get("b") === "w") S.basis = "w";
-    if (/^\d{4}-\d{2}$/.test(q.get("m") || "")) S.month = q.get("m");
-    var ng = +q.get("ng"); if (ng >= 1 && ng <= 16) S.ng = ng;
+    if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q.get("m") || "")) S.month = q.get("m");
+    var ng = +q.get("ng"); if (Number.isInteger(ng) && ng >= 1 && ng <= 16) S.ng = ng;
     if (q.get("adv") === "1") S.adv = 1;
     S.home = q.get("home") || "";
     S.evId = q.get("ev") || "";
-    if (q.get("p")) S.list = q.get("p").split("|").filter(Boolean);
+    if (q.get("p")) S.list = Array.from(new Set(q.get("p").split("|").filter(Boolean)));
     if (q.get("g")) q.get("g").split("").forEach(function (g, i) { if (S.list[i] && LETTERS.indexOf(g) >= 0) S.groups[S.list[i]] = g; });
     if (q.get("pm")) q.get("pm").split("|").forEach(function (m, i) { if (S.list[i] && /^\d{4}-\d{2}$/.test(m)) S.pm[S.list[i]] = m; });
-    return q.has("p") || q.has("d") || q.has("mode") || q.has("m") || q.has("t");
+    return q.has("p") || q.has("ev") || q.has("d") || q.has("mode") || q.has("m") || q.has("t");
   }
   function writeUrl() {
     var q = new URLSearchParams();
     q.set("d", S.disc); q.set("mode", S.mode);
     if (cross()) { q.set("t", "x"); if (S.basis === "w") q.set("b", "w"); }
-    else { q.set("m", S.month); if (S.home) q.set("home", S.home); }
+    else { q.set("m", S.month); if (S.home || eventOn()) q.set("home", S.home); }
     if (S.seed !== "rating") q.set("seed", S.seed);
     if (eventOn()) q.set("ev", S.ev.e.id);
     if (S.list.length) q.set("p", S.list.join("|"));
@@ -621,7 +660,7 @@ details.notes .lede { color: var(--fg); }
       var d = day(), activeOnly = $("#activeOnly").checked;
       S.data.players.forEach(function (p) {
         if (p.d !== S.disc) return;
-        var st = S.sim.state(p, d);
+        var st = rating(p, d);
         if (!st || (activeOnly && st.idle > 365)) return;
         out.push({ n: p.n, c: p.c, rank: st.elo, meta: Math.round(st.elo) + " · ±" + Math.round(st.rd) });
       });
@@ -689,12 +728,13 @@ details.notes .lede { color: var(--fg); }
       return { ok: true, short: signed(x.rel) + " · " + x.month,
                long: "相对同时代 " + signed(x.rel) + " ±" + Math.round(x.relSd) + "，平滑评分 " + Math.round(x.sm) + " ±" + Math.round(x.smSd) };
     }
-    var p = S.sim.player(S.disc, name), st = p && S.sim.state(p, day());
+    var p = S.sim.player(S.disc, name), st = p && rating(p, day());
     if (!p) return { ok: false, short: "无数据", long: "没有这名球员。" };
-    if (!st) return { ok: false, short: "还没比赛", long: "这个月份之前还没有比赛。" };
-    if (st.idle > 365) return { ok: false, short: "一年多没比赛", long: "上一场是 " + S.sim.dateOf(st.last) + "，一年多没比赛，不参加计算。" };
+    if (!st) return { ok: false, short: "无记录", long: "截止日前没有可用记录，不参加计算。" };
+    if (modern() && !st.n) return {ok:true, short:"初始值", long:"没有已核验的历史比赛，按新人初始水平参赛。"};
+    if (st.idle > 365 && !eventOn()) return { ok: false, short: "一年无记录", long: "最近可用比赛是 " + S.sim.dateOf(st.last) + "，超过一年，不参加计算。" };
     return { ok: true, short: String(Math.round(st.elo)),
-             long: "评分 " + Math.round(st.elo) + " ±" + Math.round(st.rd) + "，上一场 " + S.sim.dateOf(st.last) };
+             long: "评分 " + Math.round(st.elo) + " ±" + Math.round(st.rd) + "，最近可用比赛 " + S.sim.dateOf(st.last) };
   }
   function chip(name, i, withNo) {
     var f = playerFacts(name), c = nationOf(name);
@@ -768,14 +808,14 @@ details.notes .lede { color: var(--fg); }
     if (cross()) return S.list.map(crossPlayer).filter(Boolean);
     var d = day(), real = eventOn();   // a real draw keeps players back from a long break
     return S.list.map(function (n) { return S.sim.player(S.disc, n); })
-      .filter(function (p) { var st = p && S.sim.state(p, d); return st && (real || st.idle <= 365); });
+      .filter(function (p) { var st = p && rating(p, d); return st && (real || st.idle <= 365); });
   }
-  function value(p) { return cross() ? p.rel : S.sim.state(p, day()).elo; }
+  function value(p) { return cross() ? p.rel : rating(p, day()).elo; }
   function valueText(p) { return cross() ? "相对同时代 " + signed(p.rel) : "评分 " + Math.round(value(p)); }
   function homeOf(a, b) { return (S.home && a.c === S.home ? 1 : 0) - (S.home && b.c === S.home ? 1 : 0); }
   var probCache = { sig: null, fn: null };
   function probFn() {
-    var sig = [S.disc, S.time, S.basis, S.month, S.home, cross() ? "" : day()].join("|") + (cross() ? "|" + S.list.map(monthOf).join(",") : "");
+    var sig = [S.disc, S.time, S.basis, S.month, S.home, modern(), cross() ? "" : day()].join("|") + (cross() ? "|" + S.list.map(monthOf).join(",") : "");
     if (probCache.sig === sig) return probCache.fn;
     var cache = new Map(), fn;
     if (cross()) fn = function (a, b) {
@@ -787,7 +827,7 @@ details.notes .lede { color: var(--fg); }
       var d = day();
       fn = function (a, b) {
         var key = a.i + "," + b.i;
-        if (!cache.has(key)) cache.set(key, S.sim.forecast(a, b, d, homeOf(a, b)).p);
+        if (!cache.has(key)) cache.set(key, forecast(a, b, d).p);
         return cache.get(key);
       };
     }
@@ -840,6 +880,16 @@ details.notes .lede { color: var(--fg); }
         '</div>';
     }
     var d = day();
+    if (modern()) {
+      const f = forecast(a,b,d), h = f.h;
+      const measure = st => st.n ? Math.round(st.elo) + " ±" + Math.round(st.rd) : "新人初始值";
+      return extra + '<div class="duel">' + duelHead(a,b,f.p) + '<dl class="facts">' +
+        '<dt>赛前评分</dt><dd>' + measure(f.a) + ' 对 ' + measure(f.b) + '</dd>' +
+        '<dt>可用场次</dt><dd>' + f.a.n + ' 场 对 ' + f.b.n + ' 场</dd>' +
+        '<dt>历史交手</dt><dd>' + (h.n ? esc(short(a.n)) + ' ' + h.wins + ' 胜 ' + (h.n-h.wins) + ' 负' : '暂无可用交手') + '</dd>' +
+        '<dt>近两周回合数</dt><dd>' + f.a.profile.pts14 + ' 对 ' + f.b.profile.pts14 + '</dd></dl>' +
+        '<p class="status">回合数包括双方得分。上方胜率综合近期表现、赛程负荷、逐局比分特点和交手偏差。赛前评分与生涯曲线分值尺度不同。</p></div>';
+    }
     var f = S.sim.forecast(a, b, d, homeOf(a, b)), fav = f.rally >= 0.5 ? a : b;
     return extra + '<div class="duel">' + duelHead(a, b, f.p) +
       '<dl class="facts">' +
@@ -914,7 +964,7 @@ details.notes .lede { color: var(--fg); }
     var lists = groupLists(players), prob = probFn();
     var sig = probCache.sig +"|" + S.adv + "|" + lists.map(function (l) { return l.map(function (p) { return p.n; }).join(","); }).join("/");
     var draw = evDraw(); if (draw) sig += "|ev";
-    if (groupCache.sig !== sig) groupCache = { sig: sig, out: Sim.groupStage(lists, S.adv, prob, { runs: 20000, rng: Sim.seeded(20261205), draw: draw }) };
+    if (cross() || groupCache.sig !== sig) groupCache = { sig: sig, out: Sim.groupStage(lists, S.adv, prob, { runs: 20000, rng: Sim.seeded(20261205), draw: draw }) };
     return groupCache.out;
   }
   function renderGroups(players) {
@@ -997,8 +1047,10 @@ details.notes .lede { color: var(--fg); }
   // rally scoring, where the model has no rally probability to play with.
   function gamesOf(a, b, winner) {
     if (cross() || S.month < "2006-08") return null;
-    var f = S.sim.forecast(a, b, day(), homeOf(a, b));
-    var r = 0.5 + (f.rally - 0.5) / S.data.params[S.disc].rally_scale;
+    var f = forecast(a, b, day());
+    // The research head estimates the match only. This inverse sets a
+    // neutral rally rate for generating a score conditional on the winner.
+    var r = modern() ? Sim.rallyFromMatch(f.p) : 0.5 + (f.rally - 0.5) / S.data.params[S.disc].rally_scale;
     return Sim.scoreGiven(r, winner === a, rng);
   }
   function scoreOf(m) {   // winner's points first
@@ -1197,7 +1249,7 @@ details.notes .lede { color: var(--fg); }
     if (S.mode === "duel") html = renderDuel(players);
     else if (S.mode === "ko") html = renderKo(players);
     else html = renderGroups(players);
-    if (!cross() && S.home && S.disc === "WS") html = '<p class="status">女单模型不加主场优势，主场设置对女单没有影响。</p>' + html;
+    if (!cross() && !modern() && S.home && S.disc === "WS") html = '<p class="status">女单模型不加主场优势，主场设置对女单没有影响。</p>' + html;
     if (cross() && players.some(function (p) { return p.month < "1989-01"; }))
       html = '<p class="status">有球员选在 1989 年以前：那段大多只有半决赛和决赛的数据，数字误差更大。</p>' + html;
     $("#result").innerHTML = html;
@@ -1213,6 +1265,7 @@ details.notes .lede { color: var(--fg); }
   }
 
   function update() {
+    if (!S.sim) return;
     if (S.ev && !eventOn()) S.ev = null;
     renderEvents();
     document.querySelectorAll("[data-disc]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.disc === S.disc)); });
@@ -1234,7 +1287,19 @@ details.notes .lede { color: var(--fg); }
     if (cross()) loadCareer();
     monthEl.value = S.month;
     if (!cross()) renderHome();
-    renderSummary(); renderRoster(); renderResult(); writeUrl();
+    renderSummary(); writeUrl();
+    const busy = modern() && !research.has(S.disc);
+    document.querySelectorAll("[data-top], #autoGroup, [data-ng], #search").forEach(el => el.disabled = busy);
+    if (busy) { loadModel(S.disc); return; }
+    const note = $("#modelNote");
+    note.hidden = cross();
+    if (!cross()) {
+      const when = (eventOn() ? "开赛日 " : "预测日 ") + S.sim.dateOf(day());
+      note.textContent = when + (modern()
+        ? " · 最近可用赛果 " + S.sim.dateOf(current().latest)
+        : " · 仅使用此前的比赛记录");
+    }
+    renderRoster(); renderResult();
     if (!cross() || S.career) renderSim(ready());
     if ($("#pdlg").open) renderPlayerSheet();
   }
@@ -1256,7 +1321,7 @@ details.notes .lede { color: var(--fg); }
     var kind = S.draws.kinds.find(function (k) { return k[0] === e.kind; });
     return e.year + " " + (kind ? kind[1] : e.kind);
   }
-  function eventSig() { return [S.disc, S.mode, S.list.join("|"), S.mode === "group" ? S.list.map(groupOf).join("") : ""].join("/"); }
+  function eventSig() { return [S.disc, S.mode, S.ng, S.adv, S.list.join("|"), S.mode === "group" ? S.list.map(groupOf).join("") : ""].join("/"); }
   function eventOn() { return !!S.ev && !cross() && S.ev.disc === S.disc && S.month === S.ev.month && eventSig() === S.ev.sig; }
   function evDraw() {
     if (!eventOn() || !S.ev.draw) return null;
@@ -1330,9 +1395,10 @@ details.notes .lede { color: var(--fg); }
     var note = $("#eventNote");
     note.hidden = !eventOn();
     if (eventOn()) {
-      var e = S.ev.e, d = S.ev.d, eve = S.sim.dateOf(S.ev.day - 1);
-      note.innerHTML = "按 " + esc(eventName(e)) + (S.disc === "MS" ? "男单" : "女单") + "的真实签表，评分用 " + eve + " 以前的比赛。模拟局分采用 21 分三局两胜。" +
-        (d.champion ? "实际冠军：" + esc(d.champion) + "。" : d.noFinal ? "决赛结果缺。" : "比赛还没打。") +
+      var e = S.ev.e, d = S.ev.d;
+      note.innerHTML = "按 " + esc(eventName(e)) + (S.disc === "MS" ? "男单" : "女单") + "的历史签表模拟，开赛日 " + e.start + "。" + (S.month < "2006-08" ? "仅模拟胜负。" : "") +
+        (e.kind === "wtf" && d.groups ? "半决赛按两组交叉模拟。" : "") +
+        (d.champion ? "实际冠军：" + esc(dn(d.champion)) + "。" : d.noFinal ? "决赛结果缺。" : "比赛还没打。") +
         (d.from ? "只从 " + Math.pow(2, d.from) + " 强打起，更早的轮次资料不全。" : "") +
         (d.missing ? "签表里缺 " + d.missing + " 场（多半是弃权），当轮空。" : "") + "换赛事或改回自选球员，在设置里改。";
     }
@@ -1359,6 +1425,7 @@ details.notes .lede { color: var(--fg); }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t || t.disabled) return;
     if (t.hasAttribute("data-close")) { t.closest("dialog").close(); }
+    else if (t.id === "retryModel") update();
     else if (t.dataset.evid) { if (loadEvent(t.dataset.evid)) update(); }
     else if (t.id === "evMore") { S.evAll = true; renderEvents(); }
     else if (t.id === "evOff") { S.ev = null; S.evKind = S.evYear = S.evBy = ""; update(); }
@@ -1448,9 +1515,12 @@ details.notes .lede { color: var(--fg); }
     var fromUrl = readUrl();
     if (!S.month || S.month > monthEl.max || S.month < monthEl.min) S.month = monthEl.max;
     // Opens on the 2026 World Tour Finals men's draw; other events are in the settings.
-    if (fromUrl && S.evId) loadEvent(S.evId);
+    if (fromUrl && S.evId && loadEvent(S.evId)) {
+      const q = new URLSearchParams(location.search);
+      if (q.has("home")) S.home = q.get("home");
+    }
     if (!fromUrl) { S.disc = "MS"; loadEvent("wtf-2026"); }
-    $("#foot").textContent = "数据截至 " + data.lastMatch + "，共 " + data.players.length + " 名打过至少 " + data.minMatches + " 场的球员。打开时显示 2026 年总决赛（杭州，12 月 9–13 日）男单的正式分组；其他赛事在设置的“真实赛事”里选。";
+    $("#foot").textContent = "共收录 " + data.players.length + " 名球员。";
     update();
   }).catch(function (err) {
     $("#result").innerHTML = '<p class="warn">数据没有读到：' + esc(err.message) + '</p>';

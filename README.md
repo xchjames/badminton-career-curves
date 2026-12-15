@@ -12,6 +12,21 @@
 
 更新单打、双打数据和球员索引后，在本目录运行 `python build-home.py` 重新生成 `home-data.json`。首页只读取两份前十榜单所需的月度相对评分。球员页和对比页仍读取完整数据。正式版页面同步脚本会替换实验版同名页面，预览期间请保留本地改动。
 
+### 比赛模拟的单打研究模型
+
+在本目录运行，需 NumPy、pandas、Node.js 和同级的 singles-performance-lab、badminton-singles-ratings 两个目录。核验文件留在研究目录。
+
+```sh
+python -B build-sim-research.py --check ../singles-performance-lab/sim-check
+node test-sim-research.cjs ../singles-performance-lab/sim-check
+```
+
+2018 年起统一使用 iteration-04/lag2 的 full。网页不提供模型选择，旧链接中的 model 参数会自动忽略。构建脚本校验该研究版本的输入和代码摘要，重放六条单打状态序列，重建逐年五个基础模型和对阵网络，读取当年已冻结的组合权重。更新数据时先在研究目录重新验证训练记录和预测，再刷新本页的样本数字与回归测试。sync-from-official.py 仅同步原版预测引擎及其基础数据，保留实验站的模拟页面和研究模型。
+
+浏览器按项目加载 sim-research-MS.json 或 sim-research-WS.json。时间以 sim-data.json 的 1980-01-01 为第零天，状态及历史特征按 10⁸ 量化。预测日为月初或签表开赛日，结果日最迟为预测日前两天。2018 年前使用原版，2027 年 1 月暂沿用 2026 年参数。研究版最近可用赛果为 2026-11-29，原版更新至 2026-12-13。无可信记录的真实签表参赛者采用初始先验，跨年代模式继续使用平滑生涯曲线。原版与研究版各用自己的评分，不混合。主场沿用签表和用户设置，缺失时默认为中立。
+
+逐场核验覆盖 2018 年起的 21,296 条可信完赛，包含赛前已知轮次及当时可用的本站信息。另在 2024 年 1 月至 2026 年 11 月的四类大赛中，用赛事种类、开赛后 15 天以内的日期和签表双方匹配 587 场完整正赛。两种算法在离线对照时分别按各自的开赛前口径冻结，男单均命中 221/298，女单原版 245/289，多维版 247/289。两个检验的样本、基准和时间口径不同。历史签表来自赛果还原，球员索引也来自当前快照，不能据此宣称前瞻命中率。比分按已抽取的胜者生成，仅作示例。
+
 ### 五项大赛实验模型
 
 用 Python 3 和 NumPy 运行 `python build-events.py --write --report replay.csv`，再运行 `python test-events.py`。模型读取相邻 badminton-singles-ratings 的 clean 赛果、reports/career-curves.csv、reports/doubles-all.json 和赛事识别规则。先按相同数据截止日更新这些输入、本站 doubles-data.json 与旧版 worlds-strength.json。旧文件只为新模型提供届次、比分、胜负、冠军等存档信息，旧分数不用于拟合。新版网页读取单独的 major-scores.json。
