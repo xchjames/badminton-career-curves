@@ -22,7 +22,7 @@
   $("disciplines").setAttribute("aria-label", T("项目", "Discipline"));
   $("disciplines").innerHTML = disciplines.map(k => `<button type="button" data-d="${k}" aria-label="${Site.discName(k)}">${shortDisc(k)}</button>`).join("");
   $("basis").setAttribute("aria-label", T("评分依据", "Rating basis"));
-  $("basis").innerHTML = `<button data-b="r">${T("按回合","Rallies")}</button><button data-b="w">${T("按胜负","Results")}</button>`;
+  $("basis").innerHTML = `<button data-b="r">${T("按得分","Rallies")}</button><button data-b="w">${T("按胜负","Results")}</button>`;
   $("disciplines").onclick = e => {
     if (e.target.dataset.d && d !== e.target.dataset.d) { d = e.target.dataset.d; render(); }
   };

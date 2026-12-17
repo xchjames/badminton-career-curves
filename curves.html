@@ -435,7 +435,7 @@ details.read li { margin: 6px 0; }
   const SETS = [
     ["d", T("项目", "Event"), ["MS", "WS", "MD", "WD", "XD"].map((d) => [d, T(SHORT[d][0], { MS: "MS", WS: "WS", MD: "MD", WD: "WD", XD: "XD" }[d])])],
     ["u", T("看", "Show"), [["team", T("组合", "Pairs")], ["player", T("个人", "Players")]]],
-    ["base", T("算法", "Basis"), [["r", T("按回合", "By rallies")], ["w", T("按胜负", "By results")]]],
+    ["base", T("算法", "Basis"), [["r", T("按得分", "By rallies")], ["w", T("按胜负", "By results")]]],
     ["rel", T("纵轴", "Scale"), [[true, T("相对同时代前 20", "vs. era top 20")], [false, T("原始评分", "Raw rating")]]],
     ["x", T("横轴", "Axis"), [["year", T("按年份", "By year")], ["age", T("按年龄", "By age")]]],
     ["band", T("不确定范围", "Uncertainty"), [[false, T("不显示", "Hide")], [true, T("显示", "Show")]]],
@@ -462,7 +462,7 @@ details.read li { margin: 6px 0; }
       else st[k] = v;
       update();
     });
-    const on = [short(st.d), isD() ? (st.u === "team" ? T("组合", "pairs") : T("个人", "players")) : st.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), st.rel ? T("相对同时代前 20", "vs. era top 20") : T("原始评分", "raw rating"), st.x === "year" ? T("按年份", "by year") : T("按年龄", "by age")];
+    const on = [short(st.d), isD() ? (st.u === "team" ? T("组合", "pairs") : T("个人", "players")) : st.base === "r" ? T("按得分", "By rallies") : T("按胜负", "By results"), st.rel ? T("相对同时代前 20", "vs. era top 20") : T("原始评分", "raw rating"), st.x === "year" ? T("按年份", "by year") : T("按年龄", "by age")];
     if (st.band) on.push(T("不确定范围", "uncertainty"));
     if (st.live) on.push(T("实时评分", "live rating"));
     $("setsum").textContent = on.slice(2).join(" · ");
@@ -644,7 +644,7 @@ details.read li { margin: 6px 0; }
   ] : [
     "组合曲线取两人评分的平均，只画两人一起参赛的月份。比较基准是同时代前 20 对组合的平均分，经过跨月平滑。",
     "个人曲线按合作场数计入当月每位搭档的影响。换搭档时，这部分影响会在相邻月份之间平滑过渡，减少临时组队造成的突变。",
-    "双打只有一套评分，没有“按回合 / 按胜负”之分。个人可以按年龄看，组合不行。",
+    "双打只有一套评分，没有“按得分 / 按胜负”之分。个人可以按年龄看，组合不行。",
   ]) : [];
   $("read").innerHTML = `<summary>${T("怎么看这张图", "How to read this chart")}</summary><ol>${DBL.concat(EN ? [
     isD() ? "On the relative scale, 0 represents the smoothed top-20 pair average. A score of +200 corresponds to about a 76% chance against that level."
@@ -689,7 +689,7 @@ details.read li { margin: 6px 0; }
   // The board's title ("男单历代巅峰"), its era and men/women switches, and their clicks.
   // Singles say which basis the ranking follows: the rallies / results switch above the chart.
   function who(sexed, zh, en) {
-    const basis = isD() ? ["", ""] : st.base === "w" ? ["（按胜负）", " (BY RESULTS)"] : ["（按回合）", " (BY RALLIES)"];
+    const basis = isD() ? ["", ""] : st.base === "w" ? ["（按胜负）", " (BY RESULTS)"] : ["（按得分）", " (BY RALLIES)"];
     return T(`${short(st.d)}${isD() ? (st.u === "team" ? "组合" : sexed ? (st.sex === "M" ? "男选手" : "女选手") : "个人") : ""}${zh}${basis[0]}`,
       `${short(st.d).toUpperCase()}${isD() ? (st.u === "team" ? " PAIRS" : sexed ? (st.sex === "M" ? ", MEN" : ", WOMEN") : " PLAYERS") : ""}, ${en}${basis[1]}`);
   }

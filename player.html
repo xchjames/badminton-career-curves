@@ -289,7 +289,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     ${Profile.tabs(person,d,n)}
     <div class="grid">
       <section aria-label="${T("生涯曲线", "Career curve")}">
-        <div class="ctl"><div class="ctlb">${DBL ? "" : `<div class="seg opts" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按回合", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div>`}<div class="seg opts" role="group" aria-label="${T("实时评分", "Live rating")}"><button type="button" data-k="live" data-v="t">${T("实时评分（虚线）", "Live rating (dashed)")}</button></div></div><span id="setsum"></span></div>
+        <div class="ctl"><div class="ctlb">${DBL ? "" : `<div class="seg opts" role="group" aria-label="${T("算法", "Method")}"><button type="button" data-k="base" data-v="r">${T("按得分", "By rallies")}</button><button type="button" data-k="base" data-v="w">${T("按胜负", "By results")}</button></div>`}<div class="seg opts" role="group" aria-label="${T("实时评分", "Live rating")}"><button type="button" data-k="live" data-v="t">${T("实时评分（虚线）", "Live rating (dashed)")}</button></div></div><span id="setsum"></span></div>
         <details class="set"><summary>${T("图表设置", "Chart settings")}</summary><div class="setbox">
           <div class="seg" role="group" aria-label="${T("刻度", "Scale")}"><button type="button" data-k="raw" data-v="0">${T("相对同时代前 20", "Relative to era top 20")}</button><button type="button" data-k="raw" data-v="1">${T("原始评分", "Raw rating")}</button></div>
           <div class="seg" role="group" aria-label="${T("不确定范围", "Uncertainty")}"><button type="button" data-k="band" data-v="1">${T("显示不确定范围", "Show uncertainty")}</button><button type="button" data-k="band" data-v="0">${T("不显示", "Hide")}</button></div>
@@ -387,7 +387,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.setAttribute("aria-label", `${name} ${T("生涯曲线", "career curve")}`);
     svg.innerHTML = s;
-    const desc = [DBL ? discName(d) : opt.base === "r" ? T("按回合", "By rallies") : T("按胜负", "By results"), opt.raw ? T("原始评分", "raw rating") : T("相对同时代前 20", "relative to era top 20"), opt.band ? T("斜线为不确定范围（±1 个标准差）", "hatching shows ±1 SD") : "", opt.live ? T("虚线为实时评分，只用当时已经打完的比赛", "dashed: live rating, from the matches played so far") : ""].filter(Boolean);
+    const desc = [DBL ? discName(d) : opt.base === "r" ? T("按得分", "By rallies") : T("按胜负", "By results"), opt.raw ? T("原始评分", "raw rating") : T("相对同时代前 20", "relative to era top 20"), opt.band ? T("斜线为不确定范围（±1 个标准差）", "hatching shows ±1 SD") : "", opt.live ? T("虚线为实时评分，只用当时已经打完的比赛", "dashed: live rating, from the matches played so far") : ""].filter(Boolean);
     document.getElementById("setsum").textContent = desc.slice(1).join(" · ");
     document.getElementById("setsum").dataset.full = desc.join(" · ");
     document.getElementById("cap").textContent = T(`图 1　${name}的生涯曲线，每月一个点。`, `Figure 1. ${name}, one point per month.`);

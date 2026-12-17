@@ -344,7 +344,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
           </div>
           <div class="opt" id="basis" hidden><span class="lab">算法</span>
             <div class="seg" role="group" aria-label="算法">
-              <button type="button" data-basis="r" aria-pressed="true">按回合</button>
+              <button type="button" data-basis="r" aria-pressed="true">按得分</button>
               <button type="button" data-basis="w" aria-pressed="false">按胜负</button>
             </div></div>
           <div class="opt" id="seeding"><span class="lab">签位</span>
@@ -1408,7 +1408,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
 
   function renderSummary() {
     var modes = { duel: "单场", ko: "淘汰赛", group: S.ng + " 组 · 每组出线 " + S.adv + unit() };
-    var bits = [disciplines[S.disc], cross() ? "跨年代 · " + (S.basis === "r" ? "按回合" : "按胜负") : monthLabel(S.month), modes[S.mode]];
+    var bits = [disciplines[S.disc], cross() ? "跨年代 · " + (S.basis === "r" ? "按得分" : "按胜负") : monthLabel(S.month), modes[S.mode]];
     if (!cross() && S.home) bits.push(S.home + " 主场");
     if (eventOn()) bits.unshift(eventName(S.ev.e));
     $("#summary").innerHTML = bits.map(function (b) { return '<span class="pill">' + esc(b) + '</span>'; }).join("");
