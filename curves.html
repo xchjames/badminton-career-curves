@@ -100,6 +100,35 @@ details.read li { margin: 6px 0; }
   .board td, .board th { padding-right: 6px; }
   .chartwrap { margin-left: calc(-1 * var(--pad)); margin-right: calc(-1 * var(--pad)); }
 }
+#period, #dates:not([hidden]), .ranktools { display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; }
+#period, .ranktools { margin-top:14px; font-size:14px; }
+#range, #dates input { border:1px solid var(--line); border-radius:7px; color:var(--ink); background:var(--bg); font:inherit; min-height:38px; padding:4px 8px; }
+#range { font-weight:600; color:var(--thread); max-width:100%; }
+.rangeInfo, .ranktools, .board .months { color:var(--muted); font-weight:400; }
+#jump, .ranktools #leaders { color:var(--thread); background:none; border:0; font-weight:700; padding:6px 0; cursor:pointer; }
+.board button:disabled { opacity:.45; cursor:default; }
+.board .periodTable td.num small {display:block; margin:0; white-space:nowrap;}
+.board .periodTable .months {font-weight:400; font-size:14px; white-space:nowrap;}
+.board .periodTable .rk {width:2em;}
+.board .periodTable button.n i {flex:none;}
+#board {scroll-margin-top:12px;}
+@media (max-width:760px) {
+  #period, .ranktools {font-size:13px; gap:6px 10px;}
+  #dates:not([hidden]) {display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto; gap:5px; width:100%;}
+  #dates input {min-width:0; width:100%; padding:2px; min-height:44px;}
+  #dates .btn {padding:0 10px;}
+  #range {min-height:44px;}
+  .board h2 .seg [data-metric] {font-size:13px; padding-inline:4px; min-height:44px;}
+  .board .periodTable .rk {width:1.6em;}
+  .board .periodTable th, .board .periodTable td {padding-right:3px;}
+  .board .periodTable th {font-size:12px;}
+  .board .periodTable th:last-child {white-space:nowrap;}
+  .board .periodTable :is(th,td):last-child {padding-left:9px;}
+  .board .periodTable .months {font-size:12px;}
+  .board .periodTable td.num small {font-size:11px;}
+  .board .periodTable button.n {font-size:14px;gap:4px;}
+  .board .periodTable button.n i {width:9px;}
+}
 </style>
 </head>
 <body>
@@ -110,6 +139,7 @@ details.read li { margin: 6px 0; }
     <div class="acts"><button class="btn" id="copy" type="button"></button><button class="btn" id="save" type="button"></button></div>
   </div>
   <div class="vis" id="vis"></div>
+  <div id="period"></div>
   <div class="row">
     <details class="picks" id="picks" open><summary class="btn" id="picksum"></summary><div class="chips" id="chips"></div></details>
     <div class="add" id="add"></div>
@@ -124,6 +154,7 @@ details.read li { margin: 6px 0; }
 <footer id="foot"></footer>
 <script src="site-config.js"></script>
 <script src="site.js?v=profiles1"></script>
+<script src="period.js"></script>
 <script>
 (async function () {
   const { T, esc, dn, label, month, signed, playerUrl, discName } = Site;
@@ -167,6 +198,101 @@ details.read li { margin: 6px 0; }
   const LAST = mi(latest);
   const monthName = (i) => month(`${1980 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}`);
 
+  const cycles = CurvePeriod.cycles(latest);
+  const metrics = {peak: T("单月最高", "Peak"), best: T("最佳连续24个月", "Best 24 months"), avg: T("区间均分", "Mean")};
+  const validMonth = s => /^\d{4}-(0[1-9]|1[0-2])$/.test(s) && s >= "1980-01" && s <= latest;
+  const isSexed = () => st.d === "XD" && st.u === "player";
+  const hasWindow = () => st.start && st.end;
+  const currentCycle = () => cycles.find(c => c.start === st.start && c.end === st.end);
+  const cycleName = c => T(c.zh + "周期" + (c.partial ? "（进行中）" : ""), c.en + (c.partial ? " (ongoing)" : " cycle"));
+  const rangeName = () => (currentCycle() ? cycleName(currentCycle()) + " · " : "") + st.start + " – " + st.end;
+  const span = () => mi(st.end) - mi(st.start) + 1;
+  let ranked = [];
+  function refreshPeriod() {
+    if (!hasWindow()) return;
+    st.x = "year";
+    if (span() < 24 && st.metric === "best") st.metric = "peak";
+    const entries = [...pool().values()].filter(p => !isSexed() || p.sex === st.sex);
+    ranked = CurvePeriod.rank(entries, st);
+    if (st.auto) setPicks(ranked.slice(0, 4).map(row => row.p.n));
+  }
+  function applyRange(start, end) {
+    st.start = start;
+    st.end = end;
+    if (!start && st.auto) setPicks(defaults());
+    update();
+  }
+  function timeControls() {
+    const active = hasWindow(), cycle = currentCycle();
+    const el = $("period");
+    const options = cycles.map((c,i) => `<option value="${i}" ${cycle === c ? "selected" : ""}>${cycleName(c)} · ${c.start.slice(0,4)}–${c.end.slice(0,4)}</option>`).join("");
+    el.innerHTML = `<select id="range" aria-label="${T("时间范围", "Time range")}">
+      <option value="all">${T("完整生涯", "Full career")}</option>
+      <option value="custom" ${active && !cycle ? "selected" : ""}>${T("自定义区间", "Custom dates")}</option>
+      <optgroup label="${T("奥运周期", "Olympic cycles")}">${options}</optgroup></select>
+      <form id="dates" ${active && !cycle ? "" : "hidden"}>
+        <input id="from" type="month" min="1980-01" max="${latest}" required aria-label="${T("起始月份","Start month")}" value="${st.start || CurvePeriod.date(LAST - 47)}">
+        <span>–</span>
+        <input id="to" type="month" min="1980-01" max="${latest}" required aria-label="${T("结束月份","End month")}" value="${st.end || latest}">
+        <button class="btn">${T("应用","Apply")}</button>
+      </form>
+      ${active ? `<span class="rangeInfo">${cycle ? st.start+" – "+st.end+" · " : ""}${T(span()+" 个月", span()+" months")}</span>
+      <button id="jump" type="button">${T("区间实力榜 ↓","Period rankings ↓")}</button>${!st.auto && ranked.length ? `<button class="reset" id="restoreTop" type="button">${T("显示前四","Show top 4")}</button>` : ""}` : `<span class="rangeInfo">${T("可选奥运周期或自定义月份", "Choose an Olympic cycle or custom dates")}</span>`}`;
+    $("range").onchange = e => {
+      const key = e.target.value;
+      if (key === "custom") { $("dates").hidden = false; $("from").focus(); return; }
+      const c = cycles[key];
+      applyRange(c?.start || "", c?.end || "");
+    };
+    $("dates").oninput = () => $("to").setCustomValidity("");
+    $("dates").onsubmit = e => {
+      e.preventDefault();
+      const start = $("from").value, end = $("to").value;
+      if (!validMonth(start) || !validMonth(end) || start > end) {
+        $("to").setCustomValidity(T("请输入有效的起止月份，结束月份不能早于起始月份。","Enter valid months in chronological order."));
+        $("to").reportValidity();
+        return;
+      }
+      applyRange(start,end);
+    };
+    if (active) $("jump").onclick = () => $("board").scrollIntoView();
+    if ($("restoreTop")) $("restoreTop").onclick = () => { st.auto = true; update(); };
+  }
+  function periodBoard() {
+    const value = n => n === null ? "—" : st.rel ? signed(Math.round(n)) : Math.round(n);
+    const buttons = Object.entries(metrics).map(([key,name]) =>
+      `<button type="button" data-metric="${key}" aria-pressed="${st.metric === key}" ${key === "best" && span() < 24 ? "disabled" : ""}>${name}</button>`).join("");
+    const metricInfo = {
+      peak: T("取区间内最高的月度评分。", "Highest monthly rating in the period."),
+      avg: T("只平均有评分的月份，每月等权。参赛月份少的球员也会入榜。","Each recorded month counts once. Short appearances are included."),
+      best: T("只排满连续 24 个月的曲线。相邻记录相隔不超过 12 个月时，按直线补齐中间月份。","Requires 24 consecutive months. Gaps of up to 12 months between observations are interpolated.")
+    };
+    const rows = ranked.slice(0,20).map((r,i) => {
+      const n = r.p.n, on = st.picks.includes(n);
+      const sub = st.metric === "peak" ? r.at : st.metric === "best" ? r.bestAt+" – "+CurvePeriod.date(mi(r.bestAt)+23) : "";
+      return `<tr class="${on ? "on" : ""}"><td class="rk">${i + 1}</td>
+        <td><span class="who"><button class="n" type="button" data-n="${esc(n)}" aria-pressed="${on}"><i style="${on ? `background:${col(n)}` : ""}"></i>${esc(label(n))}</button>
+        <a class="det" href="${playerUrl(st.d,n)}">${T("球员页","Page")} ›</a></span></td>
+        <td class="num">${value(r[st.metric])}${sub ? `<small>${sub}</small>` : ""}</td>
+        <td class="num months">${r.count} / ${span()}</td></tr>`;
+    }).join("");
+    $("board").innerHTML = `<h2><span>${who(isSexed(), "区间实力榜","PERIOD RANKINGS")}</span>
+        <span class="seg" role="group" aria-label="${T("排序方式","Sort by")}">${buttons}</span></h2>
+      <div class="ranktools"><span>${rangeName()} · ${st.rel ? T("相对同时代前 20","vs. era top 20") : T("原始评分","Raw rating")}</span>
+      ${isSexed() ? `<span class="seg">${["M","W"].map(s => `<button type="button" data-group="${s}" aria-pressed="${s === st.sex}">${s === "M" ? T("男","Men") : T("女","Women")}</button>`).join("")}</span>` : ""}
+      <button id="leaders" type="button">${T("对比前四 ↑","Compare top 4 ↑")}</button></div>
+      <p class="note">${metricInfo[st.metric]} ${span()<24 ? T("区间不足 24 个月。","Period shorter than 24 months.") : ""}</p>
+      <table class="periodTable"><thead><tr><th class="rk">#</th><th>${isD() && st.u === "team" ? T("组合","Pair") : T("球员","Player")}</th>
+        <th class="num">${T("评分","Rating")}</th><th class="num">${T("记录月数","Rated mo.")}</th></tr></thead><tbody>${rows}</tbody></table>
+      ${!rows ? `<p>${T("没有符合该时间范围和指标的记录，请换一个区间或指标。","No records for this period and metric. Try another range or metric.")}</p>` : ""}
+      <p class="note">${T("记录月数为有评分的月份数 / 区间总月数。点名字增减曲线。榜单采用实线的回顾评分，可能用到之后的赛果，不按赛事级别加权。","Rated months / total months. Click a name to toggle its line. Rankings use retrospective solid curves, which can reflect later results. No tournament weights are added.")}</p>`;
+    $("board").querySelectorAll("[data-metric]").forEach(b => b.onclick = () => { st.metric = b.dataset.metric; update(); });
+    $("board").querySelectorAll("[data-group]").forEach(b => b.onclick = () => { st.sex = b.dataset.group; st.auto = true; update(); });
+    $("leaders").disabled = !ranked.length;
+    $("leaders").onclick = () => { st.auto = true; update(); $("period").scrollIntoView(); };
+    wireBoard();
+  }
+
   // --- State in the address: #ms=林丹,李宗伟&base=result&rel=0&x=age&band=1&live=1 ---
   // A pair is written with each name in Chinese where we have it: 郑思维 / 黄雅琼.
   const nameKey = (n) => n.split(" / ").map((x) => Site.zhOf(x) || x).join(" / ");
@@ -189,7 +315,16 @@ details.read li { margin: 6px 0; }
     st.u = h.get("u") === "player" ? "player" : "team";
     st.base = !isD() && h.get("base") === "result" ? "w" : "r";
     let list = key ? h.get(key).split(",").map((s) => resolve(st.d, s)).filter(Boolean) : [];
-    if (!list.length) list = defaults();
+    st.start = h.get("from") || "";
+    st.end = h.get("to") || "";
+    if (h.get("cycle") === "latest" && cycles.length) {
+      st.start = cycles[0].start; st.end = cycles[0].end;
+    }
+    if (!validMonth(st.start) || !validMonth(st.end) || st.start > st.end) st.start = st.end = "";
+    st.sex = h.get("sex") === "W" ? "W" : "M";
+    st.metric = Object.hasOwn(metrics, h.get("metric")) ? h.get("metric") : "peak";
+    st.auto = h.get("auto") === "1" || (!list.length && h.get("manual") !== "1");
+    if (!list.length && st.auto && !hasWindow()) list = defaults();
     setPicks([...new Set(list)].slice(0, MAX));
     st.rel = h.get("rel") !== "0";
     st.x = (!isD() || st.u === "player") && h.get("x") === "age" ? "age" : "year";
@@ -197,7 +332,14 @@ details.read li { margin: 6px 0; }
     st.live = h.get("live") === "1";
   }
   function writeHash() {
-    const parts = [`${st.d.toLowerCase()}=${st.picks.map(nameKey).join(",")}`];
+    const names = st.picks.map(n => hasWindow() && resolve(st.d, nameKey(n)) !== n ? n : nameKey(n));
+    const parts = [`${st.d.toLowerCase()}=${(hasWindow() ? names.map(encodeURIComponent) : names).join(",")}`];
+    if (hasWindow()) {
+      parts.push("from=" + st.start, "to=" + st.end, "metric=" + st.metric);
+      if (isSexed()) parts.push("sex=" + st.sex);
+      if (st.auto) parts.push("auto=1");
+      else if (!names.length) parts.push("manual=1");
+    }
     if (st.base === "w") parts.push("base=result");
     if (isD() && st.u === "player") parts.push("u=player");
     if (!st.rel) parts.push("rel=0");
@@ -228,7 +370,8 @@ details.read li { margin: 6px 0; }
   function series(p) {
     const born = st.x === "age" ? birthIdx(p) : 0;
     if (born === null) return [];
-    return p[st.base].c.map(([m, s, sd, lv, lsd, rel, f = 1]) => {
+    const curve = p[st.base].c;
+    return (hasWindow() ? curve.filter(q => q[0] >= st.start && q[0] <= st.end) : curve).map(([m, s, sd, lv, lsd, rel, f = 1]) => {
       const r = st.rel ? { y: rel, lo: rel - sd * f, hi: rel + sd * f, live: rel + (lv - s) * f } : { y: s, lo: s - sd, hi: s + sd, live: lv };
       return { m, i: mi(m), v: mi(m) - born, ...r };
     });
@@ -243,7 +386,7 @@ details.read li { margin: 6px 0; }
   // --- Chips, add box, settings ---
   function chips() {
     $("chips").innerHTML = st.picks.map((n) => `<span class="chip"><i style="background:${col(n)}"></i><a href="${playerUrl(st.d, n)}">${esc(label(n))}</a><button type="button" data-x="${esc(n)}" aria-label="${T("移除", "Remove")} ${esc(label(n))}">×</button></span>`).join("");
-    $("chips").querySelectorAll("button[data-x]").forEach((b) => b.onclick = () => { removePick(b.dataset.x); update(); });
+    $("chips").querySelectorAll("button[data-x]").forEach((b) => b.onclick = () => { st.auto = false; removePick(b.dataset.x); update(); });
     $("picksum").textContent = T(`已选 ${st.picks.length} ${isD() && st.u === "team" ? "对" : "人"}`, `${st.picks.length} selected`);
   }
   function addBox() {
@@ -261,7 +404,7 @@ details.read li { margin: 6px 0; }
         }
         list.innerHTML = hits.map((p, i) => `<li><a href="#" data-i="${i}"${i === at ? ' class="on"' : ""}><span>${esc(label(p.n))}${!EN && label(p.n) !== dn(p.n) ? ` <small>${esc(dn(p.n))}</small>` : ""}</span><small>${p.first.slice(0, 4)}–${p.last.slice(0, 4)}</small></a></li>`).join("");
       };
-      const pick = (p) => { if (p) { addPick(p.n); update(); } addBox(); };
+      const pick = (p) => { if (p) { st.auto = false; addPick(p.n); update(); } addBox(); };
       const findHere = (v) => {
         if (!isD() || st.u === "player") {
           const person = n => Site.profile(st.d,n) || n;
@@ -303,7 +446,7 @@ details.read li { margin: 6px 0; }
     const btns = (k, opts) => opts.map(([v, t], i) => `<button type="button" data-k="${k}" data-i="${i}" aria-pressed="${st[k] === v}">${t}</button>`).join("");
     // Event and basis (or pairs / players for doubles) sit above the chart, the rest folded away.
     // The live rating (dashed line) is one toggle up there too, so it is not lost in the fold.
-    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base", "live"].concat(isD() && st.u === "team" ? ["x"] : []);
+    const shown = ["d", isD() ? "u" : "base"], hidden = ["d", "u", "base", "live"].concat(hasWindow() || isD() && st.u === "team" ? ["x"] : []);
     $("vis").innerHTML = shown.map((k) => { const [, name, opts] = SETS.find((x) => x[0] === k); return `<div class="seg" role="group" aria-label="${name}">${btns(k, opts)}</div>`; }).join("") +
       `<div class="seg" role="group" aria-label="${T("实时评分", "Live rating")}"><button type="button" data-live="1" aria-pressed="${st.live}">${T("实时评分（虚线）", "Live rating (dashed)")}</button></div>`;
     $("vis").querySelector("[data-live]").onclick = () => { st.live = !st.live; update(); };
@@ -314,8 +457,8 @@ details.read li { margin: 6px 0; }
       if (k === "d" && v !== st.d) {
         st.d = v;
         if (isD()) { b.closest(".seg").setAttribute("aria-busy", "true"); await ensureDoubles(); if (st.u !== "player") st.x = "year"; st.base = "r"; }
-        setPicks(defaults());
-      } else if (k === "u" && v !== st.u) { st.u = v; if (v === "team") st.x = "year"; setPicks(defaults()); }
+        st.auto = true; setPicks(defaults());
+      } else if (k === "u" && v !== st.u) { st.u = v; if (v === "team") st.x = "year"; st.auto = true; setPicks(defaults()); }
       else st[k] = v;
       update();
     });
@@ -323,12 +466,13 @@ details.read li { margin: 6px 0; }
     if (st.band) on.push(T("不确定范围", "uncertainty"));
     if (st.live) on.push(T("实时评分", "live rating"));
     $("setsum").textContent = on.slice(2).join(" · ");
+    if (hasWindow()) on.push(rangeName());
     $("setsum").dataset.full = on.join(" · ");
-    const changed = Object.keys(DEF).filter((k) => k !== "u" && k !== "base").some((k) => st[k] !== DEF[k]);
+    const changed = hasWindow() || Object.keys(DEF).filter((k) => k !== "u" && k !== "base").some((k) => st[k] !== DEF[k]);
     $("reset").hidden = !changed;
     $("reset").textContent = T("改回默认", "Reset");
   }
-  $("reset").onclick = () => { Object.assign(st, { rel: DEF.rel, x: DEF.x, band: DEF.band, live: DEF.live }); update(); };
+  $("reset").onclick = () => { Object.assign(st, { rel: DEF.rel, x: DEF.x, band: DEF.band, live: DEF.live }); applyRange("", ""); };
 
   // --- Chart ---
   let geo = null;
@@ -353,15 +497,20 @@ details.read li { margin: 6px 0; }
       if (!age && x1 > LAST + 3) { x0 -= x1 - (LAST + 3); x1 = LAST + 3; }
       if (x0 < 0) x0 = 0;
     } else { x0 = age ? 16 * 12 : 0; x1 = age ? 36 * 12 : LAST; }
+    if (hasWindow()) {
+      x0 = mi(st.start); x1 = mi(st.end);
+      if (x0 === x1) { x0 -= .5; x1 += .5; }
+    }
     let lo = Math.min(...all.map((r) => (st.band ? r.lo : r.y))), hi = Math.max(...all.map((r) => (st.band ? r.hi : r.y)));
     if (st.live && all.length) { const span = hi - lo; lo = Math.min(lo, Math.max(Math.min(...all.map((r) => r.live)), lo - 0.2 * span)); hi = Math.max(hi, Math.min(Math.max(...all.map((r) => r.live)), hi + 0.2 * span)); }
     if (!all.length) { lo = st.rel ? -200 : 1600; hi = st.rel ? 300 : 2400; }
     const step = [50, 100, 200, 250, 500].find((s) => (hi - lo) / s <= (narrow ? 6 : 8)) || 500;
     lo = Math.floor(lo / step) * step; hi = Math.ceil(hi / step) * step;
+    if (hi === lo) { lo -= step; hi += step; }
     const pw = W - M.l - M.r, ph = H - M.t - M.b;
     const X = (v) => M.l + (v - x0) / (x1 - x0) * pw, Y = (v) => M.t + ph - (v - lo) / (hi - lo) * ph;
     const c = { line: cssv("--line"), zero: cssv("--zero"), bg: cssv("--bg"), ink: cssv("--ink"), muted: cssv("--muted") };
-    let s = `<defs><clipPath id="plot"><rect x="${M.l}" y="${M.t - 6}" width="${pw}" height="${ph + 12}"/></clipPath>
+    let s = `<defs><clipPath id="plot"><rect x="${M.l - 6}" y="${M.t - 6}" width="${pw + 12}" height="${ph + 12}"/></clipPath>
       <pattern id="wiki" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)"><line x1="0" y1="0" x2="0" y2="10" stroke="${c.line}" stroke-width="1"/></pattern>`;
     players.forEach((p) => { s += `<pattern id="h${st.slot[p.n]}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="${col(p.n)}" stroke-opacity="0.45" stroke-width="1.2"/></pattern>`; });
     s += `</defs>`;
@@ -375,7 +524,12 @@ details.read li { margin: 6px 0; }
       s += `<line x1="${M.l}" x2="${M.l + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="${zero ? c.zero : c.line}"${zero ? ' stroke-dasharray="3 3"' : ""}/><text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end">${st.rel ? signed(v) : v}</text>`;
     }
     const years = (x1 - x0) / 12, ys = [1, 2, 5, 10].find((k) => years / k <= pw / (narrow ? 44 : 64)) || 10;
-    for (let t = Math.ceil(x0 / 12 / ys) * ys * 12; t <= x1; t += ys * 12) {
+    if (hasWindow() && span() <= 24) {
+      const jump = Math.max(1, Math.ceil((span() - 1) / Math.max(1, Math.floor(pw / 70))));
+      for (let t = mi(st.start); t <= mi(st.end); t += jump) {
+        s += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${CurvePeriod.date(t)}</text>`;
+      }
+    } else for (let t = Math.ceil(x0 / 12 / ys) * ys * 12; t <= x1; t += ys * 12) {
       s += `<text x="${X(t)}" y="${H - 8}" text-anchor="middle">${age ? T(`${t / 12} 岁`, `${t / 12}`) : 1980 + t / 12}</text>`;
     }
     const undated = age ? players.filter((p) => !p.b).map((p) => label(p.n)) : [];
@@ -386,11 +540,12 @@ details.read li { margin: 6px 0; }
       s += `<polygon points="${g.map((q) => `${X(q.v).toFixed(1)},${Y(q.hi).toFixed(1)}`).concat(g.slice().reverse().map((q) => `${X(q.v).toFixed(1)},${Y(q.lo).toFixed(1)}`)).join(" ")}" fill="url(#h${st.slot[p.n]})"/>`;
     }));
     rows.forEach(([p, r]) => segments(r).forEach((g) => {
+      if (hasWindow() && g.length === 1) s += `<circle cx="${X(g[0].v)}" cy="${Y(g[0].y)}" r="3" fill="${col(p.n)}"/>`;
       if (st.live) s += `<polyline fill="none" stroke="${col(p.n)}" stroke-width="1.6" stroke-dasharray="5 3" points="${g.map((q) => `${X(q.v).toFixed(1)},${Y(q.live).toFixed(1)}`).join(" ")}"/>`;
       s += `<polyline fill="none" stroke="${col(p.n)}" stroke-width="2.4" stroke-linejoin="round" points="${g.map((q) => `${X(q.v).toFixed(1)},${Y(q.y).toFixed(1)}`).join(" ")}"/>`;
     }));
     rows.forEach(([p, r]) => {
-      const v = p[st.base], at = st.rel ? v.peakRelAt : v.peakAt, q = r.find((z) => z.m === at);
+      const v = p[st.base], at = st.rel ? v.peakRelAt : v.peakAt, q = hasWindow() ? r.reduce((max,z) => !max || z.y > max.y ? z : max, null) : r.find((z) => z.m === at);
       if (q) s += `<circle cx="${X(q.v)}" cy="${Y(q.y)}" r="4.5" fill="${c.bg}" stroke="${col(p.n)}" stroke-width="2.2"/>`;
     });
     s += `</g>`;
@@ -406,10 +561,20 @@ details.read li { margin: 6px 0; }
       // A name that would run past the right edge goes on the left of the line end, just above it.
       const w = [...t].reduce((a, ch) => a + (/[　-鿿]/.test(ch) ? 13 : 7.5), 0);
       const flip = X(e.v) + 10 + w > W - 2;
-      return { p, x: flip ? X(e.v) - 4 : X(e.v) + 8, y: Y(e.y) + (flip ? -12 : 4), t, flip };
+      let x = flip ? X(e.v) - 4 : X(e.v) + 8;
+      if (hasWindow() && flip) x = Math.min(W - 6, Math.max(x, w + M.l + 12));
+      return { p, x, y: Math.max(14, Y(e.y) + (flip ? -12 : 4)), t, flip };
     }).filter((l) => l.t).sort((a, b) => a.y - b.y);
     for (let k = 1; k < labs.length; k++) {
       for (let j = 0; j < k; j++) if (Math.abs(labs[k].x - labs[j].x) < 110 && labs[k].y - labs[j].y < 16) labs[k].y = labs[j].y + 16;
+    }
+    if (hasWindow()) {
+      for (let k = labs.length - 1; k >= 0; k--) {
+        labs[k].y = Math.min(labs[k].y, M.t + ph - 19);
+        for (let j = k + 1; j < labs.length; j++) {
+          if (Math.abs(labs[k].x - labs[j].x) < 110) labs[k].y = Math.min(labs[k].y, labs[j].y - 16);
+        }
+      }
     }
     labs.forEach((l) => {
       // A ring of background colour keeps a name readable where it crosses another line.
@@ -424,6 +589,14 @@ details.read li { margin: 6px 0; }
     svg.setAttribute("aria-label", T(`生涯曲线：${players.map((p) => label(p.n)).join("、")}`, `Career curves: ${players.map((p) => label(p.n)).join(", ")}`));
     svg.innerHTML = s;
     geo = { W, M, pw, x0, x1, X, Y, rows };
+    if (hasWindow()) {
+      const missing = rows.filter(([,r]) => !r.length).map(([p]) => label(p.n)).join(EN ? ", " : "、");
+      $("cap").textContent = (st.auto && all.length ? T("按「" + metrics[st.metric] + "」取前四，", "Top four by " + metrics[st.metric].toLowerCase() + ". ") : "") +
+        T("空心点标出区间内的最高分。", "Open circles mark peaks within the period.") +
+        (missing ? T(missing + "在区间内没有记录。"," No records for " + missing + ".") : "") +
+        (!all.length ? T("请换个区间或从榜单中选人。"," Try another period or pick from the rankings.") : "");
+      return;
+    }
     const names = players.map((p) => label(p.n));
     $("cap").textContent = T(`图 1　${names.join("、")}的生涯曲线。线末端是名字，点名字看球员页；空心点是各自的巅峰。`, `Figure 1. ${names.join(", ")}. Names sit at the line ends and open the player page; open dots mark each peak.`);
   }
@@ -439,13 +612,14 @@ details.read li { margin: 6px 0; }
     const hits = geo.rows.map(([p, r]) => {
       let q = null;
       for (const z of r) { if (z.v <= v + 0.5) q = z; else break; }
+      if (hasWindow() && span() > 1 && q && q.v !== Math.round(v)) return null;
       return q && v - q.v <= 12 ? { p, q } : null;
     }).filter(Boolean).sort((a, b) => b.q.y - a.q.y);
     if (!hits.length) return leave();
-    const cx = geo.X(st.x === "age" ? v : Math.round(v));
+    const cx = geo.X(st.x === "age" ? v : hasWindow() && span() === 1 ? mi(st.start) : Math.round(v));
     const cur = $("cur"); cur.setAttribute("x1", cx); cur.setAttribute("x2", cx); cur.setAttribute("visibility", "visible");
     $("dots").innerHTML = hits.map(({ p, q }) => `<circle cx="${geo.X(q.v)}" cy="${geo.Y(q.y)}" r="4" fill="${col(p.n)}" stroke="${cssv("--bg")}" stroke-width="1.5"/>`).join("");
-    const when = st.x === "age" ? T(`${Math.floor(v / 12)} 岁`, `Age ${Math.floor(v / 12)}`) : monthName(Math.round(v));
+    const when = hasWindow() && span() === 1 ? month(st.start) : st.x === "age" ? T(`${Math.floor(v / 12)} 岁`, `Age ${Math.floor(v / 12)}`) : monthName(Math.round(v));
     const win = (d) => `${Math.round(100 / (1 + 10 ** (-d / 400)))}%`;
     tip.innerHTML = `<div class="when">${when}${st.rel ? T(" · 比前 20 平均", " · vs. top-20 average") : ""}</div><div class="g">${hits.map(({ p, q }) =>
       `<span class="nm"><i style="background:${col(p.n)}"></i>${esc(label(p.n))}</span><b>${st.rel ? signed(q.y) : Math.round(q.y)}</b><small>${st.rel ? T(`胜率 ${win(q.y)}`, `win ${win(q.y)}`) : st.x === "age" ? month(q.m) : ""}</small>`).join("")}</div>`;
@@ -490,6 +664,7 @@ details.read li { margin: 6px 0; }
   }
 
   function board() {
+    if (hasWindow()) return periodBoard();
     const v = (p) => p[st.base];
     // Mixed-doubles players are ranked men and women apart, as the old doubles page did.
     const sexed = st.d === "XD" && st.u === "player";
@@ -527,6 +702,7 @@ details.read li { margin: 6px 0; }
     $("board").querySelectorAll("button[data-sex]").forEach((b) => b.onclick = () => { st.sex = b.dataset.sex; board(); });
     $("board").querySelectorAll("button[data-n]").forEach((b) => b.onclick = () => {
       const n = b.dataset.n, top = b.getBoundingClientRect().top;
+      st.auto = false;
       st.picks.includes(n) ? removePick(n) : addPick(n);
       update();
       const nb = $("board").querySelector(`button[data-n="${CSS.escape(n)}"]`);
@@ -571,7 +747,7 @@ details.read li { margin: 6px 0; }
     wireBoard();
   }
 
-  function update() { addBox(); const open = $("read").open; writeHash(); chips(); settings(); draw(); board(); readNotes(); $("read").open = open; }
+  function update() { leave(); refreshPeriod(); timeControls(); addBox(); const open = $("read").open; writeHash(); chips(); settings(); draw(); board(); readNotes(); $("read").open = open; }
   const startAdding = new URLSearchParams(location.hash.slice(1)).has("add");
   await readHash();
   if (matchMedia("(max-width: 760px)").matches) $("picks").open = false;

@@ -153,6 +153,7 @@
       $("now").innerHTML = board(recent,false,latest,bwf);
       $("best").innerHTML = board(all,true,latest,bwf);
       $("doors").innerHTML = `<a href="players.html?d=${d}">${T("查看全部"+shortDisc(d)+"球员","Browse all "+Site.discName(d).toLowerCase()+" players")} →</a>` +
+        `<a href="curves.html#${d.toLowerCase()}=&cycle=latest${basis==="w"&&!doubles()?"&base=result":""}">${T("奥运周期与区间实力榜","Olympic cycles & period rankings")} →</a>` +
         (bwf ? `<span>${T("BWF 排名仅列前 20，更新于 ","BWF top 20 as of ")}${doubles() && bwf.doublesAsOf || bwf.asOf}</span>` : "");
       $("status").textContent = "";
       if (id === 1 && location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
