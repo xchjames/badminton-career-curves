@@ -13,6 +13,7 @@
 })();
 </script>
 <link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="career-stages.css?v=1">
 <style>
 .crumb { font-size: 13px; color: var(--muted); margin-top: 30px; }
 .crumb a { color: var(--cork); font-weight: 800; letter-spacing: 0.12em; }
@@ -80,7 +81,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   .head h1 { font-size: 34px; }
   .head h1 small { display: block; margin: 4px 0 0; font-size: 15px; }
   .sum { font-size: 15px; }
-  .acts .btn { flex: 1; justify-content: center; }
+  .acts .btn { flex: 1; justify-content: center; padding-inline: 6px; }
   .grid { grid-template-columns: 1fr; gap: 16px; }
   .stats .list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
   .st b { font-size: 24px; }
@@ -120,6 +121,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
 <script src="site.js?v=profiles1"></script>
 <script src="projection.js"></script>
 <script src="profile.js"></script>
+<script src="career-stages.js?v=1"></script>
 <script>
 (async function () {
   const { T, esc, dn, label, discName, month, signed, playerUrl } = Site;
@@ -296,6 +298,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
         </div></details>
         <div class="cwrap" id="cwrap"><svg class="chart" id="chart" role="img"></svg><div class="tip" id="ctip" hidden></div></div>
         <p class="fig" id="cap"></p>
+        ${DBL ? "" : `<a id="stage-jump" hidden href="#stages">${T("查看生涯分段", "Explore career stages")} ↓</a>`}
       </section>
       <aside class="stats"><h2>${T("生涯", "CAREER")}</h2><div class="list">
         ${peakStats(v).join("")}
@@ -305,6 +308,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     </div>
     ${DBL ? `<section class="more"><h2>${TEAM ? T("两名队员", "THE TWO PLAYERS") : T("搭档", "PARTNERS")}</h2><div class="rivals" id="mates"></div>
       <p class="fig">${TEAM ? T("点名字看各自的个人曲线。", "Open either player's own curve.") : T("一起打过的场数，点名字看这对组合的曲线。", "Matches played together; open a pair's own curve.")}</p></section>` : ""}
+    ${DBL ? "" : '<section id="stages" hidden class="more" tabindex="-1" aria-labelledby="stages-title"></section>'}
     <section class="more proj" id="proj"></section>
     <section class="more"><h2>${T("同时代的对手", "RIVALS OF THE SAME ERA")}</h2><div class="rivals" id="rivals"></div>
       <p class="fig">${TEAM ? T("巅峰在前后 3 年内的组合，按巅峰高低排。", "Pairs who peaked within three years of this one, by peak.") : T("巅峰在前后 3 年内的球员，按巅峰高低排。", "Players who peaked within three years of this one, by peak.")}</p></section>`;
@@ -656,6 +660,9 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     };
   }
   renderProj();
+  if (!DBL && window.CareerStages) {
+    CareerStages.mount(d, n, signal);
+  }
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => { draw(); drawAge(); },{signal});
   let lastW = 0, lastA = 0;
   const chartObserver=new ResizeObserver(() => { if(signal.aborted)return; const w = document.getElementById("chart").parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; draw(); } });
