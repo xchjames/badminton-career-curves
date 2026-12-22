@@ -23,13 +23,22 @@
   const load = (name) => (cache[name] = cache[name] || fetch(url(name)).then((r) => {
     if (!r.ok) throw new Error(`${name}: ${r.status}`);
     return r.json();
-  }));
+  }).catch((e) => { delete cache[name]; throw e; }));
+
+  // The sources mix ISO, Olympic and older codes, so one country could appear twice
+  // (DEN and DNK). Every page shows, and the simulator's home setting compares, one code.
+  const NATIONS = { DNK: "DEN", IDN: "INA", MYS: "MAS", DEU: "GER", NLD: "NED", CHE: "SUI", SWI: "SUI", BGR: "BUL", GRC: "GRE", HRV: "CRO", IRE: "IRL", IRN: "IRI",
+    LIT: "LTU", LVA: "LAT", LKA: "SRI", MACAO: "MAC", MMR: "MYA", MUS: "MRI", NGA: "NGR", NPL: "NEP", PHL: "PHI", PRT: "POR", ROM: "ROU", SVN: "SLO", SLK: "SVK", SIN: "SGP",
+    TTO: "TRI", VNM: "VIE", ZAF: "RSA", ZMB: "ZAM", ARE: "UAE", BGD: "BAN", GTM: "GUA", KHM: "CAM", MNG: "MGL", IMN: "IOM" };
+  const nation = (c) => NATIONS[c] || c || "";
 
   let index = null, zhNames = {};
   const profiles = new Map();
   const profile = (d, n) => profiles.get(d + ":" + n);
   const ready = Promise.all([load("players-index.json"), load("names-zh.json").catch(() => ({})),
     load("profiles.json"), load("doubles-index.json")]).then(([rows, zh, people, doubles]) => {
+    for (const p of rows) p.c = nation(p.c);
+    for (const p of people) if (p.country) p.country = nation(p.country);
     index = rows;
     zhNames = zh;
     dindex = doubles;
@@ -49,25 +58,55 @@
   const label = (n) => (n.includes(" / ") ? n.split(" / ").map(label).join(" / ") : EN ? dn(n) : zhOf(n) || dn(n));
   const DOUBLES = new Set(["MD", "WD", "XD"]);
 
-  // Search uses the small indexes. Doubles pages load the
-  // full file, with pairs and players given the same shape as a singles entry (r and w
-  // are the same curve, as doubles have one rating).
+  // Search uses the small indexes. Doubles pairs and players get the same shape as a
+  // singles entry (r and w are the same curve, as doubles have one rating).
   let dindex = null;
   const loadDoublesIndex = () => ready.then(() => dindex);
-  let dfull = null;
-  const loadDoubles = () => (dfull = dfull || load("doubles-data.json").then((raw) => {
-    const norm = (x, team) => {
-      const v = { peak: x.peak, peakAt: x.peakAt, peakRel: x.peakRel, peakRelAt: x.peakRelAt, best2Rel: x.best2Rel, best2Span: x.best2Span, top10: x.top10 || "", c: x.c };
-      return { d: x.d, n: x.n, b: x.b || "", gap: x.gap, m: x.m, first: x.first.slice(0, 7), last: x.last.slice(0, 7), sex: x.sex, team, members: x.p, partners: x.partners || [], r: v, w: v };
-    };
-    return { players: raw.players.map((x) => norm(x, false)), teams: raw.teams.map((x) => norm(x, true)), pairs: raw.pairs || [], asOf: raw.asOf };
-  }));
+  const norm = (x, team) => {
+    const v = { peak: x.peak, peakAt: x.peakAt, peakRel: x.peakRel, peakRelAt: x.peakRelAt, best2Rel: x.best2Rel, best2Span: x.best2Span, top10: x.top10 || "", c: x.c };
+    return { d: x.d, n: x.n, b: x.b || "", gap: x.gap, m: x.m, first: x.first.slice(0, 7), last: x.last.slice(0, 7), sex: x.sex, team, members: x.p, partners: x.partners || [], r: v, w: v };
+  };
+
+  // Curves, split by build-shards.py so a page downloads only what it draws. list() is
+  // everyone in one event with every summary number but only the curve's latest month;
+  // full() is one entry with its whole curve; whole() is list() with whole curves.
+  // team: true for pairs, false for doubles players; singles ignore it.
+  const SHARDS = 16;
+  const bucket = (n) => {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < n.length; i++) h = Math.imul(h ^ n.charCodeAt(i), 0x01000193) >>> 0;
+    return h % SHARDS;
+  };
+  const group = (d, team) => (DOUBLES.has(d) ? `${d}-${team ? "team" : "player"}` : d);
+  const shaped = {};
+  const part = (path, d, team) => (shaped[path] = shaped[path] || load(path).then((rows) => (DOUBLES.has(d) ? rows.map((x) => norm(x, team)) : rows))
+    .catch((e) => { delete shaped[path]; throw e; }));
+  const list = (d, team = false) => part(`data/${group(d, team)}.json`, d, team);
+  const shard = (d, team, k) => part(`data/${group(d, team)}/${k}.json`, d, team);
+  const full = (d, n) => shard(d, n.includes(" / "), bucket(n)).then((rows) => rows.find((x) => x.n === n));
+  const whole = (d, team = false) => Promise.all(Array.from({ length: SHARDS }, (_, k) => shard(d, team, k))).then((all) => all.flat());
+  // The middle half of the ranks a score had in the rally era: [better, worse], or null.
+  const ranks = () => load("data/ranks.json");
+  const rankOf = (table, score) => {
+    if (!table) return null;
+    const i = Math.min(Math.max(Math.floor(score) - table.low, 0), table.best.length - 1);
+    return [table.best[i], table.worst[i]];
+  };
   const playerUrl = (d, n) => url(`player.html?p=${encodeURIComponent(`${d}:${n}`)}`);
 
   // Month "2019-08" -> "2019 年 8 月" / "Aug 2019".
   const MON = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const month = (s) => (EN ? `${MON[+s.slice(5, 7) - 1]} ${s.slice(0, 4)}` : `${s.slice(0, 4)} 年 ${+s.slice(5, 7)} 月`);
   const signed = (v) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v))}`;
+
+  // One rule for gaps in a curve: more than 12 months without a match breaks the line. A
+  // month alone between two breaks has no line, so charts mark it with a dot.
+  // at(row) gives the month as a running number.
+  const runs = (rows, at) => {
+    const out = [];
+    rows.forEach((r, k) => { if (!k || at(r) - at(rows[k - 1]) > 12) out.push([]); out.at(-1).push(r); });
+    return out;
+  };
 
   // Where this copy of the site lives, for the mark on charts and saved images.
   const home = () => {
@@ -129,6 +168,40 @@
     ["Huang Nanyan", ["黄南燕"]]
   ]);
   const matchesAlias = (n,q) => Boolean(q) && searchAliases.get(n)?.some(a=>key(a).includes(q));
+  // Slips of the keyboard between two spellings: letters added, dropped, changed or swapped
+  // with a neighbour. Stops counting past `max`.
+  function slips(a, b, max) {
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let two = null, one = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const now = [i];
+      for (let j = 1; j <= b.length; j++) {
+        now[j] = Math.min(one[j] + 1, now[j - 1] + 1, one[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) now[j] = Math.min(now[j], two[j - 2] + 1);
+      }
+      if (Math.min(...now) > max) return max + 1;
+      two = one; one = now;
+    }
+    return one[b.length];
+  }
+  // How far a name is from a misspelt query, or Infinity. Chinese: one wrong character in
+  // three or more. Letters: every word of the query within one slip of a word of the name,
+  // two for words of eight letters or more; or the whole name written as one word.
+  function nearness(q, words, p) {
+    if (/\p{Script=Han}/u.test(q)) {
+      const zh = p.zh || zhOf(p.n);
+      return zh && q.length >= 3 && slips(q, zh, 1) === 1 ? 1 : Infinity;
+    }
+    const parts = p.n.split(/[\s-]+/).map(key).filter(Boolean), room = (w) => (w.length >= 8 ? 2 : w.length >= 3 ? 1 : 0);
+    let sum = 0;
+    for (const w of words) {
+      const best = Math.min(...parts.map((x) => (x[0] === w[0] || w.length > 3 ? slips(w, x, room(w)) : Infinity)));
+      if (best > room(w)) { sum = Infinity; break; }
+      sum += best;
+    }
+    const joined = words.join("");
+    return Math.min(sum, joined.length >= 5 && slips(joined, key(p.n), room(joined)) <= room(joined) ? room(joined) : Infinity);
+  }
   function find(q, limit = 8, group = true) {
     const k = key(q);
     if (!k || !index) return [];
@@ -138,6 +211,10 @@
       const en = key(p.n), zh = p.zh || zhOf(p.n);
       const score = en === k || zh === q.trim() || matchesAlias(p.n,k) ? 0 : en.startsWith(k) || zh.startsWith(q.trim()) ? 1 : en.includes(k) || (zh && zh.includes(q.trim())) ? 2 : words.length > 1 && words.every(w=>p.n.split(/[\s-]+/).some(part=>key(part)===w)) ? 3 : -1;
       if (score >= 0) hits.push([score, -p.peak, p]);
+    }
+    if (!hits.length) for (const p of dindex ? index.concat(dindex) : index) {
+      const far = nearness(q.trim(), words, p);
+      if (far < Infinity) hits.push([far, -p.peak, p]);
     }
     hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
     const seen = new Set(), out = [];
@@ -323,7 +400,7 @@
     if (r.bottom < 0 || r.top > innerHeight) helpHide(); else helpShow(qOn);
   }, { passive: true, capture: true });
 
-  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, DOUBLES, loadDoubles, loadDoublesIndex, playerUrl, month, signed, home, header, footer, copyLink, saveChart, help, helpHide });
+  Object.assign(site, { url, LINKS, wireSearch, EN, T, esc, dn, label, zhOf, discName, load, ready, find, nation, DOUBLES, list, full, whole, ranks, rankOf, loadDoublesIndex, playerUrl, month, signed, runs, home, header, footer, copyLink, saveChart, help, helpHide });
   Object.defineProperty(site, "index", { get: () => index });
   window.Site = site;
 })();

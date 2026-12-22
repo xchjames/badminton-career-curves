@@ -38,13 +38,23 @@
   // Still playing: a match in the last 6 months.
   const activeLast = (pts, LAST) => pts.length && LAST - pts[pts.length - 1].i <= 6;
 
-  // The typical path from month t, as in the fit, from what was known that month only:
-  // level Lf = the mean live level over month t and the 3 before, trend = Lf minus the mean
-  // live level 6 to 12 months before (capped). The smoothed curve also uses later matches,
-  // so it is only where the drawing starts (L). For each horizon k, Lf plus the fitted change
-  // at that whole age (pooled with the nearest age that had enough cases, as in the fit) and
-  // the spread of players at that level. q = the 10th, 25th, 50th, 75th and 90th percentiles;
-  // qs = all of them (5th to 95th), for the chance of being at the era top 20's level.
+  // build-age.py uses month precision for age. The chart still locates birthdays
+  // by day. Calendar effects stop where each horizon has observable outcomes.
+  function fittedValue(model, t, age, level, trend, played) {
+    const c = model.coef;
+    const a = Math.min(36, Math.max(17, age));
+    const i = Math.floor(a) - 17, part = a - 17 - i;
+    const v = Math.min(level, model.cap) / 100;
+    const y = Math.min(t + 1980 * 12, model.stop) / 12;
+    const z = Math.min(1, Math.max(-1, (a - 25) / 6));
+    const time = Math.min(1, Math.max(-1, (y - 2006) / 20));
+    const era = Math.min(.5, Math.max(-.5, (y - 2006) / 2));
+    return c[i] * (1 - part) + c[Math.min(19, i + 1)] * part +
+      c[20] * v + c[21] * Math.max(v, 0) + (trend === null ? c[23] : c[22] * trend / 100) +
+      c[24] * (played - 6) / 6 + time * (c[25] + z * c[26]) + era * (c[27] + z * c[28]);
+  }
+
+  // Level is conditional on a later match. Activity is a separate probability.
   function projection(PROJ, p, basis, pts, t, LAST) {
     if (!PROJ || !PROJ[p.d] || birthIndex(p) === null) return null;
     const prev = pts.filter((r) => r.i <= t).pop();
@@ -66,18 +76,32 @@
     if (whole < PROJ.ageLo || whole > PROJ.ageHi) { out.old = true; return out; }
     const band = PROJ.bands.filter((b) => Lf >= b).length;
     const qi = [0.1, 0.25, 0.5, 0.75, 0.9].map((x) => PROJ.quantiles.findIndex((y) => Math.abs(y - x) < 1e-6));
+    const played = pts.filter((r) => r.i > t - 12 && r.i <= t).length;
+    const age = (t - Math.floor(birthIndex(p))) / 12;
     PROJ[p.d][basis].forEach((m, k) => {
       if (a0 + k + 1 > PROJ.ageHi + 0.5) return;
-      const slot = m.ages.reduce((b, x) => (Math.abs(x - whole) < Math.abs(b - whole) ? x : b), m.ages[0]);
-      if (slot !== whole && (whole > m.ages[m.ages.length - 1] || whole < m.ages[0])) out.pooled = true;
-      const Lc = Math.min(Lf, m.cap === undefined ? 1e9 : m.cap);
-      if (Lc < Lf) out.capped = true;
-      const mean = Lf + m.age[m.ages.indexOf(slot)] + (m.level * Lc) / 100 + (m.top * Math.max(Lc, 0)) / 100 +
-        (trend === null ? m.noTrend || 0 : ((m.trend || 0) * trend) / 100);
-      const qs = m.q[band].map((x) => mean + x);
+      let mean, active = null;
+      if (m.path) {
+        const path = m.path;
+        if (path.sparse.includes(Math.round(age))) out.pooled = true;
+        if (Lf > path.cap) out.capped = true;
+        mean = Lf + fittedValue(path, t, age, Lf, trend, played);
+        if (path.active && !out.early) {
+          active = 1 / (1 + Math.exp(-fittedValue(path.active, t, age, Lf, trend, played)));
+        }
+      } else {
+        // Backward compatibility with a previous data snapshot.
+        const slot = m.ages.reduce((b, x) => Math.abs(x - whole) < Math.abs(b - whole) ? x : b, m.ages[0]);
+        if (slot !== whole) out.pooled = true;
+        const Lc = Math.min(Lf, m.cap ?? 1e9);
+        if (Lc < Lf) out.capped = true;
+        mean = Lf + m.age[m.ages.indexOf(slot)] + m.level * Lc / 100 + m.top * Math.max(Lc, 0) / 100 +
+          (trend === null ? m.noTrend || 0 : (m.trend || 0) * trend / 100);
+      }
+      const qs = (m.path || m).q[band].map((x) => mean + x);
       const tk = t + 12 * (k + 1), pv = pts.filter((r) => r.i <= tk).pop();
-      const act = pv && tk - pv.i <= 9 ? pv.y : null;
-      out.rows.push({ k: k + 1, a: a0 + k + 1, mean, qs, q: qi.map((i) => qs[i]), chance: chanceTop(PROJ, qs), act, future: tk > LAST, gone: tk > pts[pts.length - 1].i });
+      const act = tk <= LAST && pv && tk - pv.i <= 9 ? pv.y : null;
+      out.rows.push({ k: k + 1, a: a0 + k + 1, mean, active, qs, q: qi.map((i) => qs[i]), chance: chanceTop(PROJ, qs), act, future: tk > LAST, gone: tk > pts[pts.length - 1].i });
     });
     return out;
   }
@@ -130,40 +154,5 @@
     return { away, low, L, back: back ? back.i - at : null, best: upto.length ? Math.max(...upto.map((r) => r.y)) : null, next: next1, fine: low.y >= L - 10 };
   }
 
-  // The rank a score would hold. For every month from 2008-09 (after the era-factor
-  // transition), active players (a match within a year either side; value carried forward
-  // at most 12 months) are ranked by era-corrected score; a score's rank is the middle half
-  // (25th-75th percentile) of the months' ranks.
-  const rankCache = {};
-  function rankMonths(career, d, basis, LAST) {
-    const key = d + basis;
-    if (rankCache[key]) return rankCache[key];
-    const from = mi("2008-09"), out = [];
-    const ps = career.filter((p) => p.d === d).map((p) => p[basis].c.map((r) => [mi(r[0]), r[5]]));
-    for (let m = from; m <= LAST; m++) {
-      const vals = [];
-      for (const rows of ps) {
-        let v = null, near = false;
-        for (const [i, x] of rows) {
-          if (i > m + 12) break;
-          if (i >= m - 12) near = true;
-          if (i <= m && m - i <= 12) v = x;
-        }
-        if (near && v !== null) vals.push(v);
-      }
-      if (vals.length >= 30) out.push(vals.sort((a, b) => a - b));
-    }
-    return (rankCache[key] = out);
-  }
-  function rankSpan(career, d, basis, LAST, score) {
-    const pct = (a, q) => a[Math.round(q * (a.length - 1))];
-    const h = rankMonths(career, d, basis, LAST).map((vals) => {
-      let lo = 0, hi = vals.length;
-      while (lo < hi) { const m = (lo + hi) >> 1; if (vals[m] > score) hi = m; else lo = m + 1; }
-      return 1 + vals.length - lo;
-    }).sort((a, b) => a - b);
-    return h.length ? [pct(h, 0.25), pct(h, 0.75)] : null;
-  }
-
-  window.Proj = { mi, ym, birthIndex, points, projection, readAt, anchors, defaultAnchor, recovery, rankSpan, activeLast };
+  window.Proj = { mi, ym, birthIndex, points, projection, readAt, anchors, defaultAnchor, recovery, activeLast };
 })();

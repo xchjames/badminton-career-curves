@@ -23,8 +23,6 @@ header#top.bar { height: auto; background: none; border-radius: 0; overflow: vis
 main .bar { border-bottom: 0; }
 /* The simulator pads every .wrap above its bottom button on phones; only its main needs it. */
 #top .wrap { padding-bottom: 0; }
-/* The page is in Chinese only, so the top bar's language switch is left out. */
-.langbtn { display: none; }
 main.wrap { padding-top: 26px; padding-bottom: 40px; gap: 18px; }
 main.wrap > header { padding-bottom: 14px; border-bottom: 3px double var(--thread); }
 main.wrap h1 { font-size: 40px; font-weight: 800; letter-spacing: 0; }

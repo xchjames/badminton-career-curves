@@ -12,7 +12,7 @@
   document.documentElement.lang = l === "en" ? "en" : "zh-CN";
 })();
 </script>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=split1">
 <link rel="stylesheet" href="career-stages.css?v=1">
 <style>
 .crumb { font-size: 13px; color: var(--muted); margin-top: 30px; }
@@ -59,6 +59,7 @@
 .facts { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 8px 14px; font-size: 15px; }
 .facts dt { color: var(--muted); white-space: nowrap; }
 .facts dd { margin: 0; }
+.facts .follow { display: inline-block; white-space: nowrap; }
 .rk { white-space: nowrap; }
 .facts b { color: var(--thread); }
 .rk { color: var(--muted); font-size: 13px; }
@@ -118,8 +119,8 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
 <main class="wrap" id="main"><p class="msg muted">…</p></main>
 <footer id="foot"></footer>
 <script src="site-config.js"></script>
-<script src="site.js?v=profiles1"></script>
-<script src="projection.js"></script>
+<script src="site.js?v=split1"></script>
+<script src="projection.js?v=split1"></script>
 <script src="profile.js"></script>
 <script src="career-stages.js?v=1"></script>
 <script>
@@ -169,17 +170,14 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   const id = params.get("p") || "";
   if (!id) { location.replace("players.html"); return; }
   const d = id.slice(0, 2), n = id.slice(3);
-  // Doubles: a player, or a pair written "A / B"; both come from doubles-data.json.
+  // Doubles: a player, or a pair written "A / B"; the lists and curves come from data/.
   const DBL = Site.DOUBLES.has(d), TEAM = DBL && n.includes(" / ");
   try { await Site.ready; } catch { if(!signal.aborted) main.textContent=T("球员名录加载失败，请刷新重试。","Player directory unavailable. Please reload."); return; }
   if(signal.aborted)return;
   const person = !TEAM && Site.profile(d,n);
   if (person && params.get("view")==="all") {
     try {
-      const entries = await Promise.all(person.events.map(async ([event,player]) => {
-        const pool=Site.DOUBLES.has(event)?(await Site.loadDoubles()).players:await Site.load("career-data.json");
-        return pool.find(q=>q.d===event && q.n===player);
-      }));
+      const entries = await Promise.all(person.events.map(([event,player]) => Site.full(event,player)));
       if(signal.aborted)return;
       if(entries.every(Boolean)){
         Profile.overview(main,person,entries,signal);
@@ -194,12 +192,13 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
   }
   const opt = { base: !DBL && params.get("base") === "w" ? "w" : "r", raw: params.get("raw") === "1", band: params.get("band") !== "0", live: params.get("live") === "1" };
 
-  let career, index, PROJ, dbl = null;
+  let career, index, PROJ, p, asOf, RANKS, dbl = null;
   try {
-    [career, index, PROJ] = await Promise.all([DBL ? Site.loadDoubles().then((x) => { dbl = x; return TEAM ? x.teams : x.players; }) : Site.load("career-data.json"), Site.ready, Site.load(DBL ? "doubles-projection.json" : "career-projection.json").catch(() => null)]);
+    const players = Site.list(d), teams = DBL ? Site.list(d, true) : null;
+    [career, index, p, asOf, RANKS, dbl, PROJ] = await Promise.all([TEAM ? teams : players, Site.ready, Site.full(d, n), Site.load("data/meta.json").then((m) => m.asOf), Site.ranks().catch(() => null),
+      DBL && Promise.all([players, teams]).then(([players, teams]) => ({ players, teams })), Site.load(DBL ? "doubles-projection.json?v=age2" : "career-projection.json?v=age2").catch(() => null)]);
   } catch (e) { if(!signal.aborted) main.innerHTML = `<p class="msg">${T("数据没有载入，请刷新再试。", "The data did not load. Please reload.")}</p>`; return; }
   if(signal.aborted)return;
-  const p = career.find((x) => x.d === d && x.n === n);
   if (!p) {
     main.innerHTML = `<p class="msg">${T("没有找到这名球员。可以在右上角搜一下中文名或英文名。", "No player by that name. Try the search box above.")}</p>`;
     return;
@@ -221,7 +220,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     : index.filter((x) => x.d === d)).sort((a, b) => b.peak - a.peak);
   const rank = same.findIndex((x) => x.n === n) + 1;
   const tops = (p.r.top10 || "").split(" ").filter((t) => t && t.slice(0, 4) >= "1980").map((t) => [+t.slice(0, 4), +t.slice(5)]);
-  const latest = DBL ? dbl.asOf.slice(0, 7) : index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
+  const latest = DBL ? asOf.slice(0, 7) : index.reduce((m, x) => (x.nowAt > m ? x.nowAt : m), "");
   const gone = (+latest.slice(0, 4) * 12 + +latest.slice(5)) - (+p.last.slice(0, 4) * 12 + +p.last.slice(5)) >= 6;
   // Among active players or pairs (a match in the last 12 months), where the latest month's
   // score ranks; and the BWF world ranking top 20 (import-bwf-ranking.py) as a reference.
@@ -362,9 +361,11 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     }
     const span = x1 - x0, ys = W < 600 ? (span > 16 ? 5 : span > 8 ? 2 : 1) : (span > 24 ? 5 : span > 10 ? 2 : 1);
     for (let y = Math.ceil(x0 / ys) * ys; y <= x1; y += ys) s += `<text x="${X(y)}" y="${H - 8}" text-anchor="middle">${y}</text>`;
-    if (opt.band) {
-      const up = series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) + r[2]).toFixed(1)}`);
-      const dn2 = series.slice().reverse().map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) - r[2]).toFixed(1)}`);
+    const runs = Site.runs(series, (r) => Proj.mi(r[0]));
+    const line = (g, f) => g.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(f(r)).toFixed(1)}`).join(" ");
+    if (opt.band) for (const g of runs) {
+      const up = g.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) + r[2]).toFixed(1)}`);
+      const dn2 = g.slice().reverse().map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r) - r[2]).toFixed(1)}`);
       s += `<polygon points="${up.concat(dn2).join(" ")}" fill="url(#hatch)"/>`;
     }
     const injs = ((PROJ && PROJ.injuries) || []).filter((j) => j.d === d && j.n === n).sort((a, b) => (a.at < b.at ? -1 : 1));
@@ -374,8 +375,9 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     }
     // Along the foot of the plot, clear of the peak label; on a phone only the month fits.
     s += injLabels(injs.map((j) => ({ x: X(ym(j.at)), text: W < 600 ? month(j.at) : T(j.zh, j.en).split(/[，,;；（(]/)[0] })), L + w, TOP + h - 22, col("--cork"), -1);
-    if (opt.live) s += `<polyline clip-path="url(#plotclip)" fill="none" stroke="${col("--thread")}" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round" points="${series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(live(r)).toFixed(1)}`).join(" ")}"/>`;
-    s += `<polyline fill="none" stroke="${col("--thread")}" stroke-width="3" stroke-linejoin="round" points="${series.map((r) => `${X(ym(r[0])).toFixed(1)},${Y(val(r)).toFixed(1)}`).join(" ")}"/>`;
+    if (opt.live) for (const g of runs) s += `<polyline clip-path="url(#plotclip)" fill="none" stroke="${col("--thread")}" stroke-width="1.6" stroke-dasharray="5 3" stroke-linejoin="round" points="${line(g, live)}"/>`;
+    for (const g of runs) s += g.length > 1 ? `<polyline fill="none" stroke="${col("--thread")}" stroke-width="3" stroke-linejoin="round" points="${line(g, val)}"/>`
+      : `<circle cx="${X(ym(g[0][0])).toFixed(1)}" cy="${Y(val(g[0])).toFixed(1)}" r="3" fill="${col("--thread")}"/>`;
     const pk = opt.raw ? [v.peakAt, v.peak] : [v.peakRelAt, v.peakRel];
     const pkRow = series.find((r) => r[0] === pk[0]);
     if (pkRow) {
@@ -436,7 +438,7 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     svg.addEventListener("pointerleave", hide);
   })();
   const rankRange = (val) => {
-    const r = Proj.rankSpan(DBL && !TEAM && d === "XD" ? career.filter((x) => x.sex === p.sex) : career, d, opt.base, LAST, val);
+    const r = Site.rankOf(RANKS && RANKS.ranks[DBL ? `${d}-${TEAM ? "team" : "player" + (d === "XD" ? p.sex : "")}` : `${d}-${opt.base}`], val);
     if (!r) return null;
     const [b, w] = r;
     if (b > 50) return T("50 名以外", "outside top 50");
@@ -494,26 +496,26 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
         : r.act > r.q[3] ? T(`比四分之三的${WHO}高`, "higher than three in four") : T("在中间那一半里", "inside the middle half");
       out.push([T("实际", "Actual"), lvRank(r.act) + sep + where]);
     }
-    // Pairs: how many pairs at this level still played together k years on.
-    const tog = TEAM && PROJ[d].together;
-    if (tog) {
-      const band = PROJ.bands.filter((b) => pr.Lf >= b).length;
-      const share = (k) => tog[k - 1] && tog[k - 1].band[band] !== null ? Math.round(tog[k - 1].band[band] * 100) : null;
-      const ks = [1, 3, 5].filter((k) => k <= tog.length && share(k) !== null);
-      if (ks.length) out.push([T("还在一起", "Still together"), T("同水平的组合，", "Pairs at this level: ") + ks.map((k) => T(`${k} 年后约 ${share(k)}%`, `${share(k)}% after ${k} year${k > 1 ? "s" : ""}`)).join(T("，", ", ")) + T(" 还在一起打", "")]);
+    const follow = rows.filter((x) => x.active != null && [1, 3, 5].includes(x.k));
+    if (follow.length) {
+      const hint = TEAM
+        ? T("到目标月份或此前 9 个月内，两人还有同一项目的搭档记录。换搭档后，个人仍可继续参赛。", "The pair played this event together in the target month or the nine months before it. Each player can also compete with other partners.")
+        : T("到目标月份或此前 9 个月内，这个项目仍有比赛记录的估计概率。缺赛也可能源于伤病、转项或数据缺失。", "Estimated chance of a match in this event in the target month or the nine months before it. Gaps can reflect injury, a change of event or missing records.");
+      out.push([TEAM ? T("仍搭档", "Still together") : T("仍参赛", "Still playing"),
+        follow.map((x) => `<span class="follow">${T(x.k + " 年后 " + chanceText(x.active), chanceText(x.active) + " in " + x.k + (x.k === 1 ? " year" : " years"))}</span>`).join(sep) + Site.help(hint)]);
     }
     const ahead = pr.ahead ? rows.filter((x) => x.future) : [];
     if (ahead.length >= 2) {
       const top = ahead.reduce((b, x) => (x.mean > b.mean ? x : b), ahead[0]);
       const bestC = ahead.reduce((b, x) => (x.chance > b.chance ? x : b), ahead[0]);
-      out.push([T("往后", "Ahead"), (top.mean > pr.L + 5
+      out.push([T("若继续打", "If playing"), (top.mean > pr.L + 5
         ? T(`最高在 ${Math.floor(top.a)} 岁左右，约 `, `high point around age ${Math.floor(top.a)}, about `) + lvRank(top.mean)
         : T("大致持平或往下走", "holds or goes down from here")) + sep +
         (bestC.chance < 0.05 ? T("到前 20 水平的机会不到 5%", "chance of top-20 level under 5%")
           : T(`到前 20 水平的机会最大是 ${chanceText(bestC.chance)}（${Math.floor(bestC.a)} 岁）`, `best chance of top-20 level: ${chanceText(bestC.chance)} (age ${Math.floor(bestC.a)})`))]);
     }
     const notes = [];
-    if (pr.pooled) notes.push(T("这个年龄的样本少，和相邻年龄合在一起算。", "Few players at this age, so it is pooled with the nearest age."));
+    if (pr.pooled) notes.push(T("部分年份的同龄样本较少，估计也参考了相邻年龄。", "Some years have few observations at this age. Estimates also draw on nearby ages."));
     if (pr.early && TEAM) notes.push(T("两人搭档还不到两年，拟合只用了搭档满两年以后的数据，只能参考。", "Less than two years together; the fit only uses pairs past their first two years, so take this loosely."));
     else if (pr.early) notes.push(T("出道还不到两年，评分还在稳定，拟合也没用出道头两年的数据，只能参考。", "Less than two years into the career: the rating is still settling and the fit leaves out the first two years, so take this loosely."));
     if (pr.capped) notes.push(T("水平比数据里几乎所有人都高，往后按数据里最高的那批人算，可能偏乐观。", "Above almost everyone in the data, so further out it is treated like the highest players there; may be on the hopeful side."));
@@ -541,19 +543,20 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
     const tg = PS.target !== null ? Proj.readAt(PROJ, pr, PS.target) : null;
     if (!tg) PS.target = null;
     const inj = PS.anchor && PS.anchor.inj;
+    const hasActivity = pr && pr.rows.some((r) => r.active != null);
     const custom = PS.anchor && PS.anchor.custom;
     box.innerHTML = head + `<p class="intro">${TEAM
-      ? T(`平均年龄和水平都相近、后来还在一起打的组合，从选定的那个月起，一般怎么走。年龄取两人的平均${p.gap >= 0.5 ? `（这两人相差 ${Math.round(p.gap)} 岁）` : ""}。组合大多几年就拆，所以只看 ${PROJ[d].r.length} 年。可以换起点，也可以在图上点任意一个月。`,
-          `How pairs of the same mean age${p.gap >= 0.5 ? ` (the two are ${Math.round(p.gap)} years apart)` : ""} and level who stayed together usually went on from the chosen month; most pairs split within a few years, so this looks ${PROJ[d].r.length} years ahead. Change the starting point, or click any month on the chart.`)
-      : T("同年龄、同水平、后来还在打的球员，从选定的那个月起，一般怎么走。可以换起点，也可以在图上点任意一个月；还在打的球员，点图右边的空白处能看那个年龄。", "How players of the same age and level who kept playing usually went on from the chosen month. Change the starting point, or click any month on the chart; for a player still active, click the space to the right to read that age.")}</p>
+      ? T(`同期平均年龄、水平和近况相似、后来还在一起打的组合，从选定的那个月起，一般怎么走。年龄取两人的平均${p.gap >= 0.5 ? `（这两人相差 ${Math.round(p.gap)} 岁）` : ""}。搭档延续概率单独估计，最多看 ${PROJ[d].r.length} 年。可以换起点，也可以在图上点任意一个月。`,
+          `How pairs from that era of similar mean age${p.gap >= 0.5 ? ` (the two are ${Math.round(p.gap)} years apart)` : ""} and level who stayed together usually went on from the chosen month; the chance of staying together is estimated separately. This looks ${PROJ[d].r.length} years ahead. Change the starting point, or click any month on the chart.`)
+      : T("选一个起点，看看同期年龄、水平和近况相似的球员，继续打这个项目时通常怎么走。参赛概率单独估计。点图可以换起点或查看未来年龄。", "See how players of a similar age, level and recent form in that era typically fared if they kept playing this event. Participation is estimated separately. Click the chart to change the start or explore a future age.")}</p>
       <div class="anchors"><span>${T("起点", "Start")}</span><div class="seg" role="group" aria-label="${T("起点", "Starting point")}">${choices.map((a) => `<button type="button" data-anchor="${a.key}" aria-pressed="${!custom && PS.anchor && PS.anchor.key === a.key}">${anchorLabel(a)}</button>`).join("")}${custom ? `<button type="button" aria-pressed="true" disabled>${T(`自选 ${month(PS.anchor.m)}`, `Picked ${month(PS.anchor.m)}`)}</button>` : ""}</div></div>
       ${inj ? `<p class="inj">${month(inj.at)}：${esc(T(inj.zh, inj.en))}（<a href="${esc(inj.src)}" target="_blank" rel="noopener">${T("来源", "source")}</a>）。${recText(Proj.recovery(PROJ, p, pts, inj, pr))}</p>` : ""}
       <div class="pgrid"><div class="agewrap" id="agewrap"><svg class="chart" id="age" role="img"></svg><div class="tip" id="atip" hidden></div>
         <p class="key"><span><i class="k-act"></i>${T("实际", "Actual")}</span><span><i class="k-typ"></i>${T(`同水平的${WHO}一般怎么走`, "Usual path at this level")}</span><span><i class="k-50"></i>${T("一半人在这里", "Middle half")}</span><span><i class="k-80"></i>${T("八成人在这里", "Middle 80%")}</span></p>
         <p class="fig">${TEAM ? T(`图 2　${name}按两人平均年龄的走势。`, `Figure 2. ${name} by the two players' mean age.`) : T(`图 2　${name}按年龄的生涯走势。`, `Figure 2. ${name} by age.`)}</p></div>
         <div class="say">${say(pr)}${tg ? `<div class="target">${sayTarget(tg)}</div>` : ""}</div></div>
-      ${pr && pr.rows.length ? `<details class="rows"><summary>${T("逐年数字", "Year by year")}</summary><div class="tw"><table><thead><tr><th class="num">${T("几年后", "Years on")}</th><th class="num">${T("年龄", "Age")}</th><th class="num">${T("一般走势", "Typical")}</th><th class="num">${T("一半人在", "Middle half")}</th><th class="num">${T("八成人在", "Middle 80%")}</th><th class="num">${T("到前 20 水平的机会", "At top-20 level")}</th><th class="num">${T("实际", "Actual")}</th></tr></thead><tbody>` +
-        pr.rows.map((r) => `<tr><td class="num">${r.k}</td><td class="num">${Math.floor(r.a)}</td><td class="num">${lvRank(r.mean)}</td><td class="num">${signed(r.q[1])} ~ ${signed(r.q[3])}</td><td class="num">${signed(r.q[0])} ~ ${signed(r.q[4])}</td><td class="num">${chanceText(r.chance)}</td><td class="num">${r.act !== null ? `<b>${signed(r.act)}</b>` : r.future ? T("还没到", "not yet") : r.gone ? T("已不再比赛", "stopped") : T("这段没比赛", "no matches")}</td></tr>`).join("") + `</tbody></table></div></details>` : ""}`;
+      ${pr && pr.rows.length ? `<details class="rows"><summary>${T("逐年数字", "Year by year")}</summary><div class="tw"><table><thead><tr><th class="num">${T("几年后", "Years on")}</th><th class="num">${T("年龄", "Age")}</th><th class="num">${T("一般走势", "Typical")}</th><th class="num">${T("一半人在", "Middle half")}</th><th class="num">${T("八成人在", "Middle 80%")}</th><th class="num">${T("参赛时达前 20 水平", "Top-20 level if playing")}</th>${hasActivity ? `<th class="num">${TEAM ? T("仍搭档", "Still together") : T("仍参赛", "Still playing")}</th>` : ""}<th class="num">${T("实际", "Actual")}</th></tr></thead><tbody>` +
+        pr.rows.map((r) => `<tr><td class="num">${r.k}</td><td class="num">${Math.floor(r.a)}</td><td class="num">${lvRank(r.mean)}</td><td class="num">${signed(r.q[1])} ~ ${signed(r.q[3])}</td><td class="num">${signed(r.q[0])} ~ ${signed(r.q[4])}</td><td class="num">${chanceText(r.chance)}</td>${hasActivity ? `<td class="num">${r.active == null ? "—" : chanceText(r.active)}</td>` : ""}<td class="num">${r.act !== null ? `<b>${signed(r.act)}</b>` : r.future ? T("还没到", "not yet") : r.gone ? T("无后续记录", "no later record") : T("这段没比赛", "no matches")}</td></tr>`).join("") + `</tbody></table></div></details>` : ""}`;
     box.querySelectorAll("[data-anchor]").forEach((b) => b.onclick = () => {
       PS.anchor = choices.find((a) => a.key === b.dataset.anchor) || PS.anchor;
       if (PS.anchor.key !== "last") PS.target = null;
@@ -599,10 +602,10 @@ details.rows summary { cursor: pointer; color: var(--thread); font-size: 14px; f
       s += `<polygon points="${area((r) => r.q[4], (r) => r.q[0])}" fill="url(#p80)"/><polygon points="${area((r) => r.q[3], (r) => r.q[1])}" fill="${c("--cork")}" fill-opacity="0.2"/>`;
       s += `<polyline fill="none" stroke="${c("--cork")}" stroke-width="2.5" stroke-dasharray="7 4" points="${path((r) => r.mean).map(([x, y]) => `${X(x).toFixed(1)},${Y(y).toFixed(1)}`).join(" ")}"/>`;
     }
-    const segs = [];
-    pts.forEach((r, i) => { if (!i || r.i - pts[i - 1].i > 12) segs.push([]); segs[segs.length - 1].push(r); });
+    const segs = Site.runs(pts, (r) => r.i);
     for (const g of segs) {
       if (g.length > 1) s += `<polygon points="${g.map((r) => `${X(r.a).toFixed(1)},${Y(r.hi).toFixed(1)}`).concat(g.slice().reverse().map((r) => `${X(r.a).toFixed(1)},${Y(r.lo).toFixed(1)}`)).join(" ")}" fill="url(#ah)"/>`;
+      else s += `<circle cx="${X(g[0].a).toFixed(1)}" cy="${Y(g[0].y).toFixed(1)}" r="3" fill="${c("--thread")}"/>`;
       s += `<polyline fill="none" stroke="${c("--thread")}" stroke-width="3" stroke-linejoin="round" points="${g.map((r) => `${X(r.a).toFixed(1)},${Y(r.y).toFixed(1)}`).join(" ")}"/>`;
     }
     if (pr && !pr.low) s += `<circle cx="${X(pr.a0)}" cy="${Y(pr.L)}" r="5.5" fill="${c("--bg")}" stroke="${c("--cork")}" stroke-width="2.5"/>`;

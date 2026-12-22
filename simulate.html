@@ -7,7 +7,16 @@
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f1514">
 <meta name="description" content="模拟羽毛球单打、男双、女双和混双，查看单场胜率、晋级概率和夺冠概率。">
 <title>羽毛球单打与双打比赛模拟</title>
+<script>
+(function () {
+  var q = new URLSearchParams(location.search).get("lang"), s = null;
+  try { s = localStorage.getItem("lang"); } catch (e) {}
+  var l = q === "en" || q === "zh" ? q : s === "en" || s === "zh" ? s : /^zh/i.test(navigator.language || "") ? "zh" : "en";
+  document.documentElement.lang = l === "en" ? "en" : "zh-CN";
+})();
+</script>
 <style>
+html[lang="en"] [lang="zh-CN"], html:not([lang="en"]) [lang="en"] { display: none !important; }
 /* Same palette and type as the career-curve page (index.html). */
 :root {
   --bg: #f3f5f4; --panel: #ffffff; --fg: #16201d; --muted: #5b6863; --line: #d6dddb;
@@ -294,127 +303,129 @@ body.pairs .duel .names span:last-child { text-align:right; }
 #pairTools .hint { margin:8px 0 0; }
 #undoPick { margin-top:6px; }
 .seg [data-disc] { padding-inline:4px; }
+@media (max-width:760px) { .seg [data-disc]:lang(en) { white-space:normal; font-size:12px; line-height:1.2; } }
 </style>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=split1">
 <link rel="stylesheet" href="sim-skin.css">
 </head>
 <body>
 <header id="top"></header>
 <main class="wrap">
   <header>
-    <h1>比赛模拟</h1>
-    <p class="lede">选择球员或组合，查看单场胜率和各轮晋级概率。双打可以自由组队，单打可以跨年代对阵。</p>
+    <h1 data-en="Match simulator">比赛模拟</h1>
+    <p lang="zh-CN" class="lede">选择球员或组合，查看单场胜率和各轮晋级概率。双打可以自由组队，单打可以跨年代对阵。</p>
+      <p class="lede" lang="en">Choose players or pairs to see the odds of a match and of reaching each round. Any two doubles players can team up, and singles players can meet across eras.</p>
   </header>
 
   <div class="layout">
     <div class="col">
       <div class="sumbar" id="sumbar">
         <span id="summary" class="sumbar"></span>
-        <button type="button" class="pill go" id="openSettings" aria-haspopup="dialog">设置</button>
+        <button type="button" class="pill go" id="openSettings" aria-haspopup="dialog" data-en="Settings">设置</button>
       </div>
 
-      <section class="panel" id="settingsHome" aria-label="设置">
+      <section class="panel" id="settingsHome" aria-label="设置" data-en-label="Settings">
         <div class="settings" id="settingsBody">
-          <div class="opt"><span class="lab">项目</span>
-            <div class="seg" role="group" aria-label="项目">
-              <button type="button" data-disc="MS" aria-pressed="true">男单</button>
-              <button type="button" data-disc="WS" aria-pressed="false">女单</button>
-              <button type="button" data-disc="MD" aria-pressed="false">男双</button>
-              <button type="button" data-disc="WD" aria-pressed="false">女双</button>
-              <button type="button" data-disc="XD" aria-pressed="false">混双</button>
+          <div class="opt"><span class="lab" data-en="Event">项目</span>
+            <div class="seg" role="group" aria-label="项目" data-en-label="Event">
+              <button type="button" data-disc="MS" aria-pressed="true" data-en="Men’s singles">男单</button>
+              <button type="button" data-disc="WS" aria-pressed="false" data-en="Women’s singles">女单</button>
+              <button type="button" data-disc="MD" aria-pressed="false" data-en="Men’s doubles">男双</button>
+              <button type="button" data-disc="WD" aria-pressed="false" data-en="Women’s doubles">女双</button>
+              <button type="button" data-disc="XD" aria-pressed="false" data-en="Mixed doubles">混双</button>
             </div></div>
-          <div class="opt" id="eventOpt"><span class="lab" id="eventLab">真实赛事</span>
-            <div class="pick2"><select id="eventKind" aria-label="赛事"></select><select id="eventYear" aria-label="年份"></select></div>
+          <div class="opt" id="eventOpt"><span class="lab" id="eventLab" data-en="Real event">真实赛事</span>
+            <div class="pick2"><select id="eventKind" aria-label="赛事" data-en-label="Tournament"></select><select id="eventYear" aria-label="年份" data-en-label="Year"></select></div>
             <div class="chips evchips" id="evChips" role="group" aria-labelledby="eventLab"></div>
             <p class="evhint" id="evHint"></p></div>
-          <div class="opt" id="timeOpt"><span class="lab">时间</span>
-            <div class="seg" role="group" aria-label="时间">
-              <button type="button" data-time="same" aria-pressed="true">同一月份</button>
-              <button type="button" data-time="cross" aria-pressed="false">跨年代</button>
+          <div class="opt" id="timeOpt"><span class="lab" data-en="Time">时间</span>
+            <div class="seg" role="group" aria-label="时间" data-en-label="Time">
+              <button type="button" data-time="same" aria-pressed="true" data-en="Same month">同一月份</button>
+              <button type="button" data-time="cross" aria-pressed="false" data-en="Across eras">跨年代</button>
             </div></div>
-          <div class="opt"><span class="lab">赛制</span>
-            <div class="seg" role="group" aria-label="赛制">
-              <button type="button" data-mode="duel" aria-pressed="false">单场</button>
-              <button type="button" data-mode="ko" aria-pressed="true">淘汰赛</button>
-              <button type="button" data-mode="group" aria-pressed="false">小组 + 淘汰</button>
+          <div class="opt"><span class="lab" data-en="Format">赛制</span>
+            <div class="seg" role="group" aria-label="赛制" data-en-label="Format">
+              <button type="button" data-mode="duel" aria-pressed="false" data-en="Match">单场</button>
+              <button type="button" data-mode="ko" aria-pressed="true" data-en="Knockout">淘汰赛</button>
+              <button type="button" data-mode="group" aria-pressed="false" data-en="Groups + knockout">小组 + 淘汰</button>
             </div></div>
           <div class="two" id="sameOpts">
-            <label class="opt"><span class="lab">月份</span><input type="month" id="month"></label>
-            <label class="opt"><span class="lab">主场</span><select id="home"><option value="">无</option></select></label>
+            <label class="opt"><span class="lab" data-en="Month">月份</span><input type="month" id="month"></label>
+            <label class="opt"><span class="lab" data-en="Home">主场</span><select id="home"><option value="" data-en="None">无</option></select></label>
           </div>
-          <div class="opt" id="basis" hidden><span class="lab">算法</span>
-            <div class="seg" role="group" aria-label="算法">
-              <button type="button" data-basis="r" aria-pressed="true">按得分</button>
-              <button type="button" data-basis="w" aria-pressed="false">按胜负</button>
+          <div class="opt" id="basis" hidden><span class="lab" data-en="Basis">算法</span>
+            <div class="seg" role="group" aria-label="算法" data-en-label="Basis">
+              <button type="button" data-basis="r" aria-pressed="true" data-en="By rallies">按得分</button>
+              <button type="button" data-basis="w" aria-pressed="false" data-en="By results">按胜负</button>
             </div></div>
-          <div class="opt" id="seeding"><span class="lab">签位</span>
-            <div class="seg" role="group" aria-label="签位">
-              <button type="button" data-seed="rating" aria-pressed="true">按评分排种子</button>
-              <button type="button" data-seed="list" aria-pressed="false">按列表顺序</button>
+          <div class="opt" id="seeding"><span class="lab" data-en="Seeding">签位</span>
+            <div class="seg" role="group" aria-label="签位" data-en-label="Seeding">
+              <button type="button" data-seed="rating" aria-pressed="true" data-en="By rating">按评分排种子</button>
+              <button type="button" data-seed="list" aria-pressed="false" data-en="List order">按列表顺序</button>
             </div></div>
-          <div class="opt" id="groupOpts"><span class="lab">小组</span>
+          <div class="opt" id="groupOpts"><span class="lab" data-en="Groups">小组</span>
             <div class="two">
-              <div class="stepper"><button type="button" data-ng="-1" aria-label="少一组">−</button><output id="ngOut">2 组</output><button type="button" data-ng="1" aria-label="多一组">+</button></div>
-              <div class="seg" role="group" aria-label="每组出线">
-                <button type="button" data-adv="1" aria-pressed="false">每组 1 人</button>
-                <button type="button" data-adv="2" aria-pressed="true">每组 2 人</button>
+              <div class="stepper"><button type="button" data-ng="-1" aria-label="少一组" data-en-label="One group fewer">−</button><output id="ngOut" data-en="2 groups">2 组</output><button type="button" data-ng="1" aria-label="多一组" data-en-label="One group more">+</button></div>
+              <div class="seg" role="group" aria-label="每组出线" data-en-label="Going through">
+                <button type="button" data-adv="1" aria-pressed="false" data-en="Top 1 of each group">每组 1 人</button>
+                <button type="button" data-adv="2" aria-pressed="true" data-en="Top 2 of each group">每组 2 人</button>
               </div>
             </div>
-            <button type="button" class="btn" id="autoGroup">按评分自动分组（蛇形）</button>
+            <button type="button" class="btn" id="autoGroup" data-en="Group by rating (snake order)">按评分自动分组（蛇形）</button>
           </div>
         </div>
       </section>
 
-      <section class="panel" aria-label="球员">
-        <div class="phead"><h2 id="pcount">球员</h2><button type="button" class="btn small" id="clear">清空</button></div>
+      <section class="panel" aria-label="球员" data-en-label="Players">
+        <div class="phead"><h2 id="pcount" data-en="Players">球员</h2><button type="button" class="btn small" id="clear" data-en="Clear">清空</button></div>
         <p class="status" id="eventNote" hidden></p>
         <div id="pairTools" hidden>
-          <div class="seg" role="group" aria-label="选择组合">
-            <button type="button" data-pick="pair" aria-pressed="true">已有组合</button>
-            <button type="button" data-pick="free" aria-pressed="false">自由组队</button>
+          <div class="seg" role="group" aria-label="选择组合" data-en-label="Choose pairs">
+            <button type="button" data-pick="pair" aria-pressed="true" data-en="Existing pairs">已有组合</button>
+            <button type="button" data-pick="free" aria-pressed="false" data-en="Any two players">自由组队</button>
           </div>
           <p class="hint" id="pickHint" aria-live="polite"></p>
-          <button type="button" class="btn small" id="undoPick" hidden>重选第一人</button>
+          <button type="button" class="btn small" id="undoPick" hidden data-en="Change the first player">重选第一人</button>
         </div>
         <div class="searchbox">
           <input type="search" id="search" placeholder="搜索球员（中文名或英文名）" autocomplete="off" enterkeyhint="search"
                  role="combobox" aria-expanded="false" aria-controls="sugg" aria-autocomplete="list">
           <ul class="sugg" id="sugg" role="listbox" hidden></ul>
         </div>
-        <label class="check" id="activeField"><input type="checkbox" id="activeOnly" checked> <span id="activeLabel">只列一年内有比赛的球员</span></label>
-        <div class="fill"><span id="topLabel">填入前</span>
+        <label class="check" id="activeField"><input type="checkbox" id="activeOnly" checked> <span id="activeLabel" data-en="Only players with a match in the last year">只列一年内有比赛的球员</span></label>
+        <div class="fill"><span id="topLabel" data-en="Add the top">填入前</span>
           <button type="button" class="btn" data-top="2">2</button>
           <button type="button" class="btn" data-top="4">4</button>
           <button type="button" class="btn" data-top="8">8</button>
           <button type="button" class="btn" data-top="16">16</button>
-          <button type="button" class="btn" data-top="32">32</button><span id="fillUnit">名</span></div>
+          <button type="button" class="btn" data-top="32">32</button><span id="fillUnit" data-en="players">名</span></div>
         <div id="roster"></div>
-        <p class="hint" id="rosterHint">点球员可以换组、调顺序或移除。</p>
+        <p class="hint" id="rosterHint" data-en="Tap a player to change the group, move them or remove them.">点球员可以换组、调顺序或移除。</p>
       </section>
     </div>
 
     <div class="col">
       <section class="panel" aria-live="polite">
-        <h2 id="resultTitle">结果</h2>
+        <h2 id="resultTitle" data-en="Results">结果</h2>
         <p id="modelNote" class="status" style="margin-bottom:12px" hidden></p>
-        <div id="result"><p class="status">正在读取数据…</p></div>
+        <div id="result"><p class="status" data-en="Loading data…">正在读取数据…</p></div>
       </section>
 
       <section class="panel" id="simPanel" hidden>
-        <h2>模拟</h2>
+        <h2 data-en="Simulation">模拟</h2>
         <div id="champ" class="champ" hidden aria-live="polite"></div>
         <div id="simOut"></div>
-        <div class="dock"><button type="button" class="primary" id="simOnce">模拟一次</button></div>
+        <div class="dock"><button type="button" class="primary" id="simOnce" data-en="Simulate once">模拟一次</button></div>
       </section>
 
       <section class="panel" id="matrixPanel" hidden>
-        <h2>两两胜率</h2>
+        <h2 data-en="Head-to-head odds">两两胜率</h2>
         <div id="matrixWrap" class="wideonly">
-          <p class="status" id="matrixNote">每一行战胜各列对手的概率。</p>
+          <p class="status" id="matrixNote" data-en="Each row shows the chance of beating the opponent in the column.">每一行战胜各列对手的概率。</p>
           <div class="tablewrap"><table id="matrix"></table></div>
         </div>
         <div id="vsWrap" class="narrowonly vs">
-          <select id="vsPick" aria-label="选一名球员"></select>
+          <select id="vsPick" aria-label="选一名球员" data-en-label="Choose a player"></select>
           <div id="vsList"></div>
         </div>
         <div id="matrixMore"></div>
@@ -423,66 +434,91 @@ body.pairs .duel .names span:last-child { text-align:right; }
   </div>
 
   <details class="notes" id="notesPairs" hidden>
-    <summary>双打胜率怎么算</summary>
+    <summary data-en="How doubles odds are worked out">双打胜率怎么算</summary>
     <div class="body">
-      <p>按项目分别估计四名球员的实力。长期搭档的成绩主要说明两个人一起打的水平，难以精确拆分个人贡献。换搭档时保留个人记录，重新计算两人的合作经验和评分不确定性。首次合作的结果更需谨慎。</p>
-      <p>组合评分是两名球员本项评分的平均值，用于排种子。胜率还考虑比分、搭档相关性、个人经验、合作场次和主场。新人缺少本项记录时，女双和混双可能参考另一双打项目的既有水平。</p>
-      <p>自选对阵以月初为准，历史签表以开赛日为准。只用至少两天前的 21 分制完赛。2026 年 7 月 5 日之后补录的双打按整站结束日入库，两天后才参与预测。整届模拟固定赛前状态。局分按抽中的胜者生成，仅作示例。</p>
-      <p>签表依据赛果还原。三人以上同胜场时随机排位。小组赛后按组别交叉排签，可能与实际抽签不同。<a href="method.html#doubles-hits">查看双打回测</a></p>
+      <p lang="zh-CN">按项目分别估计四名球员的实力。长期搭档的成绩主要说明两个人一起打的水平，难以精确拆分个人贡献。换搭档时保留个人记录，重新计算两人的合作经验和评分不确定性。首次合作的结果更需谨慎。</p>
+      <p lang="en">The strength of the four players is estimated separately in each event. Results of a long-standing pair mostly show how well the two play together, and splitting them into individual shares is hard. When partners change, individual records are kept, and the pair’s experience together and rating uncertainty start over. Treat first-time pairs with extra care.</p>
+      <p lang="zh-CN">组合评分是两名球员本项评分的平均值，用于排种子。胜率还考虑比分、搭档相关性、个人经验、合作场次和主场。新人缺少本项记录时，女双和混双可能参考另一双打项目的既有水平。</p>
+      <p lang="en">A pair’s rating is the average of its two players’ ratings in the event and sets the seeding. The odds also use scores, the correlation between partners, individual experience, matches together and home advantage. For newcomers without a record in the event, women’s and mixed doubles may borrow their level in the other doubles event.</p>
+      <p lang="zh-CN">自选对阵以月初为准，历史签表以开赛日为准。只用至少两天前的 21 分制完赛。2026 年 7 月 5 日之后补录的双打按整站结束日入库，两天后才参与预测。整届模拟固定赛前状态。局分按抽中的胜者生成，仅作示例。</p>
+      <p lang="en">Your own match-ups are dated to the start of the month and past draws to the first day of play. Only completed 21-point matches at least two days old are used. Doubles results added after 5 July 2026 are dated to the last day of their event and enter forecasts two days later. A full event is simulated from the state before it starts. Game scores are made up to fit the drawn winner and are examples only.</p>
+      <p lang="zh-CN">签表依据赛果还原。三人以上同胜场时随机排位。小组赛后按组别交叉排签，可能与实际抽签不同。<a href="method.html#doubles-hits">查看双打回测</a></p>
+      <p lang="en">Draws are rebuilt from results. Ties on wins between three or more are broken at random. After the groups, the knockout crosses groups by letter, which may differ from the real draw. <a href="method.html#doubles-hits">See the doubles test</a></p>
     </div>
   </details>
   <details class="notes" id="notesSame">
-    <summary>怎么算的</summary>
+    <summary data-en="How it works">怎么算的</summary>
     <div class="body">
-      <p class="lede">先算任意两人对打的胜率，再按赛制推算每个人能打到哪一轮。这一步是直接算出来的，不靠反复模拟；只有一部分小组赛算起来太繁，改用随机模拟，结果区会注明。</p>
-      <h3>多维模型</h3>
-      <p>2018 年起，网站结合每场得分和胜负，估计长期实力、近期表现和不确定性。逐局比分特点、交手时超出预期的部分、比赛负荷和主场等因素一起修正胜率。赛前评分以 1500 为起点，± 表示一个模型标准差。年龄参考线和未来比赛不参与计算。</p>
-      <p>自选比赛以月初为预测日，历史签表以开赛日为预测日。只使用预测日前至少两天、日期可信的完赛。整届赛事沿用开赛时的状态，不把模拟比分写回评分。缺少可信记录的参赛者按新人估计，历史交手也只统计已纳入模型的场次。</p>
-      <h3>2018 年以前的比赛</h3>
-      <p>早期数据没有覆盖多维预测所需的完整历史。网站自动用 Glicko-2 估计胜率，考虑预测日前的评分、评分误差和交手偏差，男单另有主场与年龄修正。</p>
-      <h3>历史赛事</h3>
-      <p>签表从赛果还原，缺少部分轮次时按轮空处理或从资料完整的轮次开始。奥运会沿用还原的淘汰赛签位。总决赛统一按两组交叉出线模拟，可能与当届实际抽签不同。没有主场标记时默认中立。历史签表供回看，不能视为当年赛前已知的完整签表。</p>
+      <p lang="zh-CN" class="lede">先算任意两人对打的胜率，再按赛制推算每个人能打到哪一轮。这一步是直接算出来的，不靠反复模拟；只有一部分小组赛算起来太繁，改用随机模拟，结果区会注明。</p>
+      <p class="lede" lang="en">First comes the probability for any two players, then the chance of each player reaching each round under the format. These chances are calculated directly, not by repeated simulation. Some group stages are too complex for that and use random simulation; the results panel says so.</p>
+      <h3 data-en="The multidimensional model">多维模型</h3>
+      <p lang="zh-CN">2018 年起，网站结合每场得分和胜负，估计长期实力、近期表现和不确定性。逐局比分特点、交手时超出预期的部分、比赛负荷和主场等因素一起修正胜率。赛前评分以 1500 为起点，± 表示一个模型标准差。年龄参考线和未来比赛不参与计算。</p>
+      <p lang="en">From 2018, each match’s points and result feed estimates of long-term strength, recent form and uncertainty. Scoring patterns, results beyond expectation against the same opponent, workload and home advantage then adjust the odds. Pre-match ratings start at 1500, and ± is one standard deviation in the model. The age reference and future matches play no part.</p>
+      <p lang="zh-CN">自选比赛以月初为预测日，历史签表以开赛日为预测日。只使用预测日前至少两天、日期可信的完赛。整届赛事沿用开赛时的状态，不把模拟比分写回评分。缺少可信记录的参赛者按新人估计，历史交手也只统计已纳入模型的场次。</p>
+      <p lang="en">Your own matches are forecast from the start of the month and past draws from the first day of play. Only completed matches with a reliable date at least two days earlier are used. A whole event keeps its opening state; simulated scores never change the ratings. Entrants without a reliable record count as newcomers, and head-to-head counts only matches in the model.</p>
+      <h3 data-en="Matches before 2018">2018 年以前的比赛</h3>
+      <p lang="zh-CN">早期数据没有覆盖多维预测所需的完整历史。网站自动用 Glicko-2 估计胜率，考虑预测日前的评分、评分误差和交手偏差，男单另有主场与年龄修正。</p>
+      <p lang="en">The early data lacks the full history the multidimensional model needs. The site switches to Glicko-2, which uses ratings before the date, their uncertainty and head-to-head results. Men’s singles also has home and age adjustments.</p>
+      <h3 data-en="Past events">历史赛事</h3>
+      <p lang="zh-CN">签表从赛果还原，缺少部分轮次时按轮空处理或从资料完整的轮次开始。奥运会沿用还原的淘汰赛签位。总决赛统一按两组交叉出线模拟，可能与当届实际抽签不同。没有主场标记时默认中立。历史签表供回看，不能视为当年赛前已知的完整签表。</p>
+      <p lang="en">Draws are rebuilt from results. Missing matches count as byes, or the draw starts from the first complete round. Olympic draws keep their rebuilt knockout places. The Finals always cross the two groups, which may differ from that year’s draw. Without a home marker, matches are neutral. Past draws are for looking back; the full draw was not necessarily known beforehand.</p>
       <div id="notesGroup">
-        <h3>小组赛</h3>
-        <p>每组打单循环。三人胜场相同时，真实规则先比净胜局、再比净胜分，这里简单当作三人机会均等。</p>
-        <p>出线以后，各组第一按 A、B、C 的顺序当 1 号、2 号、3 号种子，有轮空先给靠前的组。各组第二放到本组第一的另一个半区，同组两人要到决赛才可能再碰。只有两个组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。历史赛事按上面的说明处理。</p>
+        <h3 data-en="Group stage">小组赛</h3>
+        <p lang="zh-CN">每组打单循环。三人胜场相同时，真实规则先比净胜局、再比净胜分，这里简单当作三人机会均等。</p>
+      <p lang="en">Each group is a round robin. When three players tie on wins, the real rules compare games and then points; here the three simply have equal chances.</p>
+        <p lang="zh-CN">出线以后，各组第一按 A、B、C 的顺序当 1 号、2 号、3 号种子，有轮空先给靠前的组。各组第二放到本组第一的另一个半区，同组两人要到决赛才可能再碰。只有两个组时，就是 A 组第一对 B 组第二、B 组第一对 A 组第二。历史赛事按上面的说明处理。</p>
+      <p lang="en">Group winners are seeded 1, 2, 3 in order of A, B, C, and earlier groups get any byes. Runners-up go to the other half from their group’s winner, so two players from one group can meet again only in the final. With two groups, the winner of A plays the runner-up of B, and the winner of B the runner-up of A. Past events follow the notes above.</p>
       </div>
-      <h3>模拟比分</h3>
-      <p>先按整场胜率抽出胜者，再生成符合胜负的局分。多维模型用整场胜率反推模拟用的每分概率，再加入场间和局间波动。比分仅作示例。2006 年 8 月以前只模拟胜负，此后按 21 分三局两胜模拟。</p>
-      <h3>验证结果</h3>
-      <p>2018 年至 2026 年 11 月 29 日的逐场回测中，多维模型在 21,296 场可信完赛中命中 72.94%。逐场回测允许使用当时已到达的本站赛果。整届模拟会冻结开赛前状态，两者不能直接比较。<a href="method.html#backtest">查看检验方法</a></p>
+      <h3 data-en="Simulated scores">模拟比分</h3>
+      <p lang="zh-CN">先按整场胜率抽出胜者，再生成符合胜负的局分。多维模型用整场胜率反推模拟用的每分概率，再加入场间和局间波动。比分仅作示例。2006 年 8 月以前只模拟胜负，此后按 21 分三局两胜模拟。</p>
+      <p lang="en">The winner is drawn from the match probability, then game scores are generated to fit. The multidimensional model works back from the match probability to a probability per point and adds swings between rallies and games. Scores are examples only. Before August 2006 only winners are simulated; after that, best of three games to 21.</p>
+      <h3 data-en="Test results">验证结果</h3>
+      <p lang="zh-CN">2018 年至 2026 年 11 月 29 日的逐场回测中，多维模型在 21,296 场可信完赛中命中 72.94%。逐场回测允许使用当时已到达的本站赛果。整届模拟会冻结开赛前状态，两者不能直接比较。<a href="method.html#backtest">查看检验方法</a></p>
+      <p lang="en">In a match-by-match test from 2018 to 29 November 2026, the multidimensional model picked the winner in 72.94% of 21,296 reliable completed matches. That test may use results from earlier rounds of the same event. A full-event simulation freezes the state before play starts, so the two cannot be compared directly. <a href="method.html#backtest">See how it was tested</a></p>
     </div>
   </details>
 
   <details class="notes" id="notesCross" hidden>
-    <summary>跨年代怎么算</summary>
+    <summary data-en="How the cross-era comparison works">跨年代怎么算</summary>
     <div class="body">
-      <h3>比的是什么</h3>
-      <p>不同年代的人没交过手，评分的绝对值不能直接比。这里用的是生涯曲线上的"相对同时代"：那个月的平滑评分比当时在役前 20 名的平均高多少，再乘上那个年代的时代系数。所以比的是两人在各自年代有多强势，不是绝对水平。后来的整体水平是不是更高，评分看不出来。</p>
-      <h3>胜率</h3>
-      <p>胜率按两人这个值的差来算。两人的数字都有误差，误差越大，胜率越靠近五五开。"谁更高的把握"是另一件事：前一个人的这个值真比后一个人高，可能性有多大。</p>
-      <h3>限制</h3>
-      <p>平滑评分用到了那个月之后的比赛，适合回头看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。这里不做交手和年龄修正，不算主场，也不给比分。只收打过至少 30 场的球员。不同年代的人从没真打过，这些胜率没有比赛能检验，只供参考。</p>
+      <h3 data-en="What is compared">比的是什么</h3>
+      <p lang="zh-CN">不同年代的人没交过手，评分的绝对值不能直接比。这里用的是生涯曲线上的"相对同时代"：那个月的平滑评分比当时在役前 20 名的平均高多少，再乘上那个年代的时代系数。所以比的是两人在各自年代有多强势，不是绝对水平。后来的整体水平是不是更高，评分看不出来。</p>
+      <p lang="en">Players from different eras never met, and their absolute ratings cannot be compared. This page uses the career curve’s “vs. era” score: how far a month’s smoothed rating stood above the average of the top 20 active players, times a factor for the era. It compares how dominant each player was in their own time, not absolute level. The ratings cannot show whether the overall standard rose later.</p>
+      <h3 data-en="Win probability">胜率</h3>
+      <p lang="zh-CN">胜率按两人这个值的差来算。两人的数字都有误差，误差越大，胜率越靠近五五开。"谁更高的把握"是另一件事：前一个人的这个值真比后一个人高，可能性有多大。</p>
+      <p lang="en">The win probability comes from the gap between the two scores. Both have errors, and larger errors pull the odds towards 50–50. “Who was higher” is a separate question: how likely it is that the first player’s score really is above the second’s.</p>
+      <h3 data-en="Limits">限制</h3>
+      <p lang="zh-CN">平滑评分用到了那个月之后的比赛，适合回头看，不能拿来预测。1989 年以前大多只有半决赛和决赛的数据，那段的数字误差更大。这里不做交手和年龄修正，不算主场，也不给比分。只收打过至少 30 场的球员。不同年代的人从没真打过，这些胜率没有比赛能检验，只供参考。</p>
+      <p lang="en">Smoothed ratings also use later matches, so they suit looking back and not forecasting. Before 1989 the data mostly holds semi-finals and finals, and those numbers are less certain. There is no head-to-head, age or home adjustment and no score. Players need at least 30 matches. These match-ups were never played, so nothing can test the odds. Take them as a rough guide.</p>
     </div>
   </details>
 
   <p class="foot" id="foot"></p>
 </main>
 
-<dialog id="sheet" aria-label="设置">
+<dialog id="sheet" aria-label="设置" data-en-label="Settings">
   <div class="dlg">
     <div class="handle" aria-hidden="true"></div>
-    <div class="top"><h2>设置</h2><button type="button" class="btn small" data-close>完成</button></div>
+    <div class="top"><h2 data-en="Settings">设置</h2><button type="button" class="btn small" data-close data-en="Done">完成</button></div>
     <div id="sheetSlot"></div>
   </div>
 </dialog>
-<dialog id="pdlg" aria-label="球员">
+<dialog id="pdlg" aria-label="球员" data-en-label="Players">
   <div class="dlg" id="pdlgBody"></div>
 </dialog>
 
 <script src="site-config.js"></script>
-<script src="site.js"></script>
-<script>Site.header("simulate");</script>
+<script src="site.js?v=split1"></script>
+<script>
+// Short labels carry their English in data-en; long passages are written out twice.
+if (Site.EN) {
+  document.title = "Badminton match simulator";
+  document.querySelectorAll("[data-en]").forEach(el => { el.textContent = el.dataset.en; });
+  document.querySelectorAll("[data-en-label]").forEach(el => el.setAttribute("aria-label", el.dataset.enLabel));
+  document.getElementById("search").placeholder = "Find a player";
+}
+Site.header("simulate");
+</script>
 <script src="sim-engine.js"></script>
 <script src="sim-research.js"></script>
 <script src="sim-doubles.js"></script>
@@ -490,10 +526,17 @@ body.pairs .duel .names span:last-child { text-align:right; }
 (function () {
   "use strict";
   var LETTERS = "ABCDEFGHIJKLMNOP";
-  const disciplines = { MS:"男单", WS:"女单", MD:"男双", WD:"女双", XD:"混双" };
+  const disciplines = Site.EN ? { MS:"Men’s singles", WS:"Women’s singles", MD:"Men’s doubles", WD:"Women’s doubles", XD:"Mixed doubles" }
+    : { MS:"男单", WS:"女单", MD:"男双", WD:"女双", XD:"混双" };
+  const T = Site.T, EN = Site.EN;
   function doubles() { return S.disc.endsWith("D"); }
-  function unit() { return doubles()?" 对":" 人"; }
+  function unit(n) { return EN ? (doubles()?" pair":" player")+(n===1?"":"s") : doubles()?" 对":" 人"; }
+  const count = (n, one, many) => n + " " + (n === 1 ? one : many || one + "s");
   function entrant(n) { return doubles() ? research.get(S.disc)?.team(n) : S.sim.player(S.disc,n); }
+  const VS = T(" 对 ", " v ");
+  const games = n => T(n + " 场", count(n, "match", "matches"));
+  const record2 = (name, wins, n) => T(esc(name) + " " + wins + " 胜 " + (n - wins) + " 负", esc(name) + " " + wins + "–" + (n - wins));
+  const groupName = letter => T(letter + " 组", "Group " + letter);
   let manual = false, firstPick = "", pairIssue = "";
   var S = { disc: "MS", mode: "ko", seed: "rating", time: "same", basis: "r", month: "", home: "",
             ng: 2, adv: 2, list: [], groups: {}, pm: {}, data: null, sim: null, career: null,
@@ -514,9 +557,14 @@ body.pairs .duel .names span:last-child { text-align:right; }
     const m = research.get(S.disc);
     return doubles() ? m.at(day(),eventOn() ? S.ev.d.level : "standard") : m.at(day());
   }
+  // The small file covers recent dates; an earlier one needs the whole history. Forecasts
+  // use results up to two days before, hence the 2.
+  function covers(disc) { return research.has(disc) && day() - 2 >= (research.get(disc).data.from || 0); }
+  // Months before 2018 use the older model; its ratings load on first use.
+  const older = new Set();
   function rating(p, d) {
     if (!modern()) return S.sim.state(p, d);
-    if (!research.has(S.disc)) return null;
+    if (!covers(S.disc)) return null;
     if (doubles()) return current().state(p.n);
     const st = research.get(S.disc).at(d).state(p.n);
     return st.n || (eventOn() && S.list.includes(p.n)) ? st : null;
@@ -529,24 +577,40 @@ body.pairs .duel .names span:last-child { text-align:right; }
     timers.forEach(clearTimeout);
     $("#modelNote").hidden = $("#matrixPanel").hidden = $("#simPanel").hidden = true;
     document.body.classList.remove("has-dock");
-    $("#resultTitle").textContent = "比赛预测";
-    $("#result").textContent = "正在读取" + disciplines[disc] + "数据…";
+    $("#resultTitle").textContent = T("比赛预测","Forecast");
+    $("#result").textContent = T("正在读取" + disciplines[disc] + "数据…", "Loading " + disciplines[disc].toLowerCase() + " data…");
     $("#roster").replaceChildren();
-    $("#pcount").textContent = doubles() ? "组合" : "球员";
+    $("#pcount").textContent = doubles() ? T("组合","Pairs") : T("球员","Players");
     suggEl.hidden = true;
     if (pending.has(disc)) return;
     pending.add(disc);
-    fetch((disc.endsWith("D") ? "sim-pairs-" : "sim-research-") + disc + ".json").then(function (r) {
+    let failed = false;
+    // The same model either way: "recent" leaves out ratings only older dates need.
+    const old = !modern(), read = path => fetch(path).then(function (r) {
       if (!r.ok) throw Error("HTTP " + r.status);
       return r.json();
-    }).then(function (data) {
+    });
+    const whole = (disc.endsWith("D") ? "sim-pairs-" : "sim-research-") + disc + ".json";
+    const need = day() - 2;
+    (old ? read("data/sim-old-" + disc + ".json")
+      : research.has(disc) ? read(whole)
+      : read("data/sim-recent-" + disc + ".json").then(data => need >= data.from ? data : read(whole))
+    ).then(function (data) {
+      if (old) {
+        S.data.players.forEach(function (p, i) { if (p.d === disc) p.s = data.s[i]; });
+        Object.assign(S.data.h2h, data.h2h);
+        older.add(disc);
+        return;
+      }
+      if (disc.endsWith("D")) for (const p of Object.values(data.players)) p[2] = Site.nation(p[2]);
       research.set(disc, disc.endsWith("D") ? new SimDoubles(data,disc) : new SimResearch(data,disc));
     }).catch(function () {
-      if (modern() && S.disc === disc)
-        $("#result").innerHTML = '预测数据未能载入。<button class="btn" id="retryModel">重试</button>';
+      failed = true;
+      if (!cross() && S.disc === disc)
+        $("#result").innerHTML = T('预测数据未能载入。','The forecast data did not load. ')+'<button class="btn" id="retryModel">'+T('重试','Try again')+'</button>';
     }).finally(function () {
       pending.delete(disc);
-      if (modern() && S.disc === disc && research.has(disc)) { update(); renderSugg(); }
+      if (!cross() && S.disc === disc && !failed) { update(); renderSugg(); }
     });
   }
 
@@ -582,7 +646,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
   var NAME_KEEP = { KY: 1, HS: 1 };
   // Chinese names from names-zh.json (the same table the rest of the site uses);
   // a player without one keeps the English name.
-  var ZH = {};
+  var ZH = {}, FIND = {};
   function dn(n) { return displayOrder(n).map(p=>ZH[p] || en(p)).join(" / "); }
   function en(n) {
     return String(n).replace(/[^\s/]+/g, function (w) {
@@ -591,7 +655,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
     });
   }
   function groupOf(name) { var g = S.groups[name]; return g && LETTERS.indexOf(g) >= 0 ? g : "A"; }
-  function monthLabel(m) { return m.slice(0, 4) + " 年 " + (+m.slice(5, 7)) + " 月"; }
+  function monthLabel(m) { return Site.month(m); }
 
   // ---- URL state --------------------------------------------------------------------
   function readUrl() {
@@ -605,7 +669,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
     if (/^\d{4}-(0[1-9]|1[0-2])$/.test(q.get("m") || "")) S.month = q.get("m");
     var ng = +q.get("ng"); if (Number.isInteger(ng) && ng >= 1 && ng <= 16) S.ng = ng;
     if (q.get("adv") === "1") S.adv = 1;
-    S.home = q.get("home") || "";
+    S.home = Site.nation(q.get("home"));
     S.evId = q.get("ev") || "";
     if (q.get("p")) S.list = Array.from(new Set(q.get("p").split("|").filter(Boolean)));
     if (doubles()) S.list=S.list.map(n=>n.split(" / ").sort().join(" / "));
@@ -614,7 +678,8 @@ body.pairs .duel .names span:last-child { text-align:right; }
     return q.has("p") || q.has("ev") || q.has("d") || q.has("mode") || q.has("m") || q.has("t");
   }
   function writeUrl() {
-    var q = new URLSearchParams();
+    var q = new URLSearchParams(), lang = new URLSearchParams(location.search).get("lang");
+    if (lang) q.set("lang", lang);
     q.set("d", S.disc); q.set("mode", S.mode);
     if (cross()) { q.set("t", "x"); if (S.basis === "w") q.set("b", "w"); }
     else { q.set("m", S.month); if (S.home || eventOn()) q.set("home", S.home); }
@@ -640,7 +705,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
       S.careerLoading = false; update();
     }).catch(function (err) {
       S.careerLoading = false;
-      $("#result").innerHTML = '<p class="warn">生涯数据没有读到：' + esc(err.message) + '</p>';
+      $("#result").innerHTML = '<p class="warn">' + T('生涯数据没有读到：','Career data did not load: ') + esc(err.message) + '</p>';
     });
   }
   // Who won each meeting (sim-meet.json), for the H2H line; loaded on first use.
@@ -652,29 +717,31 @@ body.pairs .duel .names span:last-child { text-align:right; }
     }).catch(function () { S.meetLoading = false; S.meet = "failed"; update(); });
   }
   function h2hLine(a, b, d) {
-    if (S.meet === "failed") return "交手记录没有读到。";
-    if (!S.meet) { loadMeet(); return "正在读取交手记录…"; }
+    if (S.meet === "failed") return T("交手记录没有读到。","The meetings did not load.");
+    if (!S.meet) { loadMeet(); return T("正在读取交手记录…","Loading their meetings…"); }
     var m = S.sim.meetings(S.meet, a, b, d);
-    if (!m.n) return "数据里两人之前没交过手。";
+    if (!m.n) return T("数据里两人之前没交过手。","No earlier meetings in the data.");
+    if (EN) return count(m.n,"meeting") + " in the data (retirements left out): " + esc(short(a.n)) + " won " + m.wins + " and lost " + (m.n - m.wins) + ". From the ratings before each match, " + esc(short(a.n)) + " was expected to win " + m.expected.toFixed(1) + ".";
     return "数据里两人交手 " + m.n + " 次（不含退赛），" + esc(short(a.n)) + " " + m.wins + " 胜 " + (m.n - m.wins) + " 负。只看每次赛前的评分，" +
       esc(short(a.n)) + " 预计赢 " + m.expected.toFixed(1) + " 场。";
   }
   function h2hFix(a, f) {
-    if (!f.meetings) return "没有回合制的交手，不修正。";
+    if (!f.meetings) return T("没有回合制的交手，不修正。","No meetings under rally scoring, so no adjustment.");
     var y = S.data.params[S.disc].h2h_weight * f.edge * 100, who = esc(short(a.n));
-    if (Math.abs(y) < 0.05) return f.meetings + " 次回合制交手里，" + who + " 赢的回合和评分预期差不多，基本不调。";
-    return f.meetings + " 次回合制交手里，" + who + " 赢的回合比评分预期" + (y > 0 ? "多" : "少") + "，据此把 " + who + " 的回合胜率调" + (y > 0 ? "高 " : "低 ") + Math.abs(y).toFixed(1) + " 个百分点。";
+    if (Math.abs(y) < 0.05) return EN ? "In " + count(f.meetings,"rally-scoring meeting") + ", " + who + " won about as many rallies as the ratings expected. Almost no adjustment." : f.meetings + " 次回合制交手里，" + who + " 赢的回合和评分预期差不多，基本不调。";
+    return EN ? "In " + count(f.meetings,"rally-scoring meeting") + ", " + who + " won " + (y > 0 ? "more" : "fewer") + " rallies than the ratings expected, so " + who + "’s rally win rate goes " + (y > 0 ? "up " : "down ") + Math.abs(y).toFixed(1) + " points." : f.meetings + " 次回合制交手里，" + who + " 赢的回合比评分预期" + (y > 0 ? "多" : "少") + "，据此把 " + who + " 的回合胜率调" + (y > 0 ? "高 " : "低 ") + Math.abs(y).toFixed(1) + " 个百分点。";
   }
   // Age term (men's singles): each player's age and the mean yearly rating change there.
   function ageFix(a, b, f) {
-    if (!f.ageA && !f.ageB) return "两人都没有出生日期，不做年龄修正。";
+    if (!f.ageA && !f.ageB) return T("两人都没有出生日期，不做年龄修正。","Neither player has a birth date, so there is no age adjustment.");
     function part(p, g) {
+      if (EN) return g ? esc(short(p.n)) + " is " + g.years + " (ratings at this age " + (g.drift >= 0 ? "rise " : "fall ") + Math.abs(Math.round(g.drift)) + " points a year on average)" : "no birth date for " + esc(short(p.n)) + ", counted as 0";
       return g ? esc(short(p.n)) + " " + g.years + " 岁（这个年纪评分平均每年" + (g.drift >= 0 ? "涨 " : "跌 ") + Math.abs(Math.round(g.drift)) + " 分）"
                : "没有 " + esc(short(p.n)) + " 的出生日期，按 0 算";
     }
-    var text = part(a, f.ageA) + "，" + part(b, f.ageB) + "。";
-    if (Math.abs(f.p - f.pNoAge) < 0.0005) return text + "两人差不多，基本不调。";
-    return text + "据此把 " + esc(short(a.n)) + " 的胜率从 " + pct(f.pNoAge) + " 调到 " + pct(f.p) + "。";
+    var text = part(a, f.ageA) + T("，", "; ") + part(b, f.ageB) + T("。", ".");
+    if (Math.abs(f.p - f.pNoAge) < 0.0005) return text + T("两人差不多，基本不调。"," Much the same for both, so almost no adjustment.");
+    return text + (EN ? " This moves " + esc(short(a.n)) + "’s win probability from " + pct(f.pNoAge) + " to " + pct(f.p) + "." : "据此把 " + esc(short(a.n)) + " 的胜率从 " + pct(f.pNoAge) + " 调到 " + pct(f.p) + "。");
   }
   function careerOf(name) { return S.career && S.career.get(S.disc + "|" + name); }
   function peakMonth(e) { return e[S.basis].peakRelAt; }
@@ -700,7 +767,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
   }
   function usedNames() { return new Set(S.list.flatMap(n=>n.split(" / "))); }
   function pairOptions(individual) {
-    if (!research.has(S.disc)) return [];
+    if (!covers(S.disc)) return [];
     const m=current(), active=$("#activeOnly").checked, out=[], used=usedNames();
     if (individual) {
       for (const person of m.names.values()) {
@@ -710,13 +777,13 @@ body.pairs .duel .names span:last-child { text-align:right; }
         if (firstPick && S.disc==="XD" && m.names.get(firstPick).sex===sex) continue;
         const st=m.individual(person);
         if (!st.n || (active && st.idle>365)) continue;
-        out.push({n,c,rank:st.elo,meta:(sex==="M"?"男":"女")+" · "+st.n+" 场"});
+        out.push({n,c,rank:st.elo,meta:(sex==="M"?T("男","Man"):T("女","Woman"))+" · "+games(st.n)});
       }
     } else {
       for (const n of m.pairHistory.keys()) {
         const team=m.team(n), st=m.state(n);
         if (!st.n || !m.valid(team) || (active && day()-st.last>365)) continue;
-        out.push({n,c:team.c,rank:st.elo,meta:st.n+" 场"});
+        out.push({n,c:team.c,rank:st.elo,meta:games(st.n)});
       }
     }
     return out.sort((a,b)=>b.rank-a.rank);
@@ -735,40 +802,40 @@ body.pairs .duel .names span:last-child { text-align:right; }
     const used=new Set(), m=current();
     for (const name of S.list) {
       const team=m.team(name);
-      if (!m.valid(team)) return "组合无效，请移除后重新选择。混双需一男一女。";
-      if (team.players.some(p=>used.has(p))) return "同一名球员只能代表一对组合，请移除重复的组合。";
+      if (!m.valid(team)) return T("组合无效，请移除后重新选择。混双需一男一女。","This pair is not valid. Remove it and choose again. Mixed doubles needs a man and a woman.");
+      if (team.players.some(p=>used.has(p))) return T("同一名球员只能代表一对组合，请移除重复的组合。","A player can appear in one pair only. Remove the duplicate.");
       team.players.forEach(p=>used.add(p));
-      if (!eventOn() && !m.state(name).min) return "有球员在所选月份之前没有本项记录，请更换组合或月份。";
+      if (!eventOn() && !m.state(name).min) return T("有球员在所选月份之前没有本项记录，请更换组合或月份。","A player has no matches in this event before the chosen month. Change the pair or the month.");
     }
     return "";
   }
   function renderPicker() {
     const dbl=doubles();
-    $("#clear").textContent=dbl && eventOn()?"自选对阵":"清空";
-    $("#vsPick").setAttribute("aria-label",dbl?"选择组合":"选择球员");
-    document.querySelectorAll("[data-adv]").forEach(b=>b.textContent="每组 "+b.dataset.adv+unit());
+    $("#clear").textContent=dbl && eventOn()?T("自选对阵","Choose my own"):T("清空","Clear");
+    $("#vsPick").setAttribute("aria-label",dbl?T("选择组合","Choose a pair"):T("选择球员","Choose a player"));
+    document.querySelectorAll("[data-adv]").forEach(b=>b.textContent=EN?"Top "+b.dataset.adv+" of each group":"每组 "+b.dataset.adv+unit());
     pairIssue=dbl?validatePairs():"";
-    $("#foot").textContent=dbl?"双打从 2018 年起提供模拟。赛果截止日见结果区。":"共收录 "+S.data.players.length+" 名球员。";
-    $("#rosterHint").textContent=dbl?"点组合可以换组、调顺序或移除。":"点球员可以换组、调顺序或移除。";
-    $("#fillUnit").textContent=dbl?"对":"名";
-    $("#activeLabel").textContent=dbl?(manual?"只列一年内在本项参赛的球员":"只列一年内合作过的组合"):"只列一年内有比赛的球员";
-    searchEl.placeholder=dbl?(manual?(firstPick?"搜索搭档":"搜索第一名球员"):"输入任一搭档的中文名或英文名"):"搜索球员（中文名或英文名）";
+    $("#foot").textContent=dbl?T("双打从 2018 年起提供模拟。赛果截止日见结果区。","Doubles can be simulated from 2018. The results panel shows the latest results used."):T("共收录 "+S.data.players.length+" 名球员。",S.data.players.length.toLocaleString("en")+" players in all.");
+    $("#rosterHint").textContent=dbl?T("点组合可以换组、调顺序或移除。","Tap a pair to change its group, move it or remove it."):T("点球员可以换组、调顺序或移除。","Tap a player to change the group, move them or remove them.");
+    $("#fillUnit").textContent=dbl?T("对","pairs"):T("名","players");
+    $("#activeLabel").textContent=dbl?(manual?T("只列一年内在本项参赛的球员","Only players active in this event in the last year"):T("只列一年内合作过的组合","Only pairs who played together in the last year")):T("只列一年内有比赛的球员","Only players with a match in the last year");
+    searchEl.placeholder=dbl?(manual?(firstPick?T("搜索搭档","Find a partner"):T("搜索第一名球员","Find the first player")):T("输入任一搭档的中文名或英文名","Type either partner’s name")):T("搜索球员（中文名或英文名）","Find a player");
     if (!dbl) return;
     document.querySelectorAll("[data-pick]").forEach(el=>el.setAttribute("aria-pressed",String(manual===(el.dataset.pick==="free"))));
     $("#undoPick").hidden=!firstPick;
-    $("#pickHint").textContent=manual ? (firstPick?"已选 "+dn(firstPick)+"，请再选一名搭档。":
-      (S.disc==="XD"?"先选一人，随后只显示异性搭档。":"依次选择两名球员组成一对。")) :
-      "可搜索任一搭档。已上场的球员不会重复列出。";
+    $("#pickHint").textContent=manual ? (firstPick?T("已选 "+dn(firstPick)+"，请再选一名搭档。",dn(firstPick)+" chosen. Now choose a partner."):
+      (S.disc==="XD"?T("先选一人，随后只显示异性搭档。","Choose one player; the list then shows only partners of the other sex."):T("依次选择两名球员组成一对。","Choose two players one after the other to make a pair."))) :
+      T("可搜索任一搭档。已上场的球员不会重复列出。","Search by either partner. Players already in the draw are not listed again.");
   }
   function describeDuel(a,b,f,extra) {
-    const record=st=>st.n?st.n+" 场":"暂无记录";
-    const context = !f.a.min || !f.b.min ? "有球员缺少本项历史，采用初始估计，请谨慎解读。" :
-      !f.a.n || !f.b.n ? "有组合缺少共同比赛记录，主要依据个人历史估计。" :
-      "胜率还考虑合作经验、比分和评分的不确定性。";
+    const record=st=>st.n?games(st.n):T("暂无记录","none on record");
+    const context = !f.a.min || !f.b.min ? T("有球员缺少本项历史，采用初始估计，请谨慎解读。","A player has no history in this event and gets a starting estimate. Read the result with care.") :
+      !f.a.n || !f.b.n ? T("有组合缺少共同比赛记录，主要依据个人历史估计。","A pair has no matches together, so the estimate rests mostly on individual records.") :
+      T("胜率还考虑合作经验、比分和评分的不确定性。","The probability also reflects experience together, scores and the uncertainty of the ratings.");
     return extra+'<div class="duel">'+duelHead(a,b,f.p)+'<dl class="facts">'+
-      '<dt>组合评分</dt><dd>'+Math.round(f.a.elo)+' 对 '+Math.round(f.b.elo)+'</dd>'+
-      '<dt>合作场次</dt><dd>'+record(f.a)+' 对 '+record(f.b)+'</dd>'+
-      '<dt>两对交手</dt><dd>'+(f.h.n?esc(dn(a.n))+' '+f.h.wins+' 胜 '+(f.h.n-f.h.wins)+' 负':'暂无记录')+'</dd></dl>'+
+      '<dt>'+T('组合评分','Pair rating')+'</dt><dd>'+Math.round(f.a.elo)+VS+Math.round(f.b.elo)+'</dd>'+
+      '<dt>'+T('合作场次','Matches together')+'</dt><dd>'+record(f.a)+VS+record(f.b)+'</dd>'+
+      '<dt>'+T('两对交手','Head to head')+'</dt><dd>'+(f.h.n?record2(dn(a.n),f.h.wins,f.h.n):T('暂无记录','none on record'))+'</dd></dl>'+
       '<p class="status">'+context+'</p></div>';
   }
 
@@ -825,13 +892,13 @@ body.pairs .duel .names span:last-child { text-align:right; }
     suggItems = (doubles()?pairOptions(manual):candidates()).filter(function (c) {
       if (doubles()) {
         const members=c.n.split(" / ");
-        return !members.some(n=>used.has(n)) && (dn(c.n).toLowerCase().includes(text) ||
+        return !members.some(n=>used.has(n)) && (dn(c.n).toLowerCase().includes(text) || members.some(n=>(FIND[n]||"").includes(text)) ||
           c.n.toLowerCase().includes(text) || members.some(n=>Site.matchesAlias(n,text)) || c.c.toLowerCase()===text);
       }
-      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || (ZH[c.n] || "").indexOf(text) >= 0 || Site.matchesAlias(c.n,text) || c.c.toLowerCase() === text);
+      return S.list.indexOf(c.n) < 0 && (c.n.toLowerCase().indexOf(text) >= 0 || (FIND[c.n] || "").indexOf(text) >= 0 || Site.matchesAlias(c.n,text) || c.c.toLowerCase() === text);
     }).slice(0, 12);
     suggIndex = suggItems.length ? 0 : -1;
-    var none = cross() ? (S.career ? "没有匹配的球员（只收打过至少 30 场的）" : "正在读取生涯数据…") : doubles() ? "没有可用结果，请检查月份、项目或是否已上场。" : "这个月份没有匹配的球员";
+    var none = cross() ? (S.career ? T("没有匹配的球员（只收打过至少 30 场的）","No match (players need at least 30 matches)") : T("正在读取生涯数据…","Loading career data…")) : doubles() ? T("没有可用结果，请检查月份、项目或是否已上场。","Nothing found. Check the month, the event, and whether they are already in the draw.") : T("这个月份没有匹配的球员","No match in this month");
     suggEl.innerHTML = suggItems.length ? suggItems.map(function (c, i) {
       return '<li><button type="button" role="option" data-i="' + i + '" aria-selected="' + (i === suggIndex) + '">' +
         '<span>' + esc(dn(c.n)) + (ZH[c.n] ? '<span class="cc">' + esc(en(c.n)) + '</span>' : '') + '<span class="cc">' + esc(c.c) + '</span></span>' +
@@ -864,24 +931,24 @@ body.pairs .duel .names span:last-child { text-align:right; }
   // player can't play this month.
   function playerFacts(name) {
     if (cross()) {
-      if (!S.career) return { ok: false, short: "读取中", long: "正在读取生涯数据…" };
+      if (!S.career) return { ok: false, short: T("读取中","loading"), long: T("正在读取生涯数据…","Loading career data…") };
       var x = crossPlayer(name);
-      if (!x) return { ok: false, short: "无数据", long: "生涯不到 30 场，没有跨年代数据。" };
+      if (!x) return { ok: false, short: T("无数据","no data"), long: T("生涯不到 30 场，没有跨年代数据。","Fewer than 30 career matches, so no cross-era data.") };
       return { ok: true, short: signed(x.rel) + " · " + x.month,
-               long: "相对同时代 " + signed(x.rel) + " ±" + Math.round(x.relSd) + "，平滑评分 " + Math.round(x.sm) + " ±" + Math.round(x.smSd) };
+               long: T("相对同时代 ","Vs. era ") + signed(x.rel) + " ±" + Math.round(x.relSd) + T("，平滑评分 ",", smoothed rating ") + Math.round(x.sm) + " ±" + Math.round(x.smSd) };
     }
     var p = entrant(name), st = p && rating(p, day());
-    if (!p) return { ok: false, short: "无数据", long: "没有这名球员。" };
-    if (!st) return { ok: false, short: "无记录", long: "截止日前没有可用记录，不参加计算。" };
+    if (!p) return { ok: false, short: T("无数据","no data"), long: T("没有这名球员。","Player not found.") };
+    if (!st) return { ok: false, short: T("无记录","no record"), long: T("截止日前没有可用记录，不参加计算。","No usable record before this date, so left out.") };
     if (doubles()) {
-      const detail=st.n?"合作 "+st.n+" 场，最近一次 "+S.sim.dateOf(st.last):"此前暂无合作记录";
-      return {ok:current().valid(p) && (eventOn() || !!st.min),short:st.min ? String(Math.round(st.elo)) : "初始值",
-        long:"组合评分 "+Math.round(st.elo)+"，"+detail+"。"};
+      const detail=st.n?T("合作 "+st.n+" 场，最近一次 ",games(st.n)+" together, the last on ")+S.sim.dateOf(st.last):T("此前暂无合作记录","no earlier matches together");
+      return {ok:current().valid(p) && (eventOn() || !!st.min),short:st.min ? String(Math.round(st.elo)) : T("初始值","start value"),
+        long:T("组合评分 ","Pair rating ")+Math.round(st.elo)+T("，",", ")+detail+T("。",".")};
     }
-    if (modern() && !st.n) return {ok:true, short:"初始值", long:"没有已核验的历史比赛，按新人初始水平参赛。"};
-    if (st.idle > 365 && !eventOn()) return { ok: false, short: "一年无记录", long: "最近可用比赛是 " + S.sim.dateOf(st.last) + "，超过一年，不参加计算。" };
+    if (modern() && !st.n) return {ok:true, short:T("初始值","start value"), long:T("没有已核验的历史比赛，按新人初始水平参赛。","No verified matches yet; enters at a newcomer’s starting level.")};
+    if (st.idle > 365 && !eventOn()) return { ok: false, short: T("一年无记录","none in a year"), long: T("最近可用比赛是 ","Last usable match ") + S.sim.dateOf(st.last) + T("，超过一年，不参加计算。",", over a year earlier, so left out.") };
     return { ok: true, short: String(Math.round(st.elo)),
-             long: "评分 " + Math.round(st.elo) + " ±" + Math.round(st.rd) + "，最近可用比赛 " + S.sim.dateOf(st.last) };
+             long: T("评分 ","Rating ") + Math.round(st.elo) + " ±" + Math.round(st.rd) + T("，最近可用比赛 ",", last usable match ") + S.sim.dateOf(st.last) };
   }
   function chip(name, i, withNo) {
     var f = playerFacts(name), c = nationOf(name);
@@ -892,19 +959,19 @@ body.pairs .duel .names span:last-child { text-align:right; }
   }
   function renderRoster() {
     var group = S.mode === "group", html = "";
-    $("#pcount").textContent = doubles() ? (S.list.length ? S.list.length+" 对组合" : "组合") : S.list.length ? S.list.length + " 名球员" : "球员";
+    $("#pcount").textContent = doubles() ? (S.list.length ? T(S.list.length+" 对组合",S.list.length+unit(S.list.length)) : T("组合","Pairs")) : S.list.length ? T(S.list.length + " 名球员",S.list.length+unit(S.list.length)) : T("球员","Players");
     $("#rosterHint").hidden = !S.list.length;
-    if (!S.list.length) { $("#roster").innerHTML = '<p class="empty" style="margin-top:12px">'+(doubles()?"还没选择组合。":"还没选球员。")+"也可以用上面的按钮一次填入。</p>"; return; }
+    if (!S.list.length) { $("#roster").innerHTML = '<p class="empty" style="margin-top:12px">'+(doubles()?T("还没选择组合。","No pairs yet. "):T("还没选球员。","No players yet. "))+T("也可以用上面的按钮一次填入。","The buttons above fill the list in one go.")+"</p>"; return; }
     if (group) {
       for (var g = 0; g < S.ng; g++) {
         var letter = LETTERS[g], members = [];
         S.list.forEach(function (n, i) { if (groupOf(n) === letter) members.push(chip(n, i, false)); });
         var bad = members.length < 2 || members.length > 5;
-        html += '<div class="grow"><div class="lab' + (bad ? " off" : "") + '">' + letter + ' 组 · ' + members.length + unit() + (bad ? "（要 2 到 5"+unit()+"）" : "") + '</div><div class="chips">' + (members.join("") || '<span class="status">空</span>') + '</div></div>';
+        html += '<div class="grow"><div class="lab' + (bad ? " off" : "") + '">' + groupName(letter) + ' · ' + members.length + unit(members.length) + (bad ? T("（要 2 到 5"+unit()+"）"," (needs 2 to 5)") : "") + '</div><div class="chips">' + (members.join("") || '<span class="status">' + T("空","empty") + '</span>') + '</div></div>';
       }
       var stray = [];
       S.list.forEach(function (n, i) { if (LETTERS.indexOf(groupOf(n)) >= S.ng) stray.push(chip(n, i, false)); });
-      if (stray.length) html += '<div class="grow"><div class="lab off">不在前 ' + S.ng + ' 组里</div><div class="chips">' + stray.join("") + '</div></div>';
+      if (stray.length) html += '<div class="grow"><div class="lab off">' + T('不在前 ' + S.ng + ' 组里','Outside the first ' + count(S.ng,'group')) + '</div><div class="chips">' + stray.join("") + '</div></div>';
     } else {
       html = '<div class="grow"><div class="chips">' + S.list.map(function (n, i) { return chip(n, i, true); }).join("") + '</div></div>';
     }
@@ -916,7 +983,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
     S.list.forEach(function (n) { var c = nationOf(n); if (c && codes.indexOf(c) < 0) codes.push(c); });
     if (S.home && codes.indexOf(S.home) < 0) codes.push(S.home);
     codes.sort();
-    homeEl.innerHTML = '<option value="">无</option>' + codes.map(function (c) { return '<option' + (c === S.home ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("");
+    homeEl.innerHTML = '<option value="">' + T('无','None') + '</option>' + codes.map(function (c) { return '<option' + (c === S.home ? " selected" : "") + '>' + esc(c) + '</option>'; }).join("");
   }
 
   // The player sheet: facts, group, order, remove.
@@ -925,23 +992,23 @@ body.pairs .duel .names span:last-child { text-align:right; }
     if (i < 0) { $("#pdlg").close(); return; }
     var f = playerFacts(name), c = nationOf(name), e = cross() && careerOf(name), html = "";
     html += '<div class="handle" aria-hidden="true"></div>';
-    html += '<div class="top"><h2>' + esc(dn(name)) + (ZH[name] ? '<span class="cc">' + esc(en(name)) + '</span>' : "") + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>完成</button></div>';
+    html += '<div class="top"><h2>' + esc(dn(name)) + (ZH[name] ? '<span class="cc">' + esc(en(name)) + '</span>' : "") + (c ? '<span class="cc">' + esc(c) + '</span>' : "") + '</h2><button type="button" class="btn small" data-close>' + T('完成','Done') + '</button></div>';
     html += '<p class="info' + (f.ok ? "" : " warn") + '">' + esc(f.long) + '</p>';
     if (e) {
       var chosen = monthOf(name), peak = peakMonth(e);
-      html += '<label class="opt"><span class="lab">用哪个月的状态</span><select data-pm="' + esc(name) + '">' + e[S.basis].c.map(function (r) {
-        return '<option value="' + r[0] + '"' + (r[0] === chosen ? " selected" : "") + '>' + r[0] + "  " + signed(r[5]) + (r[0] === peak ? "  巅峰" : "") + '</option>';
+      html += '<label class="opt"><span class="lab">' + T('用哪个月的状态','Form of which month') + '</span><select data-pm="' + esc(name) + '">' + e[S.basis].c.map(function (r) {
+        return '<option value="' + r[0] + '"' + (r[0] === chosen ? " selected" : "") + '>' + r[0] + "  " + signed(r[5]) + (r[0] === peak ? T("  巅峰","  peak") : "") + '</option>';
       }).join("") + '</select></label>';
     }
     if (S.mode === "group") {
-      html += '<div class="opt"><span class="lab">分组</span><div class="grid-g">';
+      html += '<div class="opt"><span class="lab">' + T('分组','Group') + '</span><div class="grid-g">';
       for (var g = 0; g < S.ng; g++) html += '<button type="button" data-g="' + LETTERS[g] + '" data-n="' + esc(name) + '" aria-pressed="' + (groupOf(name) === LETTERS[g]) + '">' + LETTERS[g] + '</button>';
       html += '</div></div>';
     }
-    html += '<div class="acts"><button type="button" class="btn" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>上移</button>' +
-      '<button type="button" class="btn" data-down="' + i + '"' + (i === S.list.length - 1 ? " disabled" : "") + '>下移</button>' +
-      '<button type="button" class="btn del" data-del="' + i + '">移除</button></div>';
-    if (S.mode !== "group") html += '<p class="hint">' + (S.mode === "duel" ? "单场只看列表里的前两名。" : "签位选\"按列表顺序\"时，就按这个顺序排签。") + '</p>';
+    html += '<div class="acts"><button type="button" class="btn" data-up="' + i + '"' + (i === 0 ? " disabled" : "") + '>' + T('上移','Move up') + '</button>' +
+      '<button type="button" class="btn" data-down="' + i + '"' + (i === S.list.length - 1 ? " disabled" : "") + '>' + T('下移','Move down') + '</button>' +
+      '<button type="button" class="btn del" data-del="' + i + '">' + T('移除','Remove') + '</button></div>';
+    if (S.mode !== "group") html += '<p class="hint">' + (S.mode === "duel" ? T("单场只看列表里的前两名。","A single match uses the first two in the list.") : T("签位选\"按列表顺序\"时，就按这个顺序排签。","With seeding set to list order, the draw follows this order.")) + '</p>';
     $("#pdlgBody").innerHTML = html;
   }
   function openPlayer(name) {
@@ -952,14 +1019,14 @@ body.pairs .duel .names span:last-child { text-align:right; }
   // ---- Results ----------------------------------------------------------------------
   // Entrants that can play: sim-data players (same month) or cross-era entrants.
   function ready() {
-    if (doubles()) return !research.has(S.disc) || validatePairs() ? [] : S.list.map(entrant);
+    if (doubles()) return !covers(S.disc) || validatePairs() ? [] : S.list.map(entrant);
     if (cross()) return S.list.map(crossPlayer).filter(Boolean);
     var d = day(), real = eventOn();   // a real draw keeps players back from a long break
     return S.list.map(function (n) { return entrant(n); })
       .filter(function (p) { var st = p && rating(p, d); return st && (real || st.idle <= 365); });
   }
   function value(p) { return cross() ? p.rel : rating(p, day()).elo; }
-  function valueText(p) { return cross() ? "相对同时代 " + signed(p.rel) : "评分 " + Math.round(value(p)); }
+  function valueText(p) { return cross() ? T("相对同时代 ","vs. era ") + signed(p.rel) : T("评分 ","rating ") + Math.round(value(p)); }
   function homeOf(a, b) { return (S.home && a.c === S.home ? 1 : 0) - (S.home && b.c === S.home ? 1 : 0); }
   var probCache = { sig: null, fn: null };
   function probFn() {
@@ -993,12 +1060,12 @@ body.pairs .duel .names span:last-child { text-align:right; }
   function probRows(players, title, sub, tagOf) {
     var rows = players.slice().sort(function (x, y) { return (title.get(y) || 0) - (title.get(x) || 0); });
     var limit = S.showAll ? rows.length : 8;
-    var html = '<div class="rhead"><span>' + (doubles()?"组合":"球员") + '</span><span>夺冠概率</span></div>' + rows.slice(0, limit).map(function (p) {
+    var html = '<div class="rhead"><span>' + (doubles()?T("组合","Pair"):T("球员","Player")) + '</span><span>' + T('夺冠概率','Title chance') + '</span></div>' + rows.slice(0, limit).map(function (p) {
       var t = title.get(p) || 0;
       return '<div class="prow">' + whoHtml(p, tagOf && tagOf(p)) + '<span class="big">' + pct(t) + '</span>' + bar(t) +
         '<span class="sub">' + sub(p).map(function (x) { return '<span class="st">' + x + '</span>'; }).join(" · ") + '</span></div>';
     }).join("");
-    if (rows.length > 8) html += '<button type="button" class="btn more" id="showAll">' + (S.showAll ? "只看前 8 名" : "显示全部 " + rows.length + unit()) + '</button>';
+    if (rows.length > 8) html += '<button type="button" class="btn more" id="showAll">' + (S.showAll ? T("只看前 8 名","Show the top 8") : T("显示全部 ","Show all ") + rows.length + unit()) + '</button>';
     return html;
   }
 
@@ -1010,57 +1077,57 @@ body.pairs .duel .names span:last-child { text-align:right; }
   }
 
   function renderDuel(players) {
-    if (players.length < 2) return '<p class="empty">'+(doubles()?"请选择两对组合。":"单场需要两名球员。")+'</p>';
+    if (players.length < 2) return '<p class="empty">'+(doubles()?T("请选择两对组合。","Choose two pairs."):T("单场需要两名球员。","A single match needs two players."))+'</p>';
     var a = players[0], b = players[1];
     S.exact = new Map([[a.n, probFn()(a, b)], [b.n, 1 - probFn()(a, b)]]);
-    var extra = players.length > 2 ? '<p class="status" style="margin-bottom:10px">单场只看列表里的前两名。</p>' : "";
+    var extra = players.length > 2 ? '<p class="status" style="margin-bottom:10px">' + T('单场只看列表里的前两名。','A single match uses the first two in the list.') + '</p>' : "";
     if (cross()) {
       var x = Sim.crossEra(a, b), years = Math.abs(+a.month.slice(0, 4) - +b.month.slice(0, 4));
       var leader = x.gap >= 0 ? a : b, sure = x.gap >= 0 ? x.better : 1 - x.better;
       return extra + '<div class="duel">' + duelHead(a, b, x.p) +
         '<dl class="facts">' +
-        '<dt>相对同时代</dt><dd>' + signed(a.rel) + ' ±' + Math.round(a.relSd) + ' 对 ' + signed(b.rel) + ' ±' + Math.round(b.relSd) + '，差 ' + Math.abs(Math.round(x.gap)) + ' 分</dd>' +
-        '<dt>谁更高的把握</dt><dd>' + esc(dn(leader.n)) + ' 约 ' + Math.round(sure * 100) + '%' + (sure < 0.75 ? '，分不出高下' : sure < 0.9 ? '，略占上风' : '') + '</dd>' +
-        '<dt>平滑评分</dt><dd>' + Math.round(a.sm) + ' ±' + Math.round(a.smSd) + ' 对 ' + Math.round(b.sm) + ' ±' + Math.round(b.smSd) + '</dd>' +
-        '<dt>时代系数</dt><dd>' + a.factor.toFixed(2) + ' 对 ' + b.factor.toFixed(2) + '</dd>' +
+        '<dt>' + T('相对同时代','Vs. era') + '</dt><dd>' + signed(a.rel) + ' ±' + Math.round(a.relSd) + VS + signed(b.rel) + ' ±' + Math.round(b.relSd) + T('，差 ',', a gap of ') + Math.abs(Math.round(x.gap)) + T(' 分','') + '</dd>' +
+        '<dt>' + T('谁更高的把握','Who was higher') + '</dt><dd>' + esc(dn(leader.n)) + T(' 约 ',', about ') + Math.round(sure * 100) + '%' + (sure < 0.75 ? T('，分不出高下',' sure: too close to call') : sure < 0.9 ? T('，略占上风',' sure: a slight edge') : T('',' sure')) + '</dd>' +
+        '<dt>' + T('平滑评分','Smoothed rating') + '</dt><dd>' + Math.round(a.sm) + ' ±' + Math.round(a.smSd) + VS + Math.round(b.sm) + ' ±' + Math.round(b.smSd) + '</dd>' +
+        '<dt>' + T('时代系数','Era factor') + '</dt><dd>' + a.factor.toFixed(2) + VS + b.factor.toFixed(2) + '</dd>' +
         '</dl>' +
-        (years >= 3 ? '<p class="status">两人相隔 ' + years + ' 年，比的是各自在自己年代有多强势，不是绝对水平。</p>' : '') +
+        (years >= 3 ? '<p class="status">' + T('两人相隔 ' + years + ' 年，比的是各自在自己年代有多强势，不是绝对水平。','They are ' + years + ' years apart. This compares how far each stood above their own era, not their absolute level.') + '</p>' : '') +
         '</div>';
     }
     var d = day();
     if (doubles()) return describeDuel(a,b,forecast(a,b,d),extra);
     if (modern()) {
       const f = forecast(a,b,d), h = f.h;
-      const measure = st => st.n ? Math.round(st.elo) + " ±" + Math.round(st.rd) : "新人初始值";
+      const measure = st => st.n ? Math.round(st.elo) + " ±" + Math.round(st.rd) : T("新人初始值","newcomer’s start value");
       return extra + '<div class="duel">' + duelHead(a,b,f.p) + '<dl class="facts">' +
-        '<dt>赛前评分</dt><dd>' + measure(f.a) + ' 对 ' + measure(f.b) + '</dd>' +
-        '<dt>可用场次</dt><dd>' + f.a.n + ' 场 对 ' + f.b.n + ' 场</dd>' +
-        '<dt>历史交手</dt><dd>' + (h.n ? esc(short(a.n)) + ' ' + h.wins + ' 胜 ' + (h.n-h.wins) + ' 负' : '暂无可用交手') + '</dd>' +
-        '<dt>近两周回合数</dt><dd>' + f.a.profile.pts14 + ' 对 ' + f.b.profile.pts14 + '</dd></dl>' +
-        '<p class="status">回合数包括双方得分。上方胜率综合近期表现、赛程负荷、逐局比分特点和交手偏差。赛前评分与生涯曲线分值尺度不同。</p></div>';
+        '<dt>' + T('赛前评分','Pre-match rating') + '</dt><dd>' + measure(f.a) + VS + measure(f.b) + '</dd>' +
+        '<dt>' + T('可用场次','Matches used') + '</dt><dd>' + games(f.a.n) + VS + games(f.b.n) + '</dd>' +
+        '<dt>' + T('历史交手','Head to head') + '</dt><dd>' + (h.n ? record2(short(a.n),h.wins,h.n) : T('暂无可用交手','no usable meetings')) + '</dd>' +
+        '<dt>' + T('近两周回合数','Rallies, last two weeks') + '</dt><dd>' + f.a.profile.pts14 + VS + f.b.profile.pts14 + '</dd></dl>' +
+        '<p class="status">' + T('回合数包括双方得分。上方胜率综合近期表现、赛程负荷、逐局比分特点和交手偏差。赛前评分与生涯曲线分值尺度不同。','Rallies count points won by either side. The probability above combines recent form, workload, scoring patterns and head-to-head results. Pre-match ratings are on a different scale from the career curves.') + '</p></div>';
     }
     var f = S.sim.forecast(a, b, d, homeOf(a, b)), fav = f.rally >= 0.5 ? a : b;
     return extra + '<div class="duel">' + duelHead(a, b, f.p) +
       '<dl class="facts">' +
-      '<dt>评分</dt><dd>' + Math.round(f.a.elo) + ' ±' + Math.round(f.a.rd) + ' 对 ' + Math.round(f.b.elo) + ' ±' + Math.round(f.b.rd) + '</dd>' +
-      '<dt>只看评分</dt><dd>' + pct(f.pBase) + ' 对 ' + pct(1 - f.pBase) + '</dd>' +
+      '<dt>' + T('评分','Rating') + '</dt><dd>' + Math.round(f.a.elo) + ' ±' + Math.round(f.a.rd) + VS + Math.round(f.b.elo) + ' ±' + Math.round(f.b.rd) + '</dd>' +
+      '<dt>' + T('只看评分','Ratings alone') + '</dt><dd>' + pct(f.pBase) + VS + pct(1 - f.pBase) + '</dd>' +
       '<dt>H2H</dt><dd>' + h2hLine(a, b, d) + '</dd>' +
-      '<dt>H2H 修正</dt><dd>' + h2hFix(a, f) + '</dd>' +
-      (S.data.params[S.disc].age_weight ? '<dt>年龄修正</dt><dd>' + ageFix(a, b, f) + '</dd>' : '') +
+      '<dt>' + T('H2H 修正','H2H adjustment') + '</dt><dd>' + h2hFix(a, f) + '</dd>' +
+      (S.data.params[S.disc].age_weight ? '<dt>' + T('年龄修正','Age adjustment') + '</dt><dd>' + ageFix(a, b, f) + '</dd>' : '') +
       (S.month < "2006-08"
-        ? '<dt>局分</dt><dd>当时是发球得分制，这里不估局分。</dd>'
-        : '<dt>预测回合胜率</dt><dd>' + esc(dn(a.n)) + ' ' + pct(f.rally) + '，常见局分 ' + esc(dn(fav.n)) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
+        ? '<dt>' + T('局分','Game score') + '</dt><dd>' + T('当时是发球得分制，这里不估局分。','Side-out scoring was in use then, so no game score is estimated.') + '</dd>'
+        : '<dt>' + T('预测回合胜率','Rallies won') + '</dt><dd>' + esc(dn(a.n)) + ' ' + pct(f.rally) + T('，常见局分 ',', typical game ') + esc(dn(fav.n)) + ' ' + Sim.likelyScore(f.rally) + '</dd>') +
       '</dl></div>';
   }
 
-  function roundName(remaining) { return remaining === 2 ? "决赛" : remaining === 4 ? "半决赛" : remaining + " 强"; }
+  function roundName(remaining) { return remaining === 2 ? T("决赛","Final") : remaining === 4 ? T("半决赛","Semi-finals") : EN ? (remaining === 8 ? "Quarter-finals" : "Round of " + remaining) : remaining + " 强"; }
   function koLabels(size) {
     var out = [];
     for (var remaining = size; remaining >= 2; remaining /= 2) out.push(roundName(remaining));
     return out;
   }
   // "Reached" labels by depth in Sim.knockout's reach lists: depth 1 = the final.
-  function reachLabel(depth) { return depth === 1 ? "进决赛" : depth === 2 ? "进半决赛" : "进 " + Math.pow(2, depth) + " 强"; }
+  function reachLabel(depth) { return depth === 1 ? T("进决赛","Final") : depth === 2 ? T("进半决赛","Semi-finals") : T("进 " + Math.pow(2, depth) + " 强","Last " + Math.pow(2, depth)); }
 
   // Draw order for a knockout of these players, padded with byes to a power of two.
   function koSlots(players) {
@@ -1080,13 +1147,13 @@ body.pairs .duel .names span:last-child { text-align:right; }
   }
 
   function renderKo(players) {
-    if (players.length < 2) return '<p class="empty">'+(doubles()?"淘汰赛至少需要两对组合。":"淘汰赛至少需要两名球员。")+'</p>';
+    if (players.length < 2) return '<p class="empty">'+(doubles()?T("淘汰赛至少需要两对组合。","A knockout needs at least two pairs."):T("淘汰赛至少需要两名球员。","A knockout needs at least two players."))+'</p>';
     var slots = koSlots(players), size = slots.length, k = Math.log2(size);
     var out = Sim.knockout(slots, probFn());
     S.exact = new Map(players.map(p=>[p.n,out.title.get(p) || 0]));
     var byes = size - players.length;
-    var note = eventOn() ? '<p class="status" style="margin-bottom:6px">按真实签表：' + size + ' 签' + (byes ? "，" + byes + " 个轮空" : "") + '。</p>' : '<p class="status" style="margin-bottom:6px">' + size + ' 签' + (byes ? "，" + byes + " 个轮空" + (S.seed === "rating" ? "给排名最前的几位" : "在签表末尾") : "") +
-      (S.seed === "rating" ? "。按" + (cross() ? "相对同时代" : "评分") + "排种子：1 号和 2 号分在两个半区。" : "。按列表顺序：第 1 对第 2，第 3 对第 4，依此类推。") + '</p>';
+    var note = eventOn() ? '<p class="status" style="margin-bottom:6px">' + T('按真实签表：' + size + ' 签' + (byes ? "，" + byes + " 个轮空" : "") + '。','The real draw: ' + size + ' places' + (byes ? ', ' + count(byes,'bye') : '') + '.') + '</p>' : '<p class="status" style="margin-bottom:6px">' + (EN ? size + ' places' + (byes ? ', ' + count(byes,'bye') + (S.seed === 'rating' ? ' for the top seeds' : ' at the end of the draw') : '') : size + ' 签' + (byes ? "，" + byes + " 个轮空" + (S.seed === "rating" ? "给排名最前的几位" : "在签表末尾") : "")) +
+      (S.seed === "rating" ? T("。按" + (cross() ? "相对同时代" : "评分") + "排种子：1 号和 2 号分在两个半区。",". Seeded by " + (cross() ? "score vs. era" : "rating") + ", with the top two in opposite halves.") : T("。按列表顺序：第 1 对第 2，第 3 对第 4，依此类推。",". In list order: 1st v 2nd, 3rd v 4th and so on.")) + '</p>';
     if (eventOn()) note = note.slice(0, note.indexOf("</p>") + 4);
     return note + probRows(players, out.title, function (p) {
       var r = out.reach.get(p) || [], parts = [valueText(p)];
@@ -1103,9 +1170,9 @@ body.pairs .duel .names span:last-child { text-align:right; }
   }
   function groupProblem(players) {
     var lists = groupLists(players), counted = lists.reduce(function (s, l) { return s + l.length; }, 0);
-    if (counted < players.length) return (players.length - counted) + unit()+"未分入前 " + S.ng + " 组，请调整分组。";
+    if (counted < players.length) return T((players.length - counted) + unit()+"未分入前 " + S.ng + " 组，请调整分组。",(players.length - counted) + unit(players.length - counted) + " not in the first " + count(S.ng,"group") + ". Please regroup.");
     var bad = lists.some(function (l) { return l.length < 2 || l.length > 5; });
-    if (bad) return "每组要 2 到 5"+unit()+"。现在" + lists.map(function (l, g) { return LETTERS[g] + " 组 " + l.length + unit(); }).join("，") + "。请调整组数或重新分组。";
+    if (bad) return EN ? "Each group needs 2 to 5" + unit() + ". Now: " + lists.map(function (l, g) { return groupName(LETTERS[g]) + " has " + l.length; }).join(", ") + ". Change the number of groups or regroup." : "每组要 2 到 5"+unit()+"。现在" + lists.map(function (l, g) { return LETTERS[g] + " 组 " + l.length + unit(); }).join("，") + "。请调整组数或重新分组。";
     return "";
   }
   var groupCache = { sig: null, out: null };
@@ -1121,9 +1188,9 @@ body.pairs .duel .names span:last-child { text-align:right; }
     if (problem) return '<p class="empty">' + problem + '</p>';
     var out = groupResult(players), K = Math.log2((evDraw() || Sim.groupDraw(S.ng, S.adv)).length);
     S.exact = new Map(players.map(p=>[p.n,out.title.get(p) || 0]));
-    var note = S.ng + " 个小组，每组前 " + S.adv + (doubles()?" 对出线":" 名出线") + (S.ng * S.adv > 1 ? "，进 " + Math.pow(2, K) + " 签淘汰赛" : "") + "。";
-    if (!out.exact) note += "小组第一和出线是精确值，之后各轮是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。";
-    var odds = S.ng * S.adv > 1 ? '<h3 class="subhead">出线概率</h3>' + groupOdds(players, out) + '<h3 class="subhead">夺冠概率</h3>' : "";
+    var note = EN ? count(S.ng,"group") + ", top " + S.adv + " of each go through" + (S.ng * S.adv > 1 ? " to a knockout with " + Math.pow(2, K) + " places" : "") + "." : S.ng + " 个小组，每组前 " + S.adv + (doubles()?" 对出线":" 名出线") + (S.ng * S.adv > 1 ? "，进 " + Math.pow(2, K) + " 签淘汰赛" : "") + "。";
+    if (!out.exact) note += T("小组第一和出线是精确值，之后各轮是 2 万次随机模拟的估计，误差在 0.5 个百分点上下。"," Group results are exact; later rounds are estimates from 20,000 random runs, good to about half a point.");
+    var odds = S.ng * S.adv > 1 ? '<h3 class="subhead">' + T("出线概率","Chance to go through") + '</h3>' + groupOdds(players, out) + '<h3 class="subhead">' + T("夺冠概率","Title chance") + '</h3>' : "";
     return '<p class="status" style="margin-bottom:6px">' + note + '</p>' + odds + probRows(players, out.title, function (p) {
       var r = out.reach.get(p) || [], parts = [valueText(p)];
       for (var depth = Math.min(K - 1, 2); depth >= 1; depth--) parts.push(reachLabel(depth) + ' <b>' + pct(r[depth] || 0) + '</b>');
@@ -1139,8 +1206,8 @@ body.pairs .duel .names span:last-child { text-align:right; }
       var rows = l.slice().sort(function (x, y) {
         return (out.through.get(y) || 0) - (out.through.get(x) || 0) || (out.first.get(y) || 0) - (out.first.get(x) || 0);
       });
-      return '<div class="ocard"><h3>' + LETTERS[g] + ' 组<small>前 ' + S.adv + (doubles()?" 对":" 名") + '出线</small></h3>' +
-        '<div class="ohead"><span></span><span>出线</span>' + (two ? '<span>小组第一</span>' : '') + '</div>' +
+      return '<div class="ocard"><h3>' + groupName(LETTERS[g]) + '<small>' + T('前 ' + S.adv + (doubles()?" 对":" 名") + '出线','top ' + S.adv + ' go through') + '</small></h3>' +
+        '<div class="ohead"><span></span><span>' + T('出线','Through') + '</span>' + (two ? '<span>' + T('小组第一','Group winner') + '</span>' : '') + '</div>' +
         rows.map(function (p, i) {
           var t = out.through.get(p) || 0;
           return '<div class="orow' + (i === S.adv - 1 && i < rows.length - 1 ? ' cut' : '') + '">' + whoHtml(p) + bar(t) +
@@ -1168,7 +1235,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
     $("#matrixWrap").hidden = big;
     $("#vsWrap").classList.toggle("narrowonly", !big);
     if (!big) {
-      $("#matrixNote").textContent = "每一行战胜各列对手的概率。对手从强到弱排列" + (capped ? "；这里只列最强的 " + MATRIX_TOP + unit()+"。" : "。");
+      $("#matrixNote").textContent = T("每一行战胜各列对手的概率。对手从强到弱排列","Each row shows the chance of beating the opponent in the column, strongest first") + (capped ? T("；这里只列最强的 " + MATRIX_TOP + unit()+"。","; only the strongest " + MATRIX_TOP + " are shown.") : T("。","."));
       $("#matrix").innerHTML = '<thead><tr><th></th>' + shown.map(function (p) { return '<th class="num">' + esc(short(p.n)) + '</th>'; }).join("") + '</tr></thead><tbody>' +
         shown.map(function (a) {
           return '<tr><td class="nm">' + esc(dn(a.n)) + (a.c ? '<span class="cc">' + esc(a.c) + '</span>' : '') + '</td>' + shown.map(function (b) { return a === b ? '<td class="self"></td>' : '<td class="num">' + Math.round(prob(a, b) * 100) + '%</td>'; }).join("") + '</tr>';
@@ -1180,10 +1247,10 @@ body.pairs .duel .names span:last-child { text-align:right; }
     var rivals = order.filter(function (p) { return p !== me; }).map(function (b) { return [b, prob(me, b)]; })
       .sort(function (x, y) { return x[1] - y[1]; });
     var vcap = !S.matrixAll && rivals.length > MATRIX_TOP;
-    $("#vsList").innerHTML = '<p class="status">' + esc(dn(me.n)) + ' 对' + (vcap ? "最难打的 " + MATRIX_TOP + unit() : "各个对手") + '的胜率，从最难打排到最好打：</p>' +
+    $("#vsList").innerHTML = '<p class="status">' + (EN ? esc(dn(me.n)) + '’s chance against ' + (vcap ? 'the ' + MATRIX_TOP + ' hardest opponents' : 'each opponent') + ', hardest first:' : esc(dn(me.n)) + ' 对' + (vcap ? "最难打的 " + MATRIX_TOP + unit() : "各个对手") + '的胜率，从最难打排到最好打：') + '</p>' +
       (vcap ? rivals.slice(0, MATRIX_TOP) : rivals)
       .map(function (x) { return '<div class="vrow">' + whoHtml(x[0]) + '<span class="p">' + Math.round(x[1] * 100) + '%</span>' + bar(x[1]) + '</div>'; }).join("");
-    $("#matrixMore").innerHTML = order.length > MATRIX_TOP ? '<button type="button" class="btn more" id="matrixAll">' + (S.matrixAll ? "只看前 " + MATRIX_TOP + " 名" : "显示全部 " + order.length + unit()) + '</button>' : "";
+    $("#matrixMore").innerHTML = order.length > MATRIX_TOP ? '<button type="button" class="btn more" id="matrixAll">' + (S.matrixAll ? T("只看前 " + MATRIX_TOP + " 名","Show the top " + MATRIX_TOP) : T("显示全部 ","Show all ") + order.length + unit()) + '</button>' : "";
   }
 
   // ---- Simulation ---------------------------------------------------------------------
@@ -1238,7 +1305,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
   function board(m) {
     if (!m.a || !m.b) {
       var p = m.a || m.b;
-      return '<div class="sb"><div class="only">' + (p ? nameWithMonth(p) + " 轮空，直接晋级" : "轮空") + '</div></div>';
+      return '<div class="sb"><div class="only">' + (p ? nameWithMonth(p) + T(" 轮空，直接晋级"," has a bye") : T("轮空","Bye")) + '</div></div>';
     }
     function row(p, mine) {
       var cls = m.winner ? (m.winner === p ? " win" : " lose") : "", pp = p === m.a ? m.p : 1 - m.p;
@@ -1250,17 +1317,17 @@ body.pairs .duel .names span:last-child { text-align:right; }
   // One group: final order and its matches, one line each.
   function groupCard(g, gi, live) {
     var through = S.adv;
-    return '<div class="gcard"' + (live ? ' data-show="1"' : '') + '><h3>' + LETTERS[gi] + ' 组</h3><ol class="stand">' + g.order.map(function (p, i) {
+    return '<div class="gcard"' + (live ? ' data-show="1"' : '') + '><h3>' + groupName(LETTERS[gi]) + '</h3><ol class="stand">' + g.order.map(function (p, i) {
       var go = i < through, cut = i === through - 1 && i < g.order.length - 1;
-      return '<li class="' + (go ? "through" : "out") + (cut ? " cut" : "") + '"><span class="pos">' + (i + 1) + '</span><span>' + nameWithMonth(p) + '</span><span class="w">' + g.wins.get(p) + ' 胜</span><span class="q">' + (go ? "出线" : "淘汰") + '</span></li>';
+      return '<li class="' + (go ? "through" : "out") + (cut ? " cut" : "") + '"><span class="pos">' + (i + 1) + '</span><span>' + nameWithMonth(p) + '</span><span class="w">' + g.wins.get(p) + T(' 胜',' won') + '</span><span class="q">' + (go ? T("出线","through") : T("淘汰","out")) + '</span></li>';
     }).join("") + '</ol>' + g.matches.map(function (m) {
       var l = m.winner === m.a ? m.b : m.a;
-      return '<div class="gl"><span><b>' + esc(short(m.winner.n)) + '</b> 胜 ' + esc(short(l.n)) + '</span><span class="s">' + scoreOf(m) + '</span></div>';
+      return '<div class="gl"><span><b>' + esc(short(m.winner.n)) + '</b>' + T(' 胜 ',' beat ') + esc(short(l.n)) + '</span><span class="s">' + scoreOf(m) + '</span></div>';
     }).join("") + '</div>';
   }
 
   function sideHtml(p, m, stage, prob) {
-    if (!p) return '<div class="side tbd"><span>' + (m && m.bye ? "轮空" : "?") + '</span></div>';
+    if (!p) return '<div class="side tbd"><span>' + (m && m.bye ? T("轮空","Bye") : "?") + '</span></div>';
     var res = m && m.winner ? (m.winner === p ? "win" : "lose") : "";
     var pp = prob == null ? "" : '<span class="pp">' + Math.round(prob * 100) + '%</span>';
     return '<div class="side' + (res ? " " + res : "") + '"' + (res ? ' data-mark="' + stage + '"' : "") + '><span class="nm">' + nameWithMonth(p) + '</span>' + pp + '</div>';
@@ -1289,7 +1356,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
   function pagerHtml(run) {
     var labels = [], pages = [];
     if (run.kind === "group") {
-      labels.push("小组赛");
+      labels.push(T("小组赛","Groups"));
       pages.push(run.groups.map(function (g, gi) { return groupCard(g, gi, false); }).join(""));
     }
     var names = koLabels(run.slots.length);
@@ -1297,13 +1364,13 @@ body.pairs .duel .names span:last-child { text-align:right; }
       labels.push(names[r]);
       pages.push(ms.map(board).join(""));
     });
-    if (run.kind === "duel") { labels.push("单场"); pages.push(board(run.match)); }
+    if (run.kind === "duel") { labels.push(T("单场","Match")); pages.push(board(run.match)); }
     if (S.page < 0 || S.page >= pages.length) S.page = pages.length - 1;
-    return (labels.length > 1 ? '<div class="tabs" role="tablist" aria-label="轮次">' + labels.map(function (l, i) {
+    return (labels.length > 1 ? '<div class="tabs" role="tablist" aria-label="' + T('轮次','Rounds') + '">' + labels.map(function (l, i) {
       return '<button type="button" role="tab" data-page="' + i + '" aria-selected="' + (i === S.page) + '">' + l + '</button>';
     }).join("") + '</div>' : "") +
       '<div class="pages">' + pages.map(function (html, i) { return '<div class="page" role="tabpanel"' + (i === S.page ? "" : " hidden") + '>' + html + '</div>'; }).join("") + '</div>' +
-      (labels.length > 1 ? '<p class="hint">左右滑动，或点上面的按钮切换轮次。</p>' : "");
+      (labels.length > 1 ? '<p class="hint">' + T('左右滑动，或点上面的按钮切换轮次。','Swipe, or use the buttons above to change round.') + '</p>' : "");
   }
   function showPage(i, dir) {
     var pages = document.querySelectorAll("#simOut .page"); if (!pages.length) return;
@@ -1321,17 +1388,17 @@ body.pairs .duel .names span:last-child { text-align:right; }
   // Before any run: the draw (wide) or the first-round pairings (phones).
   function drawHtml(players) {
     var prob = probFn();
-    if (S.mode === "duel") return '<p class="status">点"模拟一次"，按上面的胜率打一场。</p>';
+    if (S.mode === "duel") return '<p class="status">' + T('点"模拟一次"，按上面的胜率打一场。','Press “Simulate once” to play one match at the odds above.') + '</p>';
     if (S.mode === "group")
-      return '<p class="status">点"模拟一次"：先打完 ' + S.ng + ' 个小组的循环赛，再打淘汰赛。</p>';
+      return '<p class="status">' + T('点"模拟一次"：先打完 ' + S.ng + ' 个小组的循环赛，再打淘汰赛。','Press “Simulate once” to play ' + (S.ng === 1 ? 'the group' : 'all ' + S.ng + ' groups') + ', then the knockout.') + '</p>';
     var slots = koSlots(players), wide = '<div class="wideonly">' + bracketHtml(slots, null, koLabels(slots.length), 1) + '</div>';
     var first = [];
     for (var i = 0; i < slots.length; i += 2) {
       var a = slots[i], b = slots[i + 1];
-      if (a && b) first.push('<div class="gl"><span>' + esc(short(a.n)) + ' 对 ' + esc(short(b.n)) + '</span><span class="s">' + Math.round(prob(a, b) * 100) + '% : ' + Math.round((1 - prob(a, b)) * 100) + '%</span></div>');
-      else if (a || b) first.push('<div class="gl"><span>' + esc(short((a || b).n)) + ' 轮空</span><span class="s"></span></div>');
+      if (a && b) first.push('<div class="gl"><span>' + esc(short(a.n)) + VS + esc(short(b.n)) + '</span><span class="s">' + Math.round(prob(a, b) * 100) + '% : ' + Math.round((1 - prob(a, b)) * 100) + '%</span></div>');
+      else if (a || b) first.push('<div class="gl"><span>' + esc(short((a || b).n)) + T(' 轮空',' has a bye') + '</span><span class="s"></span></div>');
     }
-    return wide + '<div class="narrowonly draw"><p class="status">首轮对阵（' + koLabels(slots.length)[0] + '）：</p>' + first.join("") + '</div>';
+    return wide + '<div class="narrowonly draw"><p class="status">' + T('首轮对阵（' + koLabels(slots.length)[0] + '）：','First round (' + koLabels(slots.length)[0] + '):') + '</p>' + first.join("") + '</div>';
   }
 
   function renderSimOut(players) {
@@ -1350,8 +1417,8 @@ body.pairs .duel .names span:last-child { text-align:right; }
   function champHtml(run) {
     var p = run.champion, before = S.exact && S.exact.get(p.n), rank = 1, n = 0;
     if (S.exact) S.exact.forEach(function (v) { n++; if (v > before) rank++; });
-    var why = run.kind === "duel" ? "赛前胜率 " + pct(before) : "赛前夺冠概率 " + pct(before) + "，" + n + unit()+"里排第 " + rank + (rank > 3 && before < 0.1 ? "，算冷门" : "");
-    return '<div class="k">' + (run.kind === "duel" ? "这次的胜者" : "这次的冠军") + '</div><div class="who">' + nameWithMonth(p) + '</div><div class="why">' + why + '</div>';
+    var why = run.kind === "duel" ? T("赛前胜率 ","Chance beforehand: ") + pct(before) : (EN ? "Title chance beforehand: " + pct(before) + ", no. " + rank + " of " + n + (rank > 3 && before < 0.1 ? ", so an upset" : "") : "赛前夺冠概率 " + pct(before) + "，" + n + unit()+"里排第 " + rank + (rank > 3 && before < 0.1 ? "，算冷门" : ""));
+    return '<div class="k">' + (run.kind === "duel" ? T("这次的胜者","Winner this time") : T("这次的冠军","Champion this time")) + '</div><div class="who">' + nameWithMonth(p) + '</div><div class="why">' + why + '</div>';
   }
 
   // Wide view: reveal the tree stage by stage; phones: show the champion at once.
@@ -1391,25 +1458,25 @@ body.pairs .duel .names span:last-child { text-align:right; }
   }
 
   function renderResult() {
-    var titles = { duel: "单场胜率", ko: "淘汰赛", group: "小组赛 + 淘汰赛" };
-    $("#resultTitle").textContent = (cross() ? "跨年代 · " : "") + titles[S.mode];
-    if (cross() && !S.career) { $("#result").innerHTML = '<p class="status">正在读取生涯数据…</p>'; $("#matrixPanel").hidden = true; $("#simPanel").hidden = true; document.body.classList.remove("has-dock"); return; }
+    var titles = { duel: T("单场胜率","Match odds"), ko: T("淘汰赛","Knockout"), group: T("小组赛 + 淘汰赛","Groups + knockout") };
+    $("#resultTitle").textContent = (cross() ? T("跨年代 · ","Across eras · ") : "") + titles[S.mode];
+    if (cross() && !S.career) { $("#result").innerHTML = '<p class="status">' + T('正在读取生涯数据…','Loading career data…') + '</p>'; $("#matrixPanel").hidden = true; $("#simPanel").hidden = true; document.body.classList.remove("has-dock"); return; }
     var players = ready(), html;
     if (pairIssue) html='<p class="warn">'+esc(pairIssue)+'</p>';
     else if (S.mode === "duel") html = renderDuel(players);
     else if (S.mode === "ko") html = renderKo(players);
     else html = renderGroups(players);
-    if (!cross() && !modern() && S.home && S.disc === "WS") html = '<p class="status">女单模型不加主场优势，主场设置对女单没有影响。</p>' + html;
+    if (!cross() && !modern() && S.home && S.disc === "WS") html = '<p class="status">' + T('女单模型不加主场优势，主场设置对女单没有影响。','The women’s singles model has no home advantage, so the home setting changes nothing.') + '</p>' + html;
     if (cross() && players.some(function (p) { return p.month < "1989-01"; }))
-      html = '<p class="status">有球员选在 1989 年以前：那段大多只有半决赛和决赛的数据，数字误差更大。</p>' + html;
+      html = '<p class="status">' + T('有球员选在 1989 年以前：那段大多只有半决赛和决赛的数据，数字误差更大。','A player is set before 1989, when the data mostly holds semi-finals and finals only. Those numbers are less certain.') + '</p>' + html;
     $("#result").innerHTML = html;
     renderMatrix(players);
   }
 
   function renderSummary() {
-    var modes = { duel: "单场", ko: "淘汰赛", group: S.ng + " 组 · 每组出线 " + S.adv + unit() };
-    var bits = [disciplines[S.disc], cross() ? "跨年代 · " + (S.basis === "r" ? "按得分" : "按胜负") : monthLabel(S.month), modes[S.mode]];
-    if (!cross() && S.home) bits.push(S.home + " 主场");
+    var modes = { duel: T("单场","Match"), ko: T("淘汰赛","Knockout"), group: T(S.ng + " 组 · 每组出线 " + S.adv + unit(),count(S.ng,"group") + " · top " + S.adv + " through") };
+    var bits = [disciplines[S.disc], cross() ? T("跨年代 · ","Across eras · ") + (S.basis === "r" ? T("按得分","by rallies") : T("按胜负","by results")) : monthLabel(S.month), modes[S.mode]];
+    if (!cross() && S.home) bits.push(T(S.home + " 主场","Home: " + S.home));
     if (eventOn()) bits.unshift(eventName(S.ev.e));
     $("#summary").innerHTML = bits.map(function (b) { return '<span class="pill">' + esc(b) + '</span>'; }).join("");
   }
@@ -1429,7 +1496,7 @@ body.pairs .duel .names span:last-child { text-align:right; }
     document.querySelectorAll("[data-time]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.time === S.time)); });
     document.querySelectorAll("[data-basis]").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.basis === S.basis)); });
     document.querySelectorAll("[data-adv]").forEach(function (b) { b.setAttribute("aria-pressed", String(+b.dataset.adv === S.adv)); });
-    $("#ngOut").textContent = S.ng + " 组";
+    $("#ngOut").textContent = T(S.ng + " 组",count(S.ng,"group"));
     $("#seeding").hidden = S.mode !== "ko" || eventOn();   // a real draw fixes the slots
     $("#groupOpts").hidden = S.mode !== "group";
     $("#basis").hidden = !cross();
@@ -1439,23 +1506,23 @@ body.pairs .duel .names span:last-child { text-align:right; }
     $("#notesPairs").hidden = !doubles();
     $("#notesCross").hidden = !cross();
     $("#notesGroup").hidden = S.mode !== "group";
-    $("#topLabel").textContent = cross() ? "填入历代巅峰前" : "填入前";
+    $("#topLabel").textContent = cross() ? T("填入历代巅峰前","Add the all-time top") : T("填入前","Add the top");
     if (cross()) loadCareer();
     monthEl.value = S.month;
     if (!cross()) renderHome();
     renderSummary(); writeUrl();
-    const busy = modern() && !research.has(S.disc);
+    const busy = !cross() && (modern() ? !covers(S.disc) : !older.has(S.disc));
     document.querySelectorAll("[data-top], #autoGroup, [data-ng], #search, [data-pick], #undoPick").forEach(el => el.disabled = busy);
     if (busy) { loadModel(S.disc); return; }
     const note = $("#modelNote");
     note.hidden = cross();
     if (!cross()) {
-      const when = (eventOn() ? "开赛日 " : "预测日 ") + S.sim.dateOf(day());
+      const when = (eventOn() ? T("开赛日 ","First day ") : T("预测日 ","Forecast date ")) + S.sim.dateOf(day());
       note.textContent = when + (modern()
-        ? " · 最近可用赛果 " + S.sim.dateOf(current().latest)
-        : " · 仅使用此前的比赛记录");
-      if (doubles() && current().latest > S.sim.dayOf("2026-07-05")) note.textContent += "（按整站结束日计）";
-      if (doubles() && day()-current().latest>60) note.textContent += "。近期赛果不全，胜率仅供参考。";
+        ? T(" · 最近可用赛果 "," · latest result used ") + S.sim.dateOf(current().latest)
+        : T(" · 仅使用此前的比赛记录"," · earlier matches only"));
+      if (doubles() && current().latest > S.sim.dayOf("2026-07-05")) note.textContent += T("（按整站结束日计）"," (dated by the last day of the event)");
+      if (doubles() && day()-current().latest>60) note.textContent += T("。近期赛果不全，胜率仅供参考。",". Recent results are incomplete, so treat the odds as a rough guide.");
     }
     renderPicker(); renderRoster(); renderResult();
     if (!cross() || S.career) renderSim(ready());
@@ -1475,9 +1542,10 @@ body.pairs .duel .names span:last-child { text-align:right; }
   // S.ev: the loaded event for this discipline. It holds while the list, groups, mode and
   // month are as loaded; ratings are then taken on the event's first day.
   function eventById(id) { return S.draws && S.draws.events.find(function (e) { return e.id === id; }); }
+  const eventKinds = { oly: "Olympic Games", wc: "World Championships", ae: "All England", wtf: "World Tour Finals" };
   function eventName(e) {
     var kind = S.draws.kinds.find(function (k) { return k[0] === e.kind; });
-    return e.year + " " + (kind ? kind[1] : e.kind);
+    return EN ? eventKinds[e.kind] + " " + e.year : e.year + " " + (kind ? kind[1] : e.kind);
   }
   function eventSig() { return [S.disc, S.mode, S.ng, S.adv, S.list.join("|"), S.mode === "group" ? S.list.map(groupOf).join("") : ""].join("/"); }
   function eventOn() { return !!S.ev && !cross() && S.ev.disc === S.disc && S.month === S.ev.month && eventSig() === S.ev.sig; }
@@ -1496,7 +1564,8 @@ body.pairs .duel .names span:last-child { text-align:right; }
       S.mode = "group"; S.ng = d.groups.length; S.adv = d.adv; S.list = [];
       d.groups.forEach(function (g, i) { g.forEach(function (n) { S.list.push(n); S.groups[n] = LETTERS[i]; }); });
     }
-    S.home = doubles() ? d.host : e.host && S.list.some(function (n) { return nationOf(n) === e.host; }) ? e.host : "";
+    const host = Site.nation(doubles() ? d.host : e.host);
+    S.home = doubles() || S.list.some(function (n) { return nationOf(n) === host; }) ? host : "";
     if (S.evBy !== "year") S.evBy = "kind";
     S.evKind = e.kind; S.evYear = String(e.year);
     S.ev = { e: e, d: d, disc: S.disc, month: S.month, day: S.sim.dayOf(start), slots: d.slots || null, draw: d.draw || null };
@@ -1506,9 +1575,9 @@ body.pairs .duel .names span:last-child { text-align:right; }
   // Two filters, either one first: pick an event and its years show as chips below, or a
   // year and that year's events do. S.evBy is the one picked first; it lists everything,
   // the other only what fits it. Both set is one edition, which loads.
-  function evKindName(k) { var f = S.draws.kinds.find(function (x) { return x[0] === k; }); return f ? f[1] : k; }
+  function evKindName(k) { var f = S.draws.kinds.find(function (x) { return x[0] === k; }); return EN && eventKinds[k] || (f ? f[1] : k); }
   function evFind(kind, year) { return S.draws.events.find(function (e) { return e.kind === kind && String(e.year) === year; }); }
-  function evNoDraw(e) { return e[S.disc] ? "" : "没有" + disciplines[S.disc] + "签表"; }
+  function evNoDraw(e) { return e[S.disc] ? "" : T("没有" + disciplines[S.disc] + "签表","No " + disciplines[S.disc].toLowerCase() + " draw"); }
   function renderEvents() {
     var kindSel = $("#eventKind"), yearSel = $("#eventYear"), chips = $("#evChips"), hint = $("#evHint");
     $("#eventOpt").hidden = !S.draws || cross();
@@ -1518,11 +1587,11 @@ body.pairs .duel .names span:last-child { text-align:right; }
       var kinds = S.draws.kinds.filter(function (k) {
         return all.some(function (e) { return e.kind === k[0] && (by !== "year" || !S.evYear || String(e.year) === S.evYear); });
       });
-      var html = '<option value="">全部赛事</option>', group = null;
+      var html = '<option value="">' + T("全部赛事","All events") + '</option>', group = null;
       kinds.forEach(function (k) {
         if ((k[2] || null) !== group) { if (group) html += '</optgroup>'; group = k[2] || null; if (group) html += '<optgroup label="' + esc(group) + '">'; }
         var e = by === "year" && S.evYear ? evFind(k[0], S.evYear) : null, no = e ? evNoDraw(e) : "";
-        html += '<option value="' + esc(k[0]) + '"' + (no ? " disabled" : "") + '>' + esc(k[1]) + (no ? "（" + no + "）" : "") + '</option>';
+        html += '<option value="' + esc(k[0]) + '"' + (no ? " disabled" : "") + '>' + esc(evKindName(k[0])) + (no ? T("（" + no + "）", " (" + no + ")") : "") + '</option>';
       });
       if (group) html += '</optgroup>';
       kindSel.innerHTML = html; kindSel.value = S.evKind || "";
@@ -1532,9 +1601,9 @@ body.pairs .duel .names span:last-child { text-align:right; }
         if ((by !== "kind" || !S.evKind || e.kind === S.evKind) && years.indexOf(y) < 0) years.push(y);
       });
       years.sort().reverse();
-      yearSel.innerHTML = '<option value="">全部年份</option>' + years.map(function (y) {
+      yearSel.innerHTML = '<option value="">' + T("全部年份","All years") + '</option>' + years.map(function (y) {
         var e = by === "kind" && S.evKind ? evFind(S.evKind, y) : null, no = e ? evNoDraw(e) : "";
-        return '<option value="' + y + '"' + (no ? " disabled" : "") + '>' + y + (no ? "（" + no + "）" : "") + '</option>';
+        return '<option value="' + y + '"' + (no ? " disabled" : "") + '>' + y + (no ? T("（" + no + "）", " (" + no + ")") : "") + '</option>';
       }).join("");
       yearSel.value = S.evYear || "";
       // Chips: the other half of whichever filter came first.
@@ -1548,19 +1617,19 @@ body.pairs .duel .names span:last-child { text-align:right; }
         var no = evNoDraw(e), on = !!S.ev && S.ev.e.id === e.id;
         return '<button type="button" class="chip" data-evid="' + esc(e.id) + '" aria-pressed="' + on + '"' + (no ? ' disabled title="' + no + '"' : "") + '>' +
           esc(by === "kind" ? String(e.year) : evKindName(e.kind)) + '</button>';
-      }).join("") + (more ? '<button type="button" class="chip more" id="evMore">全部 ' + total + (by === "kind" ? " 届" : " 项") + '</button>' : "");
-      hint.innerHTML = by ? (S.ev ? '<button type="button" id="evOff">不用真实赛事，自选对阵</button>' : "")
-        : "先选赛事或年份都行。";
+      }).join("") + (more ? '<button type="button" class="chip more" id="evMore">' + T('全部 ' + total + (by === "kind" ? " 届" : " 项"),'All ' + total) + '</button>' : "");
+      hint.innerHTML = by ? (S.ev ? '<button type="button" id="evOff">' + T('不用真实赛事，自选对阵','Leave the real event and choose my own') + '</button>' : "")
+        : T("先选赛事或年份都行。","Start with the event or the year.");
     }
     var note = $("#eventNote");
     note.hidden = !eventOn();
     if (eventOn()) {
       var e = S.ev.e, d = S.ev.d;
-      note.innerHTML = "按 " + esc(eventName(e)) + disciplines[S.disc] + "的历史签表模拟，开赛日 " + (d.start || e.start) + "。" + (S.month < "2006-08" ? "仅模拟胜负。" : "") +
-        (e.kind === "wtf" && d.groups ? "半决赛按两组交叉模拟。" : "") +
-        (d.champion ? "实际冠军：" + esc(dn(d.champion)) + "。" : d.noFinal ? "决赛结果缺。" : "比赛还没打。") +
-        (d.from ? "只从 " + Math.pow(2, d.from) + " 强打起，更早的轮次资料不全。" : "") +
-        (d.missing ? "签表里缺 " + d.missing + " 场（多半是弃权），当轮空。" : "") + (doubles()?"点“自选对阵”可清空签表。":"换赛事或改回自选球员，在设置里改。");
+      note.innerHTML = T("按 " + esc(eventName(e)) + disciplines[S.disc] + "的历史签表模拟，开赛日 " + (d.start || e.start) + "。","Uses the real draw of the " + esc(eventName(e)) + ", " + disciplines[S.disc].toLowerCase() + ", first day " + (d.start || e.start) + ". ") + (S.month < "2006-08" ? T("仅模拟胜负。","Winners only, no scores. ") : "") +
+        (e.kind === "wtf" && d.groups ? T("半决赛按两组交叉模拟。","Semi-finals pair each group winner with the other group’s runner-up. ") : "") +
+        (d.champion ? T("实际冠军：" + esc(dn(d.champion)) + "。","Actual champion: " + esc(dn(d.champion)) + ". ") : d.noFinal ? T("决赛结果缺。","The final’s result is missing. ") : T("比赛还没打。","Not played yet. ")) +
+        (d.from ? T("只从 " + Math.pow(2, d.from) + " 强打起，更早的轮次资料不全。","Starts at the last " + Math.pow(2, d.from) + "; earlier rounds are incomplete. ") : "") +
+        (d.missing ? T("签表里缺 " + d.missing + " 场（多半是弃权），当轮空。",count(d.missing,"match","matches") + " missing from the draw (mostly walkovers), treated as byes. ") : "") + (doubles()?T("点“自选对阵”可清空签表。","“Choose my own” clears the draw."):T("换赛事或改回自选球员，在设置里改。","Change the event or go back to your own players in the settings."));
     }
   }
   // A filter set with the other empty becomes the first one. Clearing the first one hands
@@ -1685,9 +1754,9 @@ body.pairs .duel .names span:last-child { text-align:right; }
   document.addEventListener("click", function (e) { if (!e.target.closest(".searchbox")) { suggEl.hidden = true; searchEl.setAttribute("aria-expanded", "false"); } });
 
   // ---- Load -------------------------------------------------------------------------
-  var zhLoad = fetch("names-zh.json").then(function (r) { return r.json(); }).then(function (z) { ZH = z || {}; }).catch(function () {});
+  var zhLoad = fetch("names-zh.json").then(function (r) { return r.json(); }).then(function (z) { FIND = z || {}; if (!EN) ZH = FIND; }).catch(function () {});
   var drawsLoad = fetch("sim-draws.json").then(function (r) { return r.json(); }).catch(function () { return null; });
-  fetch("sim-data.json").then(function (r) { return r.json(); }).then(function (data) {
+  fetch("data/sim-core.json").then(function (r) { return r.json(); }).then(function (data) {
     const pairs=fetch("sim-pairs-draws.json").then(r=>r.json()).catch(()=>({}));
     return Promise.all([drawsLoad, zhLoad,pairs]).then(function (r) {
       S.draws=r[0];
@@ -1695,6 +1764,8 @@ body.pairs .duel .names span:last-child { text-align:right; }
       return data;
     });
   }).then(function (data) {
+    data.players.forEach(function (p) { p.c = Site.nation(p.c); });
+    data.h2h = {};
     S.data = data; S.sim = new Sim(data);
     monthEl.min = "1980-02"; monthEl.max = nextMonth(data.lastMatch);
     var fromUrl = readUrl();
@@ -1703,13 +1774,13 @@ body.pairs .duel .names span:last-child { text-align:right; }
     // Opens on the 2026 World Tour Finals men's draw; other events are in the settings.
     if (fromUrl && S.evId && loadEvent(S.evId)) {
       const q = new URLSearchParams(location.search);
-      if (q.has("home")) S.home = q.get("home");
+      if (q.has("home")) S.home = Site.nation(q.get("home"));
     }
     if (!fromUrl) { S.disc = "MS"; loadEvent("wtf-2026"); }
 
     update();
   }).catch(function (err) {
-    $("#result").innerHTML = '<p class="warn">数据没有读到：' + esc(err.message) + '</p>';
+    $("#result").innerHTML = '<p class="warn">' + T('数据没有读到：','The data did not load: ') + esc(err.message) + '</p>';
   });
 })();
 </script>

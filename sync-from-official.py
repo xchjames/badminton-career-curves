@@ -1,154 +1,246 @@
-"""Copy the official page (badminton-analysis clone) into this experiment repo.
+"""Bring new results data from badminton-singles-ratings/site into this site.
 
-The official copy names badminton-analysis in its footer and chart corner; this repo
-belongs to another account, so those marks are replaced and the two stay unlinked.
-Data files are copied as they are.
+Pages, scripts and styles here are maintained in this repository. This script never
+writes them: until 2026-12-21 it copied the older site-v2 pages over the newer ones.
 
-Experiments kept here on top of the official page:
-  doubles.html       the doubles page. Its first <style> block is replaced with the
-                     singles page's, so both pages keep one look. Once site-v2 has
-                     its own doubles.html (a redirect: doubles now live in the player
-                     and compare pages), that copy replaces it.
-  doubles-data.json  copied from badminton-singles-ratings/reports (doubles-curves.py).
-  index.html         gets a 单打生涯 / 双打生涯 / 比赛模拟 switch above its tabs, so
-                     the three pages sit one level above each one's own tabs;
-                     doubles.html carries the same switch (hand-written there). The
-                     switch's CSS goes into the first <style> block, which
-                     doubles.html then copies.
-  career-projection.json  the player page's typical path by age and the injury list,
-                     from badminton-singles-ratings/site (fit-career-projection.py);
-                     copied when the source has it, since the official clone does not.
-  doubles-projection.json  the same typical path for doubles players
-                     (fit-doubles-projection.py), copied when the source has it.
-  bwf-ranking.json   the BWF world ranking top 20 (import-bwf-ranking.py), shown beside
-                     the active lists, copied when there.
-  worlds-strength.json  the 大赛含金量 tab's data (worlds-strength.py), also copied
-                     only when the source has it; without it the tab stays hidden.
-  simulate.html and sim-research.* are maintained here for the research model.
-  sim-engine.js, sim-data.json, sim-meet.json and sim-draws.json are the original
-                     forecast engine and data from badminton-singles-ratings/site.
-  method.html        maintained here for the experimental rankings and doubles curves.
-  site-v2 pages      the redesign (index.html, player.html, curves.html, events.html,
-                     site.css, site.js, ...), copied from
-                     badminton-singles-ratings/site-v2, with names-zh.json and
-                     players-index.json from its site/ (build-site-index.py).
-                     site-config.js is this repo's own and is never overwritten.
-                     The new index.html replaces the official page, which is kept
-                     as classic.html; the old addresses lead there.
+    python sync-from-official.py [source-folder] [--dry-run] [--no-build]
 
-    python sync-from-official.py [path-to-official-clone]
+What happens to each file:
+  copied     DATA below: rating curves, simulator data and big-title records, whose only
+             source is the ratings repository.
+  merged     players-index.json, names-zh.json and bwf-ranking.json. New rows come in;
+             Chinese names corrected here and newer doubles rankings stay.
+  rebuilt    home-data.json, career-projection.json (with its age path) and data/ from
+             the files above, by build-home.py, build-age.py and build-shards.py.
+  left alone everything else. HELD lists the data files with a separate source, so a
+             run says when they fall behind the singles data.
+
+Everything is prepared and checked in a temporary folder first. A failed check or a
+failed build leaves this site exactly as it was.
 """
-
-from pathlib import Path
-import re
+import argparse
+import hashlib
+import json
+import os
 import shutil
+import subprocess
 import sys
+import tempfile
+from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-OFFICIAL = Path(sys.argv[1]) if len(sys.argv) > 1 else HERE.parent / "badminton-analysis-career-curves"
-RATINGS = HERE.parent / "badminton-singles-ratings"
-COPIED = ["career-data.json", "basis-analysis.json"]
-COPIED_IF_THERE = ["career-projection.json", "worlds-strength.json", "doubles-projection.json", "bwf-ranking.json"]
-SIMULATOR = ["sim-engine.js", "sim-data.json", "sim-meet.json", "sim-draws.json"]
-PAGE_EDITS = [
-    ("由 badminton-analysis 制作 · ", "实验版 · "),
-    (">badminton-analysis.github.io</text>", ">xchjames.github.io</text>"),
-    (">badminton-analysis.github.io/badminton-career-curves</text>",
-     ">xchjames.github.io/badminton-career-curves</text>"),
-]
-# The bilingual page (lang-tagged pairs) also has an English footer.
-OPTIONAL_EDITS = [
-    ("Made by badminton-analysis · ", "Experimental · "),
-]
-# Site switch, first thing in the header. The Chinese-only page gets plain labels.
-DISCS = {
-    True: '<nav class="discs" aria-label="页面" data-en-aria="Pages"><a href="index.html" aria-current="page">'
-          '<span lang="zh-CN">单打生涯</span><span lang="en">Singles careers</span></a><a href="doubles.html">'
-          '<span lang="zh-CN">双打生涯</span><span lang="en">Doubles careers</span></a><a href="simulate.html">'
-          '<span lang="zh-CN">比赛模拟</span><span lang="en">Match simulator</span></a></nav>',
-    False: '<nav class="discs" aria-label="页面"><a href="index.html" aria-current="page">单打生涯</a>'
-           '<a href="doubles.html">双打生涯</a><a href="simulate.html">比赛模拟</a></nav>',
+SOURCE = HERE.parent / "badminton-singles-ratings" / "site"
+DATA = ["career-data.json", "basis-analysis.json", "sim-data.json", "sim-meet.json",
+        "sim-draws.json", "worlds-strength.json"]
+MERGED = ["players-index.json", "names-zh.json", "bwf-ranking.json"]
+PROJECTION = "career-projection.json"
+HELD = {
+    "doubles-data.json": "doubles-performance-lab/stability/stabilize.py",
+    "doubles-index.json": "doubles-performance-lab/stability/stabilize.py",
+    "doubles-projection.json": "doubles-performance-lab/age-eras-20261214/sync_base.py，再运行 build-age.py --write",
+    "major-scores.json": "build-events.py --write",
+    "career-stages-MS.json": "singles-performance-lab/whr-careers-20261217",
+    "career-stages-WS.json": "singles-performance-lab/whr-careers-20261217",
+    "sim-research-MS.json": "build-sim-research.py",
+    "sim-research-WS.json": "build-sim-research.py",
+    "sim-pairs-MD.json": "build-sim-doubles.py",
+    "sim-pairs-WD.json": "build-sim-doubles.py",
+    "sim-pairs-XD.json": "build-sim-doubles.py",
 }
-DISCS_CSS = """/* Singles careers, doubles careers, the simulator: the top level of the site, above each page's own tabs. */
-.discs { display: flex; width: max-content; max-width: 100%; gap: 4px; margin: 0 0 16px; padding: 4px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
-.discs a { padding: 6px 18px; border-radius: 7px; color: var(--muted); text-decoration: none; font: 600 0.95rem var(--display); white-space: nowrap; }
-.discs a:hover { color: var(--fg); }
-.discs a[aria-current="page"] { background: var(--accent); color: var(--panel); }
-.discs a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-@media (max-width: 560px) { .discs { width: 100%; } .discs a { flex: 1; padding: 8px 4px; text-align: center; } }
-"""
+OTHER_SITE = b"badminton-" + b"analysis"
+# A refresh may drop a few merged names. More than this means a broken export.
+MAX_LOSS = 0.02
+LOCAL_KEYS = {"doublesSources"}     # only this site's bwf-ranking.json has it
+
+
+class SyncError(Exception):
+    pass
 
 
 def read(path):
-    return path.open(encoding="utf-8", newline="").read()
+    try:
+        raw = path.read_bytes()
+        if OTHER_SITE in raw:
+            raise SyncError(f"{path.name}：含有另一个站点的标识，停止同步")
+        return json.loads(raw)
+    except FileNotFoundError:
+        raise SyncError(f"缺少文件：{path}")
+    except ValueError as error:
+        raise SyncError(f"{path.name}：不是有效的 JSON（{error}）")
 
 
-for name in COPIED:
-    shutil.copyfile(OFFICIAL / name, HERE / name)
-for name in COPIED_IF_THERE:
-    if (OFFICIAL / name).exists():
-        shutil.copyfile(OFFICIAL / name, HERE / name)
-        COPIED.append(name)
-page = read(OFFICIAL / "index.html")
-nl = "\r\n" if "\r\n" in page else "\n"
-for old, new in PAGE_EDITS:
-    if page.count(old) != 1:
-        sys.exit(f"index.html: expected one {old!r}, found {page.count(old)}")
-    page = page.replace(old, new.replace("{nl}", nl))
-for old, new in OPTIONAL_EDITS:
-    if page.count(old) > 1:
-        sys.exit(f"index.html: expected at most one {old!r}, found {page.count(old)}")
-    page = page.replace(old, new.replace("{nl}", nl))
-for marker in ("<header>", "</style>"):
-    if marker not in page:
-        sys.exit(f"index.html: no {marker}")
-if page.count("<header>") != 1:
-    sys.exit("index.html: expected one <header>")
-page = page.replace("<header>", "<header>{nl}    ".replace("{nl}", nl) + DISCS['lang="en"' in page], 1)
-page = page.replace("</style>", DISCS_CSS.replace("\n", nl) + "</style>", 1)
-if "badminton-analysis" in page:
-    sys.exit("index.html still names badminton-analysis somewhere")
-(HERE / "index.html").write_text(page, encoding="utf-8", newline="")
+def dump(path, value):
+    path.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
 
-style = re.search(r"<style>.*?</style>", page, re.S).group(0)
-doubles = read(HERE / "doubles.html")
-doubles = re.sub(r"<style>.*?</style>", lambda _: style.replace(nl, "\n"), doubles, count=1, flags=re.S)
-if "badminton-analysis" in doubles:
-    sys.exit("doubles.html names badminton-analysis somewhere")
-(HERE / "doubles.html").write_text(doubles, encoding="utf-8", newline="")
-shutil.copyfile(RATINGS / "reports" / "doubles-data.json", HERE / "doubles-data.json")
-for name in SIMULATOR:
-    text = (RATINGS / "site" / name).read_bytes()
-    if b"badminton-analysis" in text:
-        sys.exit(f"{name} names badminton-analysis somewhere")
-    (HERE / name).write_bytes(text)
-V2 = RATINGS / "site-v2"
-CONFIG = """window.SITE_CONFIG = {
-  creditZh: "实验版",
-  creditEn: "Experimental",
-};
-"""
-v2 = []
-if V2.is_dir():
-    # The old single page stays reachable as classic.html until every part of it has a
-    # new page; the new index.html sends its old addresses there.
-    (HERE / "classic.html").write_text(page, encoding="utf-8", newline="")
-    v2.append("classic.html")
-    for path in sorted(V2.rglob("*")):
-        rel = path.relative_to(V2).as_posix()
-        if not path.is_file() or rel in {"site-config.js", "method.html", "simulate.html"} or rel.startswith(("sim-research", "sim-pairs-", "sim-doubles")):
-            continue
-        text = path.read_bytes()
-        if rel == "site.js":
-            text = text.replace('"simulate", "单打模拟"'.encode(), '"simulate", "比赛模拟"'.encode())
-        if b"badminton-analysis" in text:
-            sys.exit(f"site-v2/{rel} names badminton-analysis somewhere")
-        (HERE / rel).parent.mkdir(parents=True, exist_ok=True)
-        (HERE / rel).write_bytes(text)
-        v2.append(rel)
-    for name in ["names-zh.json", "players-index.json", "doubles-index.json"]:
-        shutil.copyfile(RATINGS / "site" / name, HERE / name)
-        v2.append(name)
-    if not (HERE / "site-config.js").exists():
-        (HERE / "site-config.js").write_text(CONFIG, encoding="utf-8")
-print("synced", ", ".join(COPIED + ["index.html", "doubles.html", "doubles-data.json"] + SIMULATOR + v2))
+
+def key(row):
+    return row["d"], row["n"]
+
+
+def last_match(name, value):
+    if name == "career-data.json":
+        return max(p["last"] for p in value)
+    return value.get("lastMatch", "") if isinstance(value, dict) else ""
+
+
+def check(name, new, old):
+    """Refuse an export that lost players or went back in time."""
+    if type(new) is not type(old):
+        raise SyncError(f"{name}：结构变了（{type(old).__name__} → {type(new).__name__}）")
+    parts = [("", new, old)]
+    if isinstance(old, dict):
+        # The tables inside, for example the players and meetings in sim-data.json.
+        parts = [(k, new.get(k, ()), v) for k, v in old.items()
+                 if isinstance(v, (list, dict)) and k not in LOCAL_KEYS]
+    for part, now, was in parts:
+        if len(now) < len(was) * (1 - MAX_LOSS):
+            raise SyncError(f"{name} {part}：条数从 {len(was)} 减到 {len(now)}，不像正常更新")
+    if last_match(name, new) < last_match(name, old):
+        raise SyncError(f"{name}：来源的最后比赛日比网站旧（{last_match(name, new)} < {last_match(name, old)}）")
+
+
+def merge_names(new, old):
+    """Names checked by hand here win over the generated table."""
+    return dict(sorted({**new, **old}.items()))
+
+
+def merge_index(new, names):
+    return [{**row, "zh": names.get(row["n"], row.get("zh", ""))} for row in new]
+
+
+def merge_ranking(new, old):
+    out = {**old}
+    if new.get("asOf", "") >= old.get("asOf", ""):
+        out.update({k: new[k] for k in ("source", "asOf", "MS", "WS") if k in new})
+    # Doubles here may come from a later list than the Wikipedia page.
+    if new.get("asOf", "") > (old.get("doublesAsOf") or old.get("asOf", "")):
+        out.update({k: new[k] for k in ("MD", "WD", "XD") if k in new})
+        out.pop("doublesAsOf", None)
+        out.pop("doublesSources", None)
+    return out
+
+
+def same(a, b):
+    return b.exists() and a.read_bytes().replace(b"\r\n", b"\n") == b.read_bytes().replace(b"\r\n", b"\n")
+
+
+def prepare(source, stage):
+    """Write the new data files to `stage` and return the names that differ from the site."""
+    values = {}
+    for name in DATA + MERGED:
+        values[name] = read(source / name)
+        if name != "names-zh.json":     # merged with the names here, so it cannot shrink
+            check(name, values[name], read(HERE / name))
+    career = {key(p) for p in values["career-data.json"]}
+    if career != {key(p) for p in values["players-index.json"]}:
+        raise SyncError("players-index.json 和 career-data.json 的球员不一致，先重跑 build-site-index.py")
+    for name in DATA:
+        shutil.copyfile(source / name, stage / name)
+    names = merge_names(values["names-zh.json"], read(HERE / "names-zh.json"))
+    dump(stage / "names-zh.json", names)
+    dump(stage / "players-index.json", merge_index(values["players-index.json"], names))
+    dump(stage / "bwf-ranking.json", merge_ranking(values["bwf-ranking.json"], read(HERE / "bwf-ranking.json")))
+    return [name for name in DATA + MERGED if not same(stage / name, HERE / name)]
+
+
+def rebuild(source, stage, changed):
+    """Run the site's own builders on a full copy of its data. Returns the files they made."""
+    if "career-data.json" in changed:
+        base = read(source / PROJECTION)
+        check(PROJECTION, base, {k: v for k, v in read(HERE / PROJECTION).items()
+                                 if k not in ("ageVersion", "sourceHash")})
+        dump(stage / PROJECTION, base)
+    for path in HERE.glob("*.json"):
+        if not (stage / path.name).exists():
+            shutil.copyfile(path, stage / path.name)
+    steps = [["build-home.py"]]
+    if "career-data.json" in changed:
+        steps.append(["build-age.py", "--write"])
+    if (HERE / "build-shards.py").exists():
+        steps.append(["build-shards.py"])
+    for script, *args in steps:
+        # The builders work in their own folder, so a copy never touches the live files.
+        shutil.copyfile(HERE / script, stage / script)
+        run = subprocess.run([sys.executable, "-B", str(stage / script), *args], cwd=stage,
+                             env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+                             capture_output=True, text=True, encoding="utf-8", errors="replace")
+        if run.returncode:
+            raise SyncError(f"{script} 失败：\n{(run.stdout + run.stderr)[-1500:]}")
+        print(f"已运行 {script}")
+    made = ["home-data.json"] + ([PROJECTION, "doubles-projection.json"] if "career-data.json" in changed else [])
+    return [name for name in made if not same(stage / name, HERE / name)]
+
+
+def split_is_stale():
+    """Whether data/ was built from other files than the ones here now, for example after
+    doubles-data.json was replaced by hand."""
+    meta = HERE / "data" / "meta.json"
+    if not meta.exists():
+        return True
+    seen = json.loads(meta.read_text(encoding="utf-8"))
+    files = {"career-data.json": seen.get("career"), "doubles-data.json": seen.get("doubles"), **seen.get("sim", {})}
+    return any(hashlib.sha256((HERE / name).read_bytes().replace(b"\r\n", b"\n")).hexdigest() != mark
+               for name, mark in files.items())
+
+
+def install(stage, names, folder=None):
+    """Replace files one by one; put the old ones back if any replacement fails."""
+    with tempfile.TemporaryDirectory(prefix=".sync-old-", dir=HERE) as keep:
+        keep, done, moved = Path(keep), [], False
+        try:
+            for name in names:
+                shutil.copyfile(HERE / name, keep / name)
+                shutil.copyfile(stage / name, HERE / (name + ".new"))
+                os.replace(HERE / (name + ".new"), HERE / name)
+                done.append(name)
+            if folder and (stage / folder).is_dir():
+                if (HERE / folder).exists():
+                    os.replace(HERE / folder, keep / folder)
+                moved = True
+                shutil.copytree(stage / folder, HERE / folder)
+        except OSError:
+            for name in done:
+                os.replace(keep / name, HERE / name)
+            for name in names:
+                (HERE / (name + ".new")).unlink(missing_ok=True)
+            if moved:
+                shutil.rmtree(HERE / folder, ignore_errors=True)
+                if (keep / folder).exists():
+                    os.replace(keep / folder, HERE / folder)
+            raise
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("source", nargs="?", type=Path, default=SOURCE)
+    parser.add_argument("--dry-run", action="store_true", help="只检查并列出会更新的文件")
+    parser.add_argument("--no-build", action="store_true", help="只更新数据，不重建首页、走势和拆分文件")
+    args = parser.parse_args()
+    try:
+        with tempfile.TemporaryDirectory(prefix="site-sync-") as folder:
+            stage = Path(folder)
+            changed = prepare(args.source.resolve(), stage)
+            print("有新内容：" + ("、".join(changed) or "无"))
+            if args.dry_run:
+                print("只检查，没有写入任何文件。页面、脚本和样式不在同步范围内。")
+                return 0
+            if not changed and not args.no_build and split_is_stale():
+                rebuild(args.source.resolve(), stage, [])
+                install(stage, [], "data")
+                print("data/ 已按现有数据重新拆分")
+            if changed:
+                made = [] if args.no_build else rebuild(args.source.resolve(), stage, changed)
+                install(stage, changed + made, None if args.no_build else "data")
+                print("已更新：" + "、".join(changed + made))
+            if "career-data.json" in changed or "worlds-strength.json" in changed:
+                print("下面这些文件另有来源，这次没有更新：")
+                for name, origin in HELD.items():
+                    print(f"  {name}  ←  {origin}")
+    except SyncError as error:
+        print(f"同步停止，网站没有改动。{error}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

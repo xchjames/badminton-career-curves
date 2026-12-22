@@ -12,7 +12,7 @@
   document.documentElement.lang = l === "en" ? "en" : "zh-CN";
 })();
 </script>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=split1">
 <style>
 html[lang="en"] [lang="zh-CN"], html:not([lang="en"]) [lang="en"] { display: none !important; }
 .title { margin-top: 30px; padding-bottom: 14px; border-bottom: 3px double var(--thread); }
@@ -51,7 +51,10 @@ svg.wi { width: 12px; height: 12px; flex: none; display: inline-block; vertical-
 .list .ch a { color: var(--ink); font-weight: 700; }
 .list .ch a:hover { color: var(--thread); }
 .list button.pick { all: unset; }
+.more { display: block; width: 100%; min-height: 44px; margin-top: 10px; border: 1px solid var(--line); border-radius: 22px; background: none; color: var(--thread); font: inherit; font-size: 14px; cursor: pointer; }
+.more[hidden] { display: none; }
 .sub { font-size: 13px; color: var(--muted); margin: 22px 0 4px; }
+.list li[hidden] { display: none; }
 .list li.grp { display: block; min-height: 0; cursor: default; border-bottom: 0; padding: 18px 0 4px; font-size: 13px; color: var(--muted); }
 .list li.grp:hover { background: none; }
 .list li.grp:first-child { padding-top: 4px; }
@@ -129,6 +132,11 @@ details.read p { margin: 8px 0; line-height: 1.8; }
   .list .yr { grid-row: 1 / 3; font-size: 16px; }
   .list .ed { grid-column: 3; grid-row: 1; }
   .list .ch { grid-column: 3; grid-row: 2; font-size: 14px; }
+  /* A name is one short line; its tap area reaches down to the row's edge and up a little. */
+  .list li { min-height: 56px; }
+  .list .ch { overflow: visible; min-width: 0; }
+  .list .ch a { position: relative; display: inline-block; max-width: 100%; overflow: clip; overflow-clip-margin: 14px; text-overflow: ellipsis; vertical-align: top; }
+  .list .ch a::after { content: ""; position: absolute; inset: -6px -8px -12px; }
   .list .sc { grid-column: 4; grid-row: 1 / 3; grid-template-columns: 1fr; }
   .list .sc .bar { display: none; }
   .card h3 { font-size: 22px; }
@@ -190,6 +198,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
       <section aria-labelledby="lt">
         <div class="head"><h2 id="lt"></h2><div class="seg" role="group" id="g-sort"></div></div>
         <ol class="list" id="list"></ol>
+        <button type="button" class="more" id="more" hidden></button>
         <p class="sub" id="thinHead"></p>
         <ol class="list" id="thin"></ol>
       </section>
@@ -215,7 +224,7 @@ details.read p { margin: 8px 0; line-height: 1.8; }
 </main>
 <footer id="foot"></footer>
 <script src="site-config.js"></script>
-<script src="site.js"></script>
+<script src="site.js?v=split1"></script>
 <script>
 (async function () {
   const { T, EN, esc, dn, label, signed } = Site;
@@ -481,6 +490,13 @@ details.read p { margin: 8px 0; line-height: 1.8; }
     $("list").innerHTML = S.sc === "era" && S.sort === "score" && eras.length > 1
       ? ["ra", "so"].map((e) => grp(e) + scored.filter((r) => r.era === e).map(item).join("")).join("")
       : scored.map(item).join("");
+    // A phone shows the first dozen editions, or as far as the chosen one.
+    const items = [...$("list").children], at = items.findIndex((li) => li.dataset.k === sk && picked);
+    const cut = matchMedia("(max-width: 760px)").matches && !S.all && items.length > 16 ? Math.max(12, at + 1) : items.length;
+    items.forEach((li, i) => { li.hidden = i >= cut; });
+    $("more").hidden = cut >= items.length;
+    $("more").textContent = T(`显示全部 ${scored.length} 届`, `Show all ${scored.length} editions`);
+    $("more").onclick = () => { S.all = true; list(); items[cut].focus({ preventScroll: true }); };
     $("thin").innerHTML = thin.map(item).join("");
     $("thin").hidden = $("thinHead").hidden = !thin.length;
     $("thinHead").textContent = T("数据太少，没有打分", "Too few data to score");

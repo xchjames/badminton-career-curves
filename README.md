@@ -4,13 +4,28 @@
 
 网页：https://xchjames.github.io/badminton-career-curves/
 
-这里是实验版，新功能先在这里试。赛果来自 BWF 顶级赛事和维基百科补录，评分模型为 Glicko-2。这个仓库只存放网页文件，由另一个仓库生成；`sync-from-official.py` 把正式版的网页和数据复制过来。
+这里是实验版，新功能先在这里试。赛果来自 BWF 顶级赛事和维基百科补录，评分模型为 Glicko-2。网页、脚本和样式都在这个仓库里维护，赛果和评分数据由 badminton-singles-ratings 生成。`sync-from-official.py` 只更新数据，不写任何网页。
 
-双打页（doubles.html，实验）：男双、女双、混双的组合与个人生涯曲线，数据 doubles-data.json 由 badminton-singles-ratings 的 doubles-curves.py 生成，同样由 `sync-from-official.py` 复制过来。
+双打页（doubles.html，实验）：男双、女双、混双的组合与个人生涯曲线，数据 doubles-data.json 取自 doubles-performance-lab 的稳定版，同步脚本不会覆盖它，只在它落后于单打数据时提醒。
+
+### 更新数据
+
+```sh
+python sync-from-official.py --dry-run   # 只看会改哪些文件
+python sync-from-official.py
+python test-sync.py
+node test-data.cjs
+```
+
+脚本先在临时目录里准备好全部文件，逐个检查，再重建 `home-data.json`、`career-projection.json` 和 `data/`。任何一步失败，网站文件保持原样。
+
+### 按需加载的数据
+
+`python build-shards.py` 把 `career-data.json`、`doubles-data.json` 和模拟数据拆进 `data/`，球员页、对比页、方法页和模拟页只下载要画的部分。同步脚本会自动重拆。手动换过源文件后要自己运行一次，否则 `test-data.cjs` 会报指纹不符。源文件仍要保留，旧版页面 classic.html、构建脚本和测试都读它们。
 
 ### 实验版首页数据
 
-更新单打、双打数据和球员索引后，在本目录运行 `python build-home.py` 重新生成 `home-data.json`。首页只读取两份前十榜单所需的月度相对评分。球员页和对比页仍读取完整数据。正式版页面同步脚本会替换实验版同名页面，预览期间请保留本地改动。
+更新单打、双打数据和球员索引后，在本目录运行 `python build-home.py` 重新生成 `home-data.json`。首页只读取两份前十榜单所需的月度相对评分。同步脚本会自动运行这一步。
 
 ### 比赛模拟的双打模型
 
@@ -39,6 +54,22 @@ node test-sim-research.cjs ../singles-performance-lab/sim-check
 浏览器按项目加载 sim-research-MS.json 或 sim-research-WS.json。时间以 sim-data.json 的 1980-01-01 为第零天，状态及历史特征按 10⁸ 量化。预测日为月初或签表开赛日，结果日最迟为预测日前两天。2018 年前使用原版，2027 年 1 月暂沿用 2026 年参数。研究版最近可用赛果为 2026-11-29，原版更新至 2026-12-13。无可信记录的真实签表参赛者采用初始先验，跨年代模式继续使用平滑生涯曲线。原版与研究版各用自己的评分，不混合。主场沿用签表和用户设置，缺失时默认为中立。
 
 逐场核验覆盖 2018 年起的 21,296 条可信完赛，包含赛前已知轮次及当时可用的本站信息。另在 2024 年 1 月至 2026 年 11 月的四类大赛中，用赛事种类、开赛后 15 天以内的日期和签表双方匹配 587 场完整正赛。两种算法在离线对照时分别按各自的开赛前口径冻结，男单均命中 221/298，女单原版 245/289，多维版 247/289。两个检验的样本、基准和时间口径不同。历史签表来自赛果还原，球员索引也来自当前快照，不能据此宣称前瞻命中率。比分按已抽取的胜者生成，仅作示例。
+
+### 实验版年龄参考线
+
+在实验站目录使用装有 NumPy 的 Python 运行以下命令。验证脚本另需 Node.js。
+
+```sh
+python build-age.py --check age-check.csv
+python build-age.py --write
+python test-age.py
+```
+
+先准备对应版本的单打和双打数据及基础投影文件。稳定版双打的基础投影由原 fit-doubles-projection.py 读取同一份稳定版 doubles-data.json 生成。构建程序保留基础系数、分组和伤病注释，另写每个期限的 path，供新版 player.html 和 projection.js 使用。两份投影的 sourceHash 对应本站输入文件（换行统一为 LF）。更新数据后要重新构建并验证，避免混用版本。不要用旧的整站复制脚本替换实验页。
+
+起点取首条记录满两年后的比赛月，至少间隔六个月。观察终点超过数据截止月的样本不进入训练。年龄项用相邻整岁线性插值，惩罚相邻系数的一阶差分和二阶差分。年份和 2006 年前后两年间的过渡项可与年龄交互，系数向零收缩。每个期限只用已有完整观察的起点年份，未来沿用最后的年代效应。年代只是赛制变化的近似，未给新 15 分制指定独立效果。评分用稳健回归，分位数区间保留极端残差。另用逻辑回归估计一至五年后目标月或往前九个月内仍有本项目比赛记录的概率。该项不使用年代修正，个人可以换搭档。没有后续比赛记录不等于退役。
+
+回测按起点年滚动，训练终点与测试年间隔至少一年。CSV 的 MAE 列记录绝对误差总和，除以 seen 得平均误差。BS 列记录平方概率误差总和，除以 n 得 Brier 分数。base 对照原参考线和组内平均参赛率，static 代表无年代修正的新模型，era 加入年代修正。网站展示 era 评分和 static 参赛率。评分使用已生成的历史快照，平滑基准和入选名单可能包含事后信息。此检验评估参考走势，不能代替逐场前瞻胜率回测。
 
 ### 五项大赛实验模型
 

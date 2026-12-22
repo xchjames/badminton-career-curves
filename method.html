@@ -12,7 +12,7 @@
   document.documentElement.lang = l === "en" ? "en" : "zh-CN";
 })();
 </script>
-<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="site.css?v=split1">
 <style>
 html[lang="en"] [lang="zh-CN"], html:not([lang="en"]) [lang="en"] { display: none !important; }
 html { scroll-padding-top: 20px; }
@@ -35,6 +35,12 @@ html { scroll-padding-top: 20px; }
 .part .pn { margin: 0; font-size: 13px; letter-spacing: 0.16em; color: var(--cork); font-weight: 800; }
 .ph { font-size: 30px; font-weight: 800; margin: 2px 0 14px; line-height: 1.3; }
 .doc h2:not(.ph) { font-size: 21px; font-weight: 800; margin: 34px 0 8px; padding-top: 4px; }
+.fold { border-bottom: 1px solid var(--line); }
+.fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; cursor: pointer; list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after { content: "▾"; color: var(--muted); }
+.fold[open] > summary::after { content: "▴"; }
+.doc .fold > summary h2 { margin: 0; padding: 8px 0; font-size: 18px; scroll-margin-top: 60px; }
 .doc h3 { font-size: 17px; font-weight: 800; margin: 26px 0 6px; }
 .doc p { margin: 10px 0; }
 .doc ul { padding-left: 1.3em; }
@@ -103,7 +109,7 @@ th .short { display: none; }
     <p lang="en">To judge a peak, compare the player with leading contemporaries in the same discipline. For a particular matchup, see <a href="#simulate">pre-match odds</a>.</p>
   </div>
   <div class="layout">
-    <nav class="toc" id="toc" aria-label="目录"><p class="kick"><span lang="zh-CN">目录</span><span lang="en">CONTENTS</span></p><ol><li><a href="#key"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></a><ol><li><a href="#reading"><span lang="zh-CN">首页和球员页怎么看</span><span lang="en">Rankings and profiles</span></a></li><li><a href="#gap-table"><span lang="zh-CN">单打分差对照</span><span lang="en">Singles rating gaps</span></a></li><li><a href="#terms"><span lang="zh-CN">图上的几个词</span><span lang="en">Chart terms</span></a></li></ol></li><li><a href="#rating"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></a><ol><li><a href="#update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></a></li><li><a href="#score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></a></li><li><a href="#uncertainty"><span lang="zh-CN">不确定度</span><span lang="en">Uncertainty</span></a></li><li><a href="#live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></a></li><li><a href="#eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></a></li><li><a href="#gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></a></li><li><a href="#vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></a></li><li><a href="#strong-eras"><span lang="zh-CN">强者集中的时代，其他人会被低估吗？</span><span lang="en">Are players in strong eras underrated?</span></a></li><li><a href="#doubles"><span lang="zh-CN">双打怎么算</span><span lang="en">How doubles works</span></a></li></ol></li><li><a href="#rally-vs-result"><span lang="zh-CN">单打按得分与按胜负</span><span lang="en">Singles by rallies and results</span></a><ol><li><a href="#forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></a></li><li><a href="#match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></a></li><li><a href="#why-rallies"><span lang="zh-CN">按得分预测更准的原因</span><span lang="en">Why rallies forecast better</span></a></li><li><a href="#gap-source"><span lang="zh-CN">两种算法差额的来源</span><span lang="en">Where the gap comes from</span></a></li><li><a href="#lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></a></li><li><a href="#rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></a></li><li><a href="#no-conversion"><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></a></li></ol></li><li><a href="#simulate"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></a></li><li><a href="#limits"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></a></li><li><a href="#data"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></a></li></ol></nav>
+    <nav class="toc" id="toc" aria-label="目录"><p class="kick"><span lang="zh-CN">目录</span><span lang="en">CONTENTS</span></p><ol><li><a href="#key"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></a><ol><li><a href="#reading"><span lang="zh-CN">首页和球员页怎么看</span><span lang="en">Rankings and profiles</span></a></li><li><a href="#gap-table"><span lang="zh-CN">单打分差对照</span><span lang="en">Singles rating gaps</span></a></li><li><a href="#terms"><span lang="zh-CN">图上的几个词</span><span lang="en">Chart terms</span></a></li></ol></li><li><a href="#rating"><span lang="zh-CN">评分怎么算</span><span lang="en">How ratings work</span></a><ol><li><a href="#update"><span lang="zh-CN">单场评分更新</span><span lang="en">How one match moves a rating</span></a></li><li><a href="#score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></a></li><li><a href="#uncertainty"><span lang="zh-CN">不确定度</span><span lang="en">Uncertainty</span></a></li><li><a href="#live-vs-smoothed"><span lang="zh-CN">实时评分与平滑评分</span><span lang="en">Live and smoothed ratings</span></a></li><li><a href="#eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></a></li><li><a href="#gap-rank"><span lang="zh-CN">分差、胜率与大致名次</span><span lang="en">Gaps, win rates and rough ranks</span></a></li><li><a href="#vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></a></li><li><a href="#strong-eras"><span lang="zh-CN">强者集中的时代，其他人会被低估吗？</span><span lang="en">Are players in strong eras underrated?</span></a></li><li><a href="#doubles"><span lang="zh-CN">双打怎么算</span><span lang="en">How doubles works</span></a></li></ol></li><li><a href="#rally-vs-result"><span lang="zh-CN">单打的“按得分”与“按胜负”</span><span lang="en">Singles by rallies and results</span></a><ol><li><a href="#forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></a></li><li><a href="#match-score"><span lang="zh-CN">单场记分方法</span><span lang="en">Scoring a single match</span></a></li><li><a href="#why-rallies"><span lang="zh-CN">按得分预测更准的原因</span><span lang="en">Why rallies forecast better</span></a></li><li><a href="#gap-source"><span lang="zh-CN">两种算法差额的来源</span><span lang="en">Where the gap comes from</span></a></li><li><a href="#lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></a></li><li><a href="#rank-change"><span lang="zh-CN">两种算法下的名次变化</span><span lang="en">Ranks under each method</span></a></li><li><a href="#no-conversion"><span lang="zh-CN">预测模型不计入转化能力的原因</span><span lang="en">Why forecasts skip conversion</span></a></li></ol></li><li><a href="#simulate"><span lang="zh-CN">比赛模拟准不准</span><span lang="en">How good the match forecasts are</span></a></li><li><a href="#limits"><span lang="zh-CN">已知局限</span><span lang="en">Known limits</span></a></li><li><a href="#data"><span lang="zh-CN">数据来源</span><span lang="en">Data sources</span></a></li></ol></nav>
     
 <article class="doc" id="doc">
 <section class="part" id="key"><p class="pn">1</p><h2 class="ph"><span lang="zh-CN">先看这几条</span><span lang="en">The short version</span></h2>
@@ -140,8 +146,9 @@ th .short { display: none; }
 <dt><span lang="zh-CN">维基补录</span><span lang="en">Added from Wikipedia</span></dt><dd lang="zh-CN">维基百科补充了早期赛果和部分团体赛。按哪种方式记分取决于比赛的计分制。发球得分制只计胜负。</dd><dd lang="en">Wikipedia fills gaps in early results and team events. The scoring system determines how a match counts. Side-out matches use only the result.</dd>
 <dt><span lang="zh-CN">按年龄</span><span lang="en">By age</span></dt><dd lang="zh-CN">把曲线对齐到相同年龄，可以比较不同年代球员的成长速度。只知道出生年份时按当年 7 月 1 日算，缺少出生年份的球员不画。双打个人可以按年龄对比，组合只能按年份对比。</dd><dd lang="en">Align players by age to compare their development across eras. A birth year alone is treated as 1 July of that year. Players without a known year are omitted. Age alignment is available for individuals in doubles. Pairs use calendar years.</dd>
 <dt><span lang="zh-CN">最好两年平均</span><span lang="en">Best two years</span></dt><dd lang="zh-CN">取连续 24 个月的最高平均分。两次参赛相隔不超过 12 个月时，中间的月份按直线补齐。更长的间隔把生涯分成几段。单打凑不满两年时取最长的一段。双打也比较较短的整段，至少要满 12 个月，若各段都不足一年则只取最长的。标 * 表示实际平均不足 24 个月。</dd><dd lang="en">The best average over 24 consecutive months. Gaps of up to 12 months between appearances are filled by linear interpolation. Longer gaps split the career. Singles uses the longest stretch if none lasts two years. Doubles also considers whole stretches of 12–23 months, or the longest if all are shorter than a year. An asterisk marks an average over fewer than 24 months.</dd>
-<dt><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></dt><dd lang="zh-CN">同样的回合占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。见<a href="#gap-source">两种算法差额的来源</a>。</dd><dd lang="en">How much more often, per match, a player wins than others with the same rally share (shown only with at least 50 rally-scoring matches). See <a href="#gap-source">where the gap comes from</a>.</dd>
-<dt><span lang="zh-CN">按年龄的一般走势</span><span lang="en">The usual path by age</span></dt><dd lang="zh-CN">选定一个月，看看同龄、水平相近且后来仍在参赛的人通常怎么走。起点取当月和此前 3 个月内有记录的实时相对评分平均值，可能和实线不同。深色区间覆盖中间一半，浅色覆盖中间八成。混双个人按性别分开估计。组合用两人的平均年龄，最多看 5 年，并列出相近水平的组合仍在合作的比例。</dd><dd lang="en">Choose a month to see typical paths for players of similar age and level who kept playing. The starting level averages available live relative ratings in that month and the previous three, so it can differ from the solid line. Dark shading covers the middle 50% and light shading the middle 80%. Mixed doubles uses separate estimates for men and women. Pairs use mean age and a five-year horizon, with the share of similar pairs still together shown separately.</dd>
+<dt><span lang="zh-CN">转化能力</span><span lang="en">Conversion</span></dt><dd lang="zh-CN">同样的得分占比，每场比别人多赢的胜率（至少 50 场回合制比赛才显示）。见<a href="#gap-source">两种算法差额的来源</a>。</dd><dd lang="en">How much more often, per match, a player wins than others with the same rally share (shown only with at least 50 rally-scoring matches). See <a href="#gap-source">where the gap comes from</a>.</dd>
+<dt><span lang="zh-CN">按年龄的一般走势</span><span lang="en">The usual path by age</span></dt><dd lang="zh-CN">选定起点后，参考线估计继续参赛时的水平。模型按项目拟合，混双个人按男女分开，组合用两人的平均年龄。起点取最近 4 个月有记录的实时相对评分均值。估计也参考近期涨跌和过去一年有比赛的月数。相邻年龄共享信息，各年代共用基础曲线，按起点年份和 2006 年前后的赛制过渡小幅调整。数据不足的年份沿用最近可估的年代效应。深浅色带分别覆盖中间五成和八成。历史起点用今天的资料回看。</dd><dd lang="en">The line estimates level conditional on playing. Each event has its own model. Mixed doubles separates men and women, and pairs use mean age. The starting point averages available live relative ratings over four months. Recent form and months played in the past year also count. Adjacent ages share information. Small adjustments for the starting year and the transition around 2006 modify a common curve across eras. Later dates use the last estimable era effect. The bands show the middle 50% and 80%. Historical estimates use the current dataset.</dd>
+<dt><span lang="zh-CN">仍参赛与仍搭档</span><span lang="en">Participation and partnerships</span></dt><dd lang="zh-CN">从首场记录满两年起，另估未来 1 至 5 年在目标月或之前 9 个月内有本项目比赛记录的概率。个人可以更换搭档，组合要求两人仍一起打。模型纳入没有后续比赛的样本，排除观察期未满的起点。缺赛可能与伤病、转项或赛事收录有关。达到前 20 水平的机会只针对届时有比赛记录的人。</dd><dd lang="en">After two years of records we estimate the chance of a match in this event in the target month or the preceding nine months, one to five years ahead. Players may change partners. A pair counts only when both play together. The estimate includes cases without later matches and excludes incomplete follow-up. Gaps can reflect injury, a change of event or coverage. Top-20 chances are conditional on playing.</dd>
 </dl>
 </section>
 
@@ -158,7 +165,7 @@ th .short { display: none; }
       <h2 id="score"><span lang="zh-CN">局分的计入</span><span lang="en">Counting the score</span></h2>
       <p lang="zh-CN">"打得怎样"不只看输赢。先算这名球员拿下了多大比例的回合，再换算成：每一分都有这个胜率的人，赢下整场的概率是多少。改分用的是这个数。</p>
       <p lang="en">"How the match went" means more than who won. The model takes the share of rallies the player won and asks: if someone won every rally with that probability, how often would they win the whole match? That number drives the update.</p>
-      <p lang="zh-CN">“按得分”下，男单直接采用得分占比换算的胜率，女单再混入两成实际胜负。“按胜负”只看输赢。遇到发球得分制，局分无法还原回合数，两种算法都只看胜负。详见<a href="#rally-vs-result">按得分与按胜负</a>。</p>
+      <p lang="zh-CN">“按得分”用全场得分占比估算整场胜率。男单直接采用这个数，女单取八成估算胜率和两成实际胜负。“按胜负”只看输赢。遇到发球得分制，局分无法还原回合数，两种算法都只看胜负。详见<a href="#rally-vs-result">按得分与按胜负</a>。</p>
       <p lang="en">On the rally basis, men’s singles uses rally performance alone and women’s singles blends 80% rally performance with 20% result. The results basis uses only wins and losses. Both use just the result under side-out scoring because game scores do not reveal how many rallies each side won. See <a href="#rally-vs-result">Rallies vs. results</a>.</p>
 
       <h2 id="scoring-history"><span lang="zh-CN">历次计分制和场数</span><span lang="en">Historical scoring systems</span></h2>
@@ -193,7 +200,7 @@ th .short { display: none; }
       <h2 id="eras"><span lang="zh-CN">跨时代比较与时代校正</span><span lang="en">Comparing eras</span></h2>
       <p lang="zh-CN">单打每月取本项目在役前 20 名的平均评分作基准。在役指当月前后一年内有比赛。先用球员的平滑评分减去基准，再乘以当月的时代系数，就得到图上的相对评分。</p>
       <p lang="en">For singles, each month’s benchmark is the average rating of the top 20 active players in that discipline. Active here means playing within a year either side of the month. Subtract that benchmark from the smoothed rating and multiply by the month’s era factor to get the relative score.</p>
-      <p lang="zh-CN">还要做一步时代校正。同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前评分只看胜负，之后评分随回合占比变动，分差被压缩。所以在每个时代里，拿实际胜负去拟合模型给的胜率，得到一个系数，把"相对同时代"乘上它。系数大于 1，说明热门实际赢得比模型说的更多。</p>
+      <p lang="zh-CN">还要做一步时代校正。同样的分差，在不同年代兑现成胜负的程度不一样：2006 年以前评分只看胜负，之后评分随得分占比变动，分差被压缩。所以在每个时代里，拿实际胜负去拟合模型给的胜率，得到一个系数，把"相对同时代"乘上它。系数大于 1，说明热门实际赢得比模型说的更多。</p>
       <p lang="en">One more step corrects for era. The same gap turns into wins at different rates in different eras: before 2006 ratings moved on results alone, and since then they follow rally share, which squeezes the gaps. So within each era the model fits actual results against its own win probabilities, gets a factor, and multiplies the relative score by it. A factor above 1 means favourites won more often than the model said.</p>
       <div class="tablewrap">
         <table class="board plain" id="erafactors">
@@ -218,7 +225,7 @@ th .short { display: none; }
       </div>
       <p lang="zh-CN">相对评分为 0 的单打球员，水平大致在本站同月第八至第十名附近。以林丹为例，他按得分计算的巅峰为 <span data-peak="LIN Dan" data-mode="r">+391</span>，对同期前 20 名平均水平的对手，按上面的刻度估算，十场大约能赢九场。</p>
       <p lang="en">A singles rating of zero typically falls around eighth to tenth in that month’s field. Lin Dan’s rally-based peak of <span data-peak="LIN Dan" data-mode="r">+391</span> suggests roughly nine wins in ten against an opponent of average top-20 strength.</p>
-      <p lang="zh-CN"><a href="#gap-table">分差对照表</a>从 2008 年 9 月算到数据最新月份。每月把有单打曲线的球员按得分相对评分排序，缺赛时最近一次评分最多沿用 12 个月。表中给出各月名次的第 25 到第 75 百分位。</p>
+      <p lang="zh-CN"><a href="#gap-table">分差对照表</a>从 2008 年 9 月算到数据最新月份。每月把有单打曲线的球员按“按得分”模式下的相对评分排序，缺赛时最近一次评分最多沿用 12 个月。表中给出各月名次的第 25 到第 75 百分位。</p>
       <p lang="en">The <a href="#gap-table">gap table</a> starts in September 2008 and runs through the latest month in the data. Each month we rank players with singles curves by their rally-based relative scores, carrying the last score forward for up to 12 months. The table shows the 25th to 75th percentile of those monthly ranks.</p>
 
       <h2 id="vs-bwf"><span lang="zh-CN">与 BWF 世界排名的区别</span><span lang="en">Versus the BWF ranking</span></h2>
@@ -277,14 +284,14 @@ th .short { display: none; }
       
 </section>
 
-<section class="part" id="rally-vs-result"><p class="pn">3</p><h2 class="ph"><span lang="zh-CN">单打按得分与按胜负</span><span lang="en">Singles by rallies and results</span></h2>
+<section class="part" id="rally-vs-result"><p class="pn">3</p><h2 class="ph"><span lang="zh-CN">单打的“按得分”与“按胜负”</span><span lang="en">Singles by rallies and results</span></h2>
     <p class="lede" lang="zh-CN">单打有两个独立的选择。“按得分”和“按胜负”决定一场球怎么记分，实线和虚线决定是否用后来的比赛修正。以林丹和李宗伟为例，换一种记分方法，两人的巅峰次序就会改变。</p>
     <p class="lede" lang="en">Singles has two independent choices. The rating basis determines how each match counts. The line determines whether later matches help revise the estimate. For Lin Dan and Lee Chong Wei, switching the scoring basis changes whose peak ranks higher.</p>
 
     <section class="prose">
       <h2 id="forecast-vs-verdict"><span lang="zh-CN">预测与反馈</span><span lang="en">Forecast and verdict</span></h2>
       <div class="callout">
-        <p lang="zh-CN"><b>按得分</b>先用比分估算这样的发挥能赢几成。男单直接采用这个数，女单再混入两成实际胜负。2018 年前的单打模拟以这套评分为基础。</p>
+        <p lang="zh-CN"><b>按得分</b>先算全场得分占比，再按比赛规则换算成整场胜率。男单直接采用这个数，女单再混入两成实际胜负。2018 年前的单打模拟以这套评分为基础。</p>
         <p lang="en"><b>By rallies</b> estimates how often a performance like this would win. Men’s singles uses that estimate directly. Women’s singles gives the actual result a 20% weight. Singles simulations before 2018 use these ratings.</p>
         <p lang="zh-CN"><b>按胜负</b>只看赢或输。对同一个对手，险胜和大胜的记分相同。</p>
         <p lang="en"><b>By results</b> counts a win or a loss. Against the same opponent, a narrow win and a decisive win earn the same match score.</p>
@@ -309,16 +316,16 @@ th .short { display: none; }
       <p lang="zh-CN">每场比赛先单独记分。模型比较记分和赛前预期，把同一天的比赛放在一起更新评分。下面的 w 是回合表现所占的权重。</p>
       <p lang="en">Each match gets a score. The model compares it with the pre-match expectation and updates the rating once for the day’s matches. The weight w sets how much rally performance counts.</p>
       <div class="formula"><span lang="zh-CN">记分 = (1 − w) × 胜负 + w × 按得分占比推算的胜率</span><span lang="en">score = (1 − w) × result + w × win rate implied by rally share</span></div>
-      <p lang="zh-CN"><b>胜负</b>一项，赢记 1，输记 0。<b>按得分推算</b>时，假设每一分互相独立，单分胜率等于这场实际拿下的回合比例，再按该场赛制计算赢下整场的概率。下表用 21 分三局两胜举例。发球得分制一律用 w = 0。</p>
+      <p lang="zh-CN"><b>胜负</b>一项，赢记 1，输记 0。<b>按得分推算</b>时，假设每一分互相独立，单分胜率等于这场的得分占比，再按该场赛制计算赢下整场的概率。下表用 21 分三局两胜举例。发球得分制一律用 w = 0。</p>
       <p lang="en"><b>Result</b> is 1 for a win and 0 for a loss. For the <b>rally estimate</b>, assume independent rallies and set the probability of winning each one to the observed share won. The match format determines the chance of winning the match. These examples use best of three to 21. Side-out matches always use w = 0.</p>
     </section>
     <div class="tablewrap">
       <table class="board plain" id="examples">
-        <thead><tr><th title="赢家视角的比分" data-en-title="Score (winner first)"><span class="long"><span lang="zh-CN">赢家视角的比分</span><span lang="en">Score (winner first)</span></span><span class="short"><span lang="zh-CN">比分</span><span lang="en">Score</span></span></th><th class="num" title="回合占比" data-en-title="Rally share"><span class="long"><span lang="zh-CN">回合占比</span><span lang="en">Rally share</span></span><span class="short"><span lang="zh-CN">回合占比</span><span lang="en">Share</span></span></th><th class="num" title="按得分（w = 1）" data-en-title="By rallies (w = 1)"><span class="long"><span lang="zh-CN">按得分（w = 1）</span><span lang="en">By rallies (w = 1)</span></span><span class="short"><span lang="zh-CN">按得分</span><span lang="en">w = 1</span></span></th><th class="num" title="女单现行（w = 0.8）" data-en-title="WS now (w = 0.8)"><span class="long"><span lang="zh-CN">女单现行（w = 0.8）</span><span lang="en">WS now (w = 0.8)</span></span><span class="short"><span lang="zh-CN">女单 0.8</span><span lang="en">w = 0.8</span></span></th><th class="num" title="按胜负（w = 0）" data-en-title="By results (w = 0)"><span class="long"><span lang="zh-CN">按胜负（w = 0）</span><span lang="en">By results (w = 0)</span></span><span class="short"><span lang="zh-CN">按胜负</span><span lang="en">w = 0</span></span></th></tr></thead>
+        <thead><tr><th title="赢家视角的比分" data-en-title="Score (winner first)"><span class="long"><span lang="zh-CN">赢家视角的比分</span><span lang="en">Score (winner first)</span></span><span class="short"><span lang="zh-CN">比分</span><span lang="en">Score</span></span></th><th class="num" title="得分占比" data-en-title="Rally share"><span class="long"><span lang="zh-CN">得分占比</span><span lang="en">Rally share</span></span><span class="short"><span lang="zh-CN">得分占比</span><span lang="en">Share</span></span></th><th class="num" title="按得分（w = 1）" data-en-title="By rallies (w = 1)"><span class="long"><span lang="zh-CN">按得分（w = 1）</span><span lang="en">By rallies (w = 1)</span></span><span class="short"><span lang="zh-CN">按得分</span><span lang="en">w = 1</span></span></th><th class="num" title="女单现行（w = 0.8）" data-en-title="WS now (w = 0.8)"><span class="long"><span lang="zh-CN">女单现行（w = 0.8）</span><span lang="en">WS now (w = 0.8)</span></span><span class="short"><span lang="zh-CN">女单 0.8</span><span lang="en">w = 0.8</span></span></th><th class="num" title="按胜负（w = 0）" data-en-title="By results (w = 0)"><span class="long"><span lang="zh-CN">按胜负（w = 0）</span><span lang="en">By results (w = 0)</span></span><span class="short"><span lang="zh-CN">按胜负</span><span lang="en">w = 0</span></span></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
-    <p class="cap" lang="zh-CN">以 21-19 21-19 为例：赢家拿到 52.5% 的回合，每分胜率 52.5% 的球员大约能赢下 69% 的比赛，所以按得分只记 0.69。15-21 21-19 21-19 的赢家回合占比不到一半，按得分记 0.43，相当于"这场发挥略逊，但赢了"。</p>
+    <p class="cap" lang="zh-CN">以 21-19 21-19 为例：赢家拿到 52.5% 的回合，每分胜率 52.5% 的球员大约能赢下 69% 的比赛，所以按得分只记 0.69。15-21 21-19 21-19 的赢家得分占比不到一半，按得分记 0.43，相当于"这场发挥略逊，但赢了"。</p>
     <p class="cap" lang="en">Take 21-19 21-19: the winner took 52.5% of the rallies, and a player who wins 52.5% of rallies wins about 69% of matches, so by rallies the match scores only 0.69. In 15-21 21-19 21-19 the winner took under half the rallies and scores 0.43 by rallies, roughly "played a bit worse, but won".</p>
     <div class="callout">
       <p lang="zh-CN"><b>险胜多的球员，按胜负算往往更有利。惜败多的球员，按得分算往往更有利。</b>分差很大时，两种算法给赢家的记分都接近 1。</p>
@@ -344,7 +351,7 @@ th .short { display: none; }
         </tbody>
       </table>
     </div>
-    <p class="cap" lang="zh-CN">男单完全按得分最好；女单 0.75 左右最好，说明女单的胜负里还有一点回合占比没有包含的信息。女单原来用的 0.6 是 2018–2021 年选出来的，和 0.75 只差约 0.0005；2026 年 12 月加入团体赛后重新调参，女单改成 0.8：2022–23、2024、2025–26 年三段都比 0.6 好约 0.002，其中 2025–26 年没参与调参。</p>
+    <p class="cap" lang="zh-CN">男单只用得分占比换算的胜率时预测最准；女单 0.75 左右最好，说明女单的胜负里还有一点得分占比没有包含的信息。女单原来用的 0.6 是 2018–2021 年选出来的，和 0.75 只差约 0.0005；2026 年 12 月加入团体赛后重新调参，女单改成 0.8：2022–23、2024、2025–26 年三段都比 0.6 好约 0.002，其中 2025–26 年没参与调参。</p>
     <p class="cap" lang="en">Men's singles does best on rallies alone. Women's does best around 0.75, so women's results carry a little information that rally share misses. The old women's value of 0.6 was picked on 2018–2021 and trails 0.75 by only about 0.0005; after team events were added in December 2026, a re-tune moved women's to 0.8, which beat 0.6 by about 0.002 in each of 2022–23, 2024 and 2025–26; the last of these played no part in tuning.</p>
 
     <section class="prose">
@@ -359,19 +366,19 @@ th .short { display: none; }
       </div>
     </div>
     <div class="chartbox" id="binbox">
-      <p class="legend"><span><i class="ln"></i><span lang="zh-CN">公式：每分胜率为横轴数值的球员能赢几成</span><span lang="en">Formula: how often a player with this chance per rally wins</span></span><span><i class="dt"></i><span lang="zh-CN">实际：打出这个回合占比的一方赢了几成</span><span lang="en">Actual: how often the side with this rally share won</span></span></p>
+      <p class="legend"><span><i class="ln"></i><span lang="zh-CN">公式：每分胜率为横轴数值的球员能赢几成</span><span lang="en">Formula: how often a player with this chance per rally wins</span></span><span><i class="dt"></i><span lang="zh-CN">实际：打出这个得分占比的一方赢了几成</span><span lang="en">Actual: how often the side with this rally share won</span></span></p>
       <svg class="chart" id="bins" viewBox="0 0 1000 380" role="img" aria-label="按得分占比分组的实际胜率与公式胜率" data-en-aria="Actual and formula win rates by rally share"></svg>
       <div class="tip" id="bintip" hidden></div>
     </div>
     <section class="prose">
-      <p lang="zh-CN">回合占比 52% 的一方，公式说能赢 66%，实际赢了 86%。原因是每局要先到 21 分：赢家总会拿满 21 分，输家停在 19 分附近，所以险胜的比赛回合占比只比 50% 高一点。公式回答的是"每分有这个胜率的人，事前能赢几成"；实际胜率回答的是"打出这个占比的人，事后赢了几成"。按胜负把这段差额全部记给赢家。</p>
+      <p lang="zh-CN">得分占比 52% 的一方，公式说能赢 66%，实际赢了 86%。原因是每局要先到 21 分：赢家总会拿满 21 分，输家停在 19 分附近，所以险胜的比赛得分占比只比 50% 高一点。公式回答的是"每分有这个胜率的人，事前能赢几成"；实际胜率回答的是"打出这个占比的人，事后赢了几成"。按胜负把这段差额全部记给赢家。</p>
       <p lang="en">A side with 52% of the rallies should win 66% by the formula, yet actually won 86%. The race to 21 explains it: the winner of a game always reaches 21 while the loser stops around 19, so a close win has a rally share only just above 50%. The formula answers "before the match, how often would a player with this chance per rally win?"; the actual rate answers "after the match, how often did players with this share win?" By results books the whole difference to the winner.</p>
       <p lang="zh-CN">所以差额可以拆成两部分：</p>
       <p lang="en">So the gap splits into two parts:</p>
       <ul>
-        <li lang="zh-CN"><b>共有部分</b>：同样回合占比下所有球员的实际胜率，减去公式胜率。它只取决于这场的回合占比，谁打出这个占比都一样。常常险胜的球员（回合占比 52–56%）积累得最多；大比分取胜的比赛两种算法都接近 1，几乎没有差额。</li>
+        <li lang="zh-CN"><b>共有部分</b>：同样得分占比下所有球员的实际胜率，减去公式胜率。它只取决于这场的得分占比，谁打出这个占比都一样。常常险胜的球员（得分占比 52–56%）积累得最多；大比分取胜的比赛两种算法都接近 1，几乎没有差额。</li>
         <li lang="en"><b>Shared part</b>: the actual win rate of all players at the same rally share, minus the formula. It depends only on the match's rally share and is the same for whoever posts it. Players who often win narrowly (52–56% of rallies) pile up the most; lopsided wins score close to 1 under both methods and leave almost no gap.</li>
-        <li lang="zh-CN"><b>个人部分</b>：这名球员的实际胜负，减去同样回合占比下所有球员的实际胜率。这才是"同样打出这个占比，他是不是比别人更常赢"，也就是转化能力。</li>
+        <li lang="zh-CN"><b>个人部分</b>：这名球员的实际胜负，减去同样得分占比下所有球员的实际胜率。这才是"同样打出这个占比，他是不是比别人更常赢"，也就是转化能力。</li>
         <li lang="en"><b>Personal part</b>: the player's actual results, minus the actual win rate of all players at the same rally share. It asks whether, posting the same share, this player wins more often than others. That is conversion.</li>
       </ul>
     </section>
@@ -390,12 +397,12 @@ th .short { display: none; }
 
     <section class="prose">
       <h2 id="lin-lee"><span lang="zh-CN">案例：林丹与李宗伟</span><span lang="en">Case: Lin Dan and Lee Chong Wei</span></h2>
-      <p lang="zh-CN">两人的差别集中在回合占比 46–54% 的接近比赛。下表把两人的回合制比赛按这场自己的回合占比分组：</p>
+      <p lang="zh-CN">两人的差别集中在得分占比 46–54% 的接近比赛。下表把两人的回合制比赛按这场自己的得分占比分组：</p>
       <p lang="en">The difference between the two sits in close matches, where they won 46–54% of the rallies. The table groups each player's rally-scoring matches by their own rally share in that match:</p>
     </section>
     <div class="tablewrap">
       <table class="board plain" id="spot">
-        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th title="这场的回合占比" data-en-title="Rally share in the match"><span class="long"><span lang="zh-CN">这场的回合占比</span><span lang="en">Rally share in the match</span></span><span class="short"><span lang="zh-CN">回合占比</span><span lang="en">Share</span></span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">实际赢</span><span lang="en">Won</span></th><th class="num" title="公式预期" data-en-title="Formula"><span class="long"><span lang="zh-CN">公式预期</span><span lang="en">Formula</span></span><span class="short"><span lang="zh-CN">公式</span><span lang="en">Formula</span></span></th><th class="num" title="同占比所有人预期" data-en-title="All players, same share"><span class="long"><span lang="zh-CN">同占比所有人预期</span><span lang="en">All players, same share</span></span><span class="short"><span lang="zh-CN">所有人</span><span lang="en">All</span></span></th></tr></thead>
+        <thead><tr><th><span lang="zh-CN">球员</span><span lang="en">Player</span></th><th title="这场的得分占比" data-en-title="Rally share in the match"><span class="long"><span lang="zh-CN">这场的得分占比</span><span lang="en">Rally share in the match</span></span><span class="short"><span lang="zh-CN">得分占比</span><span lang="en">Share</span></span></th><th class="num"><span lang="zh-CN">场数</span><span lang="en">Matches</span></th><th class="num"><span lang="zh-CN">实际赢</span><span lang="en">Won</span></th><th class="num" title="公式预期" data-en-title="Formula"><span class="long"><span lang="zh-CN">公式预期</span><span lang="en">Formula</span></span><span class="short"><span lang="zh-CN">公式</span><span lang="en">Formula</span></span></th><th class="num" title="同占比所有人预期" data-en-title="All players, same share"><span class="long"><span lang="zh-CN">同占比所有人预期</span><span lang="en">All players, same share</span></span><span class="short"><span lang="zh-CN">所有人</span><span lang="en">All</span></span></th></tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -444,7 +451,7 @@ th .short { display: none; }
       <p lang="zh-CN"><b>个人部分太小、太不稳定</b>，难以靠它改进预测。</p>
       <p lang="en"><b>The personal part is too small and too unstable</b> to improve forecasts.</p>
       <div class="callout">
-        <p lang="zh-CN"><b>所以预测用按得分；回看"谁赢得多"时，两种都看。</b></p>
+        <p lang="zh-CN"><b>预测时用“按得分”。回顾比赛时可以对照两套评分。</b></p>
         <p lang="en"><b>So forecasts use rallies, and to look back at who won more, read both.</b></p>
       </div>
     </section>
@@ -486,7 +493,7 @@ th .short { display: none; }
       <p lang="en">For men’s singles matches from January 2024 through January 2025 where both players held a BWF ranking, log loss was 0.5409 for the model and 0.6025 for forecasts based on rankings. Lower is better. The comparison covers that sample only.</p>
       <h3><span lang="zh-CN">数据</span><span lang="en">Data</span></h3>
       <ul class="limits">
-        <li lang="zh-CN"><b>早年记录较少。</b>有些巡回赛只保留了决赛。发球得分制的局分也无法还原回合占比。早期评分的不确定度通常更高，巅峰可能落在记录缺失的年份。</li>
+        <li lang="zh-CN"><b>早年记录较少。</b>有些巡回赛只保留了决赛。发球得分制的局分也无法还原双方各自赢了多少个回合。早期评分的不确定度通常更高，巅峰可能落在记录缺失的年份。</li>
         <li lang="en"><b>Early coverage is thin.</b> Some tournaments have only a final on record. Side-out scores also lack rally shares. Early ratings tend to carry more uncertainty, and a peak may fall outside the available records.</li>
         <li lang="zh-CN"><a href="#scoring-history">历次计分制和场数</a>按赛事与比分区分。早年的 7 分和女单、部分双打的 11 分属于发球得分制，试行的 11 分五局三胜属于每球得分制。</li>
       <li lang="en"><a href="#scoring-history">Scoring rules and match counts</a> distinguish the old side-out formats from the 11-point rally trials.</li>
@@ -548,8 +555,7 @@ th .short { display: none; }
 </main>
 <footer id="foot"></footer>
 <script src="site-config.js"></script>
-<script src="site.js"></script>
-<script src="projection.js"></script>
+<script src="site.js?v=split1"></script>
 <script>
 (async function () {
   const { T, EN, dn, label } = Site;
@@ -586,6 +592,28 @@ th .short { display: none; }
   const sync = () => { det.open = !narrow.matches; };
   sync(); narrow.addEventListener("change", sync);
   toc.addEventListener("click", (e) => { if (e.target.closest("a") && narrow.matches) det.open = false; });
+  // A phone opens the page as an outline: the long parts fold at each heading, and a link to
+  // anything inside a fold opens it. Charts redraw on their own once they have a width.
+  if (matchMedia("(max-width: 760px)").matches) {
+    for (const box of document.querySelectorAll(".part > section.prose")) box.replaceWith(...box.childNodes);
+    for (const h of document.querySelectorAll(".part:not(#key) h2[id]:not(.ph)")) {
+      const fold = document.createElement("details"), head = document.createElement("summary");
+      fold.className = "fold";
+      h.before(fold);
+      let next = fold.nextSibling;
+      while (next && !(next !== h && next.nodeType === 1 && next.matches("h2"))) { const after = next.nextSibling; fold.append(next); next = after; }
+      head.append(h); fold.prepend(head);
+    }
+    const reveal = (id) => {
+      const el = id && document.getElementById(decodeURIComponent(id)), fold = el && el.closest("details.fold");
+      if (!fold) return;
+      fold.open = true;
+      el.scrollIntoView();
+    };
+    document.addEventListener("click", (e) => { const a = e.target.closest('a[href^="#"]'); if (a) setTimeout(() => reveal(a.getAttribute("href").slice(1))); });
+    addEventListener("hashchange", () => reveal(location.hash.slice(1)));
+    reveal(location.hash.slice(1));
+  }
   let frame = 0;
   function mark() {
     frame = 0;
@@ -601,32 +629,25 @@ th .short { display: none; }
   const pct = (x, k = 1) => `${(x * 100).toFixed(k)}%`;
   const spct = (x, k = 1) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(k)}%`;
   const sgn = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(2)}`;
-  let career, A;
-  try { [career, A] = await Promise.all([Site.load("career-data.json"), Site.load("basis-analysis.json")]); }
+  let career, A, R;
+  try { [career, A, R] = await Promise.all([Promise.all([Site.list("MS"), Site.list("WS")]).then((x) => x.flat()), Site.load("basis-analysis.json"), Site.ranks()]); }
   catch (e) { $("spot-text").textContent = T("数据没有载入，请刷新再试。", "The data did not load. Please reload."); return; }
   for (const node of document.querySelectorAll("[data-peak]")) {
     const player = career.find(p => p.d === "MS" && p.n === node.dataset.peak);
     const value = player?.[node.dataset.mode]?.peakRel;
     if (Number.isFinite(value)) node.textContent = (value > 0 ? "+" : "") + value;
   }
-  // The exported monthly rows carry the era factor in column 6.
+  // The era factor on each side of the change of scoring.
   for (const cell of document.querySelectorAll("[data-factor]")) {
     const [d, basis, era] = cell.dataset.factor.split("-");
-    for (const player of career) {
-      if (player.d !== d) continue;
-      const row = player[basis].c.find(([month]) => era === "0" ? month <= "2006-08" : month >= "2008-08");
-      if (Number.isFinite(row?.[6])) {
-        cell.textContent = row[6].toFixed(3);
-        break;
-      }
-    }
+    const factor = R.factor[`${d}-${basis}-${era === "0" ? 0 : 1}`];
+    if (Number.isFinite(factor)) cell.textContent = factor.toFixed(3);
   }
-  const LAST = Math.max(...career.map((p) => Proj.mi(p.last)));
 
   // What a gap means: win rate on the Elo scale, and the rank range on the rally basis.
   const ODDS = [600, 500, 400, 300, 200, 150, 100, 50, 0, -50, -100, -150, -200, -300];
   $("odds").querySelector("tbody").innerHTML = ODDS.map((s) => {
-    const rk = (d) => { const r = Proj.rankSpan(career, d, "r", LAST, s); return !r ? "—" : r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`; };
+    const rk = (d) => { const r = Site.rankOf(R.ranks[`${d}-r`], s); return !r ? "—" : r[0] === r[1] ? `${r[0]}` : `${r[0]}–${r[1]}`; };
     return `<tr><td>${s > 0 ? "+" : s < 0 ? "−" : ""}${Math.abs(s)}</td><td class="num">${Math.round(100 / (1 + 10 ** (-s / 400)))}%</td><td class="num">${rk("MS")}</td><td class="num">${rk("WS")}</td></tr>`;
   }).join("");
 
@@ -643,7 +664,7 @@ th .short { display: none; }
   const Ld = A.spot["LIN Dan"], C = A.spot["LEE Chong Wei"];
   $("spot-text").textContent = EN
     ? `In close matches, Lin Dan won ${Ld.groups.close.won} of ${Ld.groups.close.n}, where the formula gives only ${Ld.groups.close.iid.toFixed(0)} and all players with the same rally share average ${Ld.groups.close.pop.toFixed(1)}; Lee Chong Wei won ${C.groups.close.won} of ${C.groups.close.n}, formula ${C.groups.close.iid.toFixed(1)}, all players ${C.groups.close.pop.toFixed(1)}. Per match, the gap breaks down like this: Lin Dan ${spct(Ld.total[0])}, of which shared ${spct(Ld.shared[0])} and personal ${spct(Ld.personal[0])} (standard error ${pct(Ld.personal[1])}); Lee Chong Wei ${spct(C.total[0])}, shared ${spct(C.shared[0])}, personal ${spct(C.personal[0])} (standard error ${pct(C.personal[1])}). Lee won more lopsided matches (average rally share ${pct(C.share)}, Lin ${pct(Ld.share)}), and both methods score those close to 1, leaving little difference.`
-    : `接近比赛里，林丹 ${Ld.groups.close.n} 场赢 ${Ld.groups.close.won} 场，公式只给 ${Ld.groups.close.iid.toFixed(0)} 场，同样回合占比的所有球员平均能赢 ${Ld.groups.close.pop.toFixed(1)} 场；李宗伟 ${C.groups.close.n} 场赢 ${C.groups.close.won} 场，公式 ${C.groups.close.iid.toFixed(1)} 场，所有人 ${C.groups.close.pop.toFixed(1)} 场。拆开每场的差额：林丹 ${spct(Ld.total[0])}，其中共有部分 ${spct(Ld.shared[0])}、个人部分 ${spct(Ld.personal[0])}（标准误 ${pct(Ld.personal[1])}）；李宗伟 ${spct(C.total[0])}，共有部分 ${spct(C.shared[0])}、个人部分 ${spct(C.personal[0])}（标准误 ${pct(C.personal[1])}）。李宗伟大比分取胜更多（平均回合占比 ${pct(C.share)}，林丹 ${pct(Ld.share)}），这类比赛两种算法的记分都接近 1，差额很小。`;
+    : `接近比赛里，林丹 ${Ld.groups.close.n} 场赢 ${Ld.groups.close.won} 场，公式只给 ${Ld.groups.close.iid.toFixed(0)} 场，同样得分占比的所有球员平均能赢 ${Ld.groups.close.pop.toFixed(1)} 场；李宗伟 ${C.groups.close.n} 场赢 ${C.groups.close.won} 场，公式 ${C.groups.close.iid.toFixed(1)} 场，所有人 ${C.groups.close.pop.toFixed(1)} 场。拆开每场的差额：林丹 ${spct(Ld.total[0])}，其中共有部分 ${spct(Ld.shared[0])}、个人部分 ${spct(Ld.personal[0])}（标准误 ${pct(Ld.personal[1])}）；李宗伟 ${spct(C.total[0])}，共有部分 ${spct(C.shared[0])}、个人部分 ${spct(C.personal[0])}（标准误 ${pct(C.personal[1])}）。李宗伟大比分取胜更多（平均得分占比 ${pct(C.share)}，林丹 ${pct(Ld.share)}），这类比赛两种算法的记分都接近 1，差额很小。`;
 
   const S = { d: "MS", era: "all" };
   const press = (ids, on) => ids.forEach((id) => $(id).setAttribute("aria-pressed", String(id === on)));
@@ -685,7 +706,7 @@ th .short { display: none; }
     for (let p = 0; p <= 1.0001; p += 0.25) g += `<line x1="${M.l}" x2="${W - M.r}" y1="${by(p)}" y2="${by(p)}" stroke="${c("--line")}"/><text x="${M.l - 8}" y="${by(p) + 4}" text-anchor="end">${Math.round(p * 100)}%</text>`;
     for (let s = 0.40; s <= 0.601; s += 0.05) g += `<text x="${bx(s)}" y="${H - M.b + 18}" text-anchor="middle">${Math.round(s * 100)}%</text>`;
     g += `<line x1="${bx(0.5)}" x2="${bx(0.5)}" y1="${M.t}" y2="${H - M.b}" stroke="${c("--zero")}" stroke-dasharray="3 3"/>`;
-    g += `<text x="${W - M.r}" y="${H - 6}" text-anchor="end">${T("这场的回合占比 →", "Rally share in the match →")}</text>`;
+    g += `<text x="${W - M.r}" y="${H - 6}" text-anchor="end">${T("这场的得分占比 →", "Rally share in the match →")}</text>`;
     g += `<polyline points="${A.curve.map(([s, p]) => `${bx(s).toFixed(1)},${by(p).toFixed(1)}`).join(" ")}" fill="none" stroke="${c("--muted")}" stroke-width="2" stroke-linejoin="round"/>`;
     g += `<line id="bcur" x1="0" x2="0" y1="${M.t}" y2="${H - M.b}" stroke="${c("--muted")}" visibility="hidden"/>`;
     A.bins[S.d].forEach(([s, , act]) => { g += `<circle cx="${bx(s)}" cy="${by(act)}" r="5.5" fill="${c("--thread")}" stroke="${c("--bg")}" stroke-width="2"/>`; });
@@ -701,7 +722,7 @@ th .short { display: none; }
     if (Math.abs(hit[0] - s) > 0.015) { btip.hidden = true; return; }
     const [sh, n, act, imp] = hit, cur = $("bcur");
     cur.setAttribute("x1", G.bx(sh)); cur.setAttribute("x2", G.bx(sh)); cur.setAttribute("visibility", "visible");
-    btip.innerHTML = `<div class="lbl">${T("回合占比", "Rally share")} ${Math.round((sh - 0.01) * 100)}–${Math.round((sh + 0.01) * 100)}%</div><div class="row"><span>${T("实际赢", "Actual")}</span><b>${pct(act)}</b></div><div class="row"><span>${T("公式", "Formula")}</span><b>${pct(imp)}</b></div><div class="row"><span>${T("场次（每场两方）", "Sides (two per match)")}</span><b>${n.toLocaleString("en-US")}</b></div>`;
+    btip.innerHTML = `<div class="lbl">${T("得分占比", "Rally share")} ${Math.round((sh - 0.01) * 100)}–${Math.round((sh + 0.01) * 100)}%</div><div class="row"><span>${T("实际赢", "Actual")}</span><b>${pct(act)}</b></div><div class="row"><span>${T("公式", "Formula")}</span><b>${pct(imp)}</b></div><div class="row"><span>${T("场次（每场两方）", "Sides (two per match)")}</span><b>${n.toLocaleString("en-US")}</b></div>`;
     btip.hidden = false;
     const wrap = $("binbox").getBoundingClientRect(), px = ev.clientX - wrap.left;
     btip.style.left = `${Math.max(4, Math.min(px + 16, wrap.width - btip.offsetWidth - 4))}px`;
@@ -719,7 +740,7 @@ th .short { display: none; }
   let lastW = 0;
   new ResizeObserver(() => { const w = bsvg.parentElement.clientWidth; if (Math.abs(w - lastW) > 4) { lastW = w; bins(); } }).observe(bsvg.parentElement);
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", bins);
-  if (location.hash) { const t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+  if (location.hash) { const t = document.getElementById(decodeURIComponent(location.hash.slice(1))); if (t) t.scrollIntoView(); }
 })();
 </script>
 </body>
